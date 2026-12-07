@@ -279,6 +279,42 @@ try:
     dump("order_items", [{"code": f"{int(x.material):06d}", "item": x.item_name, "stock": x.stock, "q30": x.qty_last30, "q60": x.qty_last60,
                           "price": x.avg_net_price, "abc": x.abc, "uni": bool(x.uni), "category": x.category} for _, x in oi.iterrows()])
 
+    # ---------- seasons: what sold more than usual in each season we already lived through (learns again every year) ----------
+    # windows include the shopping days before the occasion. Hijri dates after 2026 are the expected (astronomical) dates.
+    SEASONS = {"ramadan": ["2026-02-10|2026-03-19", "2027-02-01|2027-03-09", "2028-01-21|2028-02-25"],
+               "eid_fitr": ["2026-03-14|2026-03-24", "2027-03-04|2027-03-14", "2028-02-22|2028-03-02"],
+               "eid_adha": ["2026-05-18|2026-05-31", "2027-05-07|2027-05-20", "2028-04-25|2028-05-08"],
+               "summer": ["2026-06-15|2026-08-15", "2027-06-15|2027-08-15"],
+               "school": ["2026-08-10|2026-09-05", "2027-08-10|2027-09-05"],
+               "national_day": ["2026-09-17|2026-09-25", "2027-09-17|2027-09-25"],
+               "winter": ["2026-11-15|2027-02-15", "2027-11-15|2028-02-15"]}
+    sl = M["lines"]
+    sl = sl[~sl.is_return & (sl.qty > 0)]
+    d0, d1 = sl.date.min(), sl.date.max()
+    itm = M["items"].set_index("material")
+    srows = []
+    for sk, wins in SEASONS.items():
+        for w_ in wins:
+            a_, b_ = (pd.Timestamp(x) for x in w_.split("|"))
+            a2, b2 = max(a_, d0), min(b_, d1)
+            if (b2 - a2).days < 6 or (a2 - a_).days > 3:   # need the season's start and at least a week of it
+                continue
+            days_in = (b2 - a2).days + 1
+            ins = sl[(sl.date >= a2) & (sl.date <= b2)].groupby("material").qty.sum()
+            out_ = sl[(sl.date < a2) | (sl.date > b2)]
+            days_out = max(1, sl.date.nunique() - sl[(sl.date >= a2) & (sl.date <= b2)].date.nunique())
+            base = out_.groupby("material").qty.sum() / days_out
+            for mat, q in ins.items():
+                rs, rb = q / days_in, float(base.get(mat, 0))
+                lift = rs / rb if rb > 0 else None
+                if q < 3 or (lift is not None and lift < 1.5):
+                    continue
+                srows.append({"season": sk, "from": a2, "to": b2, "days": days_in, "code": f"{int(mat):06d}",
+                              "item": itm.item_name.get(mat, ""), "category": itm.category.get(mat, ""), "q_season": q,
+                              "rate_season": round(rs, 3), "rate_normal": round(rb, 3), "lift": round(lift, 2) if lift else None,
+                              "stock": itm.stock.get(mat), "price": itm.avg_net_price.get(mat)})
+    dump("order_season", srows)
+
     # one row per day × pharmacist with every KPI ingredient (the browser sums any year / month / pharmacist filter).
     # Definitions = the daily KPI cards (7 Dec 2026): ADS = all net ÷ days, ADT = sales invoices ÷ days,
     # APT / RSP / BSU on cash INCLUDING cash returns (supervisor), PL ÷ total sales, Near Care = invoices with «Near Care».

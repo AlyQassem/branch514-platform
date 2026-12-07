@@ -285,7 +285,24 @@ const UNI_PACK = { '400668': 18, '400670': 12, '400672': 15, '400667': 12, '4003
 const CFG0 = { perWeek: 2, coverDays: 10, minSold60: 2, uniPerMonth: 2, uniSafety: 7, packs: UNI_PACK };
 const cfg = () => ({ ...CFG0, ...(DS.cfg_orders || {}), packs: { ...UNI_PACK, ...((DS.cfg_orders || {}).packs || {}) } });
 const qtyEdit = {}, uniEdit = {};
-let ordOnlyOut = false, ordTab = 'urgent', cfgOpen = false;
+let ordOnlyOut = false, ordTab = 'urgent', cfgOpen = false, ordCat = '', ordSeason = '', seaDays = 14;
+const seaEdit = {};
+const SEAS = { ramadan: ['Ramadan', 'رمضان', '🌙', ['2027-02-01', '2028-01-21']], eid_fitr: ['Eid al-Fitr', 'عيد الفطر', '🎉', ['2027-03-04', '2028-02-22']],
+  eid_adha: ['Eid al-Adha', 'عيد الأضحى', '🐑', ['2027-05-07', '2028-04-25']], summer: ['Summer', 'الصيف', '☀️', ['2027-06-15']], school: ['Back to school', 'رجوع المدارس', '🎒', ['2027-08-10']],
+  national_day: ['National Day', 'اليوم الوطني', '🇸🇦', ['2027-09-17']], winter: ['Winter / flu', 'الشتا والبرد', '❄️', ['2026-11-15', '2027-11-15']] };
+const DIV = { '1': ['Medicines', 'أدوية'], '2': ['Cosmetics & care', 'تجميل وعناية'], '3': ['Milk & baby food', 'حليب وأغذية أطفال'], '4': ['Diapers', 'حفاضات'] };
+const catOk = r => !ordCat || (ordCat.startsWith('d:') ? String(r.code)[0] === ordCat.slice(2) : (r.category || '') === ordCat);
+function seasonRows() {
+  const all = DS.order_season || [], end = all.reduce((a, r) => r.to > a ? r.to : a, ''), withH = Object.keys(SEAS).filter(x => all.some(r => r.season === x));
+  const active = withH.find(x => all.some(r => r.season === x && r.to === end)), nextOf = x => (SEAS[x][3] || []).find(d => d >= todayStr()) || '9999';
+  const k = ordSeason || active || withH.sort((a, b) => nextOf(a) < nextOf(b) ? -1 : 1)[0] || 'ramadan';
+  const mine = all.filter(r => r.season === k), last = mine.reduce((a, r) => r.from > a ? r.from : a, '');
+  const by = Object.fromEntries((DS.order_items || []).map(r => [r.code, r]));
+  const rows = mine.filter(r => r.from === last).map(r => { const cur = by[r.code], stock = cur ? cur.stock || 0 : (r.stock || 0);
+    return { ...r, stock, unit: r.price || (cur && cur.price) || 0, qty: Math.max(0, Math.ceil(r.rate_season * seaDays - Math.max(0, stock))) }; })
+    .sort((a, b) => b.rate_season * (b.price || 1) - a.rate_season * (a.price || 1));
+  return { key: k, last, rows, active: k === active };
+}
 const OUT_R = 'خلص من الرف';
 
 function urgentRows() {
@@ -320,24 +337,27 @@ function uniRows() {
 function nextUniDate() { const d = new Date(); const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
   const n = day <= 1 ? new Date(y, m, 1) : day <= 16 ? new Date(y, m, 16) : new Date(y, m + 1, 1); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; }
 function orderLines() {
+  if (ordTab === 'season') return seasonRows().rows.filter(catOk).map(r => ({ ...r, q: seaEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
   if (ordTab === 'uni') return uniRows().rows.map(r => ({ ...r, q: uniEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
-  return urgentRows().filter(r => !ordOnlyOut || r.out).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
+  return urgentRows().filter(r => (!ordOnlyOut || r.out) && catOk(r)).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
 }
 function orders() {
   const title = L('Orders', 'الطلبيات');
-  if (!need(['order_items', 'urgent', 'cfg_orders'])) return waitBlock(title);
+  if (!need(['order_items', 'urgent', 'cfg_orders', 'order_season'])) return waitBlock(title);
   if (!DS.order_items && !DS.urgent) return noData(title);
   const c = cfg(), lines = orderLines(), uni = ordTab === 'uni';
-  const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${!uni}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${uni}">🧷 ${L('Unicharm', 'يونيشارم')}</button></div>`;
+  const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${ordTab === 'urgent'}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${uni}">🧷 ${L('Unicharm', 'يونيشارم')}</button><button data-otab="season" aria-pressed="${ordTab === 'season'}">🌙 ${L('Seasons', 'السيزونات')}</button></div>`;
+  const cats = [...new Set((DS.order_items || []).map(r => r.category).filter(Boolean))].sort();
+  const catSel = uni ? '' : `<label class="fld">${L('Category', 'الكاتيجوري')}<select id="ordCat"><option value="">${L('All', 'الكل')}</option><optgroup label="${L('Division', 'القسم')}">${Object.entries(DIV).map(([k, v]) => `<option value="d:${k}" ${ordCat === 'd:' + k ? 'selected' : ''}>${esc(L(...v))}</option>`).join('')}</optgroup><optgroup label="${L('Category', 'الكاتيجوري')}">${cats.map(x => `<option ${x === ordCat ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup></select></label>`;
   const val = lines.reduce((a, r) => a + r.q * (r.unit ?? r.price ?? ((r.value || 0) / (r.qty || 1))), 0);
   const head = `<div class="kpis">
     <div class="kpi"><span>${L('Items', 'أصناف')}</span><b id="oItems">${nf(lines.length)}</b></div>
     <div class="kpi"><span>${L('Units', 'وحدات')}</span><b id="oUnits">${nf(lines.reduce((a, r) => a + r.q, 0))}</b></div>
     <div class="kpi"><span>${L('Est. value (SAR)', 'القيمة التقديرية (ريال)')}</span><b id="oVal">${nf(val)}</b></div>
     ${uni ? `<div class="kpi"><span>${L('Next order', 'الطلبية الجاية')}</span><b>${nextUniDate().slice(5)}</b><small>${L('cover', 'تغطية')} ${uniRows().cover} ${L('days', 'يوم')}</small></div>` : ''}</div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
-      ${uni ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
-      ${Object.keys(uni ? uniEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}
+    <div class="row" style="margin-top:14px">${catSel}<button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
+      ${uni || ordTab === 'season' ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
+      ${Object.keys(uni ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}
       <button class="btn ghost" id="cfgToggle">⚙️ ${L('Order settings', 'إعدادات الطلبية')}</button></div>
     <p class="note" id="copyNote">${L('One line per item “code,qty”, ready to paste into OPEX. Change a quantity in its box first; 0 removes the item.', 'سطر لكل صنف «كود,كمية» جاهز تلصقه في OPEX. عدّل الكمية في المربع قبل النسخ، و0 بيشيل الصنف.')}</p>`;
   const num = (n, v, lab, hint, step = 1) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" step="${step}" style="width:110px"><small class="note">${esc(hint)}</small></label>`;
@@ -353,14 +373,23 @@ function orders() {
       <label class="fld">${L('New code', 'كود جديد')}<input name="newCode" pattern="\\d{6}" placeholder="400xxx" dir="ltr" style="width:110px"></label><label class="fld">${L('Carton', 'الكرتونة')}<input type="number" name="newPack" min="1" style="width:90px"></label></div></details>
     <div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="cfgDefault">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>` : '';
   let table;
-  if (uni) {
+  if (ordTab === 'season') {
+    const sr = seasonRows(), has = new Set((DS.order_season || []).map(r => r.season)), rows = sr.rows.filter(catOk), S0 = SEAS[sr.key] || SEAS.ramadan;
+    const next = (S0[3] || []).find(d => d >= todayStr()) || '';
+    table = `<section class="card"><div class="row"><label class="fld">${L('Season', 'السيزون')}<select id="ordSeason">${Object.entries(SEAS).map(([k, v]) => `<option value="${k}" ${k === sr.key ? 'selected' : ''}>${v[2]} ${esc(L(v[0], v[1]))}${has.has(k) ? '' : L(' (no history yet)', ' (لسه معداش علينا)')}</option>`).join('')}</select></label>
+      <label class="fld">${L('Days to cover', 'الطلبية تغطي كام يوم من السيزون')}<input type="number" id="seaDays" min="1" value="${seaDays}" style="width:110px"></label>
+      ${sr.active ? `<span class="pill">${L('Running now', 'شغال دلوقتي')}</span>` : next ? `<span class="pill">${L('Next start ≈ ', 'البداية الجاية تقريبًا ')}${next}</span>` : ''}</div>
+      ${!rows.length ? `<p class="empty">${has.has(sr.key) ? L('No item sold clearly more than usual in this filter.', 'مفيش صنف اتباع أكتر من العادي بوضوح في الفلتر ده.') : L(`This season has not passed since the branch opened (7 May 2026), so there is no history yet. After it passes once, the important items show here automatically.`, `السيزون ده معداش علينا من وقت الافتتاح (7 مايو 2026)، فمفيش تاريخ نتعلم منه. أول ما يعدي مرة، الأصناف المهمة بتظهر هنا لوحدها.`)}</p>` : `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Category', 'الكاتيجوري')}</th><th class="num">${L('Sold last season', 'اتباع السيزون اللي فات')}</th><th class="num">${L('× usual', '× العادي')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
+      <tbody>${rows.map(r => { const q = seaEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td><small>${esc(r.category)}</small></td><td class="num">${nf(r.q_season)} <small class="note">/ ${r.days} ${L('d', 'يوم')}</small></td><td class="num">${r.lift ? '×' + nf(r.lift, 1) : L('new', 'جديد')}</td><td class="num">${nf(r.stock)}</td><td class="num"><input class="qty" type="number" min="0" data-sqty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${q > 0 ? esc(r.code + ',' + q) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`}
+      <p class="note">${L(`Items that sold at least 1.5× their usual daily rate during the last ${S0[1]} (${sr.last || '—'}). Qty = last season’s daily sales × days to cover − stock. Dates of Ramadan and the Eids after 2026 are the expected astronomical dates.`, `الأصناف اللي اتباعت 1.5 مرة أو أكتر من معدلها العادي في آخر ${S0[1]} عدى علينا (${sr.last || '—'}). الكمية = بيع اليوم في السيزون اللي فات × الأيام اللي هنغطيها − الرصيد. تواريخ رمضان والأعياد بعد 2026 تقديرية فلكيًا.`)}</p></section>`;
+  } else if (uni) {
     const { rows } = uniRows();
     table = `<section class="card"><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', '30 يوم')}</th><th class="num">${L('Sold 60d', '60 يوم')}</th><th class="num">${L('Carton', 'الكرتونة')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Note', 'ملاحظة')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
       <tbody>${rows.map(r => { const q = uniEdit[r.code] ?? r.qty, bad = r.pack && q % r.pack; return `<tr><td dir="ltr">${r.code}</td><td>${esc(r.item || '—')}</td><td class="num">${r.stock == null ? '—' : nf(r.stock)}</td><td class="num">${nf(r.q30)}</td><td class="num">${nf(r.q60)}</td><td class="num">${r.pack || '—'}</td>
         <td class="num"><input class="qty" type="number" min="0" step="${r.pack || 1}" data-uqty="${r.code}" value="${q}" ${bad ? 'style="outline:2px solid var(--bad)"' : ''}></td><td><small>${esc(r.note)}</small></td><td dir="ltr" data-line="${r.code}">${q > 0 ? esc(r.code + ',' + q) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="note">${L('Rate = the higher of (30-day sales ÷ 30) and (60-day sales ÷ 60). Need = rate × cover − stock, rounded to the nearest whole carton (half a carton or more = one). Quantities must be carton multiples (a red box means it is not).', 'المعدل = الأعلى بين (مبيعات 30 يوم ÷ 30) و(مبيعات 60 يوم ÷ 60). المطلوب = المعدل × التغطية − الرصيد، ومتقرّب لأقرب كرتونة (نص كرتونة وفوق = كرتونة). الكمية لازم مضاعفات الكرتونة (المربع الأحمر يعني لأ).')}</p></section>`;
   } else {
-    const u = urgentRows().filter(r => !ordOnlyOut || r.out);
+    const u = urgentRows().filter(r => (!ordOnlyOut || r.out) && catOk(r));
     table = `<section class="card"><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Why', 'السبب')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', 'مبيع 30 يوم')}</th><th class="num">${L('Days left', 'هيكفي (يوم)')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
       <tbody>${u.map(r => { const q = qtyEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td><span class="tag ${r.out ? 'bad' : 'warn'}">${r.out ? L('Out of stock', OUT_R) : L('Runs out before next delivery', 'هيخلص قبل الطلبية الجاية')}</span></td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 1)}</td><td class="num"><input class="qty" type="number" min="0" data-qty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${esc(r.code + ',' + q)}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="note">${L(`Rule: sold in the last 30 days (${c.minSold60}+ in 60 days) and out of stock or under ${nf(7 / c.perWeek, 1)} days of cover (${c.perWeek} deliveries a week). Qty = 60-day daily rate × ${c.coverDays} days − stock, at least 1. Unicharm has its own tab.`, `القاعدة: اتباع آخر 30 يوم (${c.minSold60} على الأقل في 60 يوم) وخلص أو يكفّي أقل من ${nf(7 / c.perWeek, 1)} يوم (${c.perWeek} طلبيات في الأسبوع). الكمية = معدل البيع اليومي (60 يوم) × ${c.coverDays} يوم − الرصيد، وأقل حاجة 1. يونيشارم ليه تبويب لوحده.`)}</p></section>`;
@@ -829,14 +858,18 @@ document.addEventListener('change', e => {
   if (el.id === 'numWho') { numWho = el.value; return render(); }
   if (el.id === 'numMonth') { numMonth = el.value; return render(); }
   if (el.id === 'ordOut') { ordOnlyOut = el.checked; return render(); }
+  if (el.id === 'ordCat') { ordCat = el.value; return render(); }
+  if (el.id === 'ordSeason') { ordSeason = el.value; return render(); }
+  if (el.id === 'seaDays') { seaDays = Math.max(1, +el.value || 14); return render(); }
+  if (el.dataset.sqty !== undefined) return render();
   if (el.dataset.qty !== undefined) return render();
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'trkQ') { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('.trow').forEach(r => { r.hidden = !!q && !r.dataset.s.includes(q); }); return; }
-  const el = e.target, uni = el.dataset.uqty !== undefined; if (el.dataset.qty === undefined && !uni) return;
-  const code = uni ? el.dataset.uqty : el.dataset.qty, r = (uni ? uniRows().rows : urgentRows()).find(x => x.code === code); if (!r) return;
-  const q = Math.max(0, Math.round(+el.value || 0)), ed = uni ? uniEdit : qtyEdit; if (q === r.qty) delete ed[code]; else ed[code] = q;
+  const el = e.target, uni = el.dataset.uqty !== undefined, sea = el.dataset.sqty !== undefined; if (el.dataset.qty === undefined && !uni && !sea) return;
+  const code = uni ? el.dataset.uqty : sea ? el.dataset.sqty : el.dataset.qty, r = (uni ? uniRows().rows : sea ? seasonRows().rows : urgentRows()).find(x => x.code === code); if (!r) return;
+  const q = Math.max(0, Math.round(+el.value || 0)), ed = uni ? uniEdit : sea ? seaEdit : qtyEdit; if (q === r.qty) delete ed[code]; else ed[code] = q;
   if (uni) el.style.outline = r.pack && q % r.pack ? '2px solid var(--bad)' : '';
   const cell = document.querySelector(`[data-line="${code}"]`); if (cell) cell.textContent = q > 0 ? code + ',' + q : '—'; orderTotals();
 });
@@ -862,7 +895,7 @@ async function onClick(e) {
   if (b.id === 'collapse') { mini = !mini; try { localStorage.setItem('p514_mini', mini ? '1' : '0'); } catch (x) {} return shell(); }
   if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
     return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».')); }
-  if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
+  if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
   if (b.dataset.otab) { ordTab = b.dataset.otab; return render(); }
   if (b.id === 'cfgToggle') { cfgOpen = !cfgOpen; return render(); }
   if (b.id === 'cfgDefault') { try { await S.saveConfig('cfg_orders', {}); DS.cfg_orders = {}; } catch (x) { errBox(x); } return render(); }
