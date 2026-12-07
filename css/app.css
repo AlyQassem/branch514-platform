@@ -154,14 +154,8 @@ main.enter>*:nth-child(2){animation-delay:.05s}main.enter>*:nth-child(3){animati
 .hero{position:relative;overflow:hidden}
 /* ambient layer */
 .fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.fx i{position:absolute;display:block;border-radius:50%}
 /* Midnight Royal: slow twinkling stars + a navy aurora behind the hero */
 [data-pal=midnight] .fx{background:radial-gradient(60% 40% at 80% 0%,#2DA8E322,transparent 70%),radial-gradient(40% 30% at 10% 100%,#27B9AF18,transparent 70%)}
-[data-pal=midnight] .fx i{width:3px;height:3px;background:#fff;box-shadow:0 0 6px #9fd8ff;animation:twinkle 4s ease-in-out infinite}
-[data-pal=midnight] .fx i:nth-child(1){top:12%;left:22%}[data-pal=midnight] .fx i:nth-child(2){top:30%;left:68%;animation-delay:1s}
-[data-pal=midnight] .fx i:nth-child(3){top:62%;left:40%;animation-delay:2s}[data-pal=midnight] .fx i:nth-child(4){top:80%;left:85%;animation-delay:.5s}
-[data-pal=midnight] .fx i:nth-child(5){top:45%;left:10%;animation-delay:2.6s}[data-pal=midnight] .fx i:nth-child(6){top:8%;left:90%;animation-delay:3.2s}
-@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:.9;transform:scale(1.4)}}
 [data-pal=midnight] .hero::after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 180deg at 70% 50%,transparent,#2DA8E322,transparent 30%,#27B9AF1c,transparent 60%);animation:spinR 24s linear infinite;pointer-events:none}
 @keyframes spinR{to{transform:rotate(360deg)}}
 /* Ivory Clinic: calm. A thin teal line draws under the page title, cards lift softly */
@@ -170,15 +164,8 @@ main.enter>*:nth-child(2){animation-delay:.05s}main.enter>*:nth-child(3){animati
 @keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 [data-pal=ivory] .card{transition:box-shadow .2s,transform .2s}[data-pal=ivory] .card:hover{box-shadow:0 10px 30px -18px #040F4540}
 /* Ocean Glass: rising bubbles and a slow wave of light */
-[data-pal=ocean] .fx i{bottom:-60px;width:var(--s,40px);height:var(--s,40px);background:radial-gradient(circle at 30% 30%,#ffffff55,#ffffff10 60%,transparent 70%);border:1px solid #ffffff30;animation:rise var(--d,18s) linear infinite}
-[data-pal=ocean] .fx i:nth-child(1){left:8%;--s:26px;--d:16s}[data-pal=ocean] .fx i:nth-child(2){left:28%;--s:54px;--d:22s;animation-delay:4s}
-[data-pal=ocean] .fx i:nth-child(3){left:47%;--s:18px;--d:13s;animation-delay:7s}[data-pal=ocean] .fx i:nth-child(4){left:63%;--s:40px;--d:19s;animation-delay:2s}
-[data-pal=ocean] .fx i:nth-child(5){left:80%;--s:30px;--d:15s;animation-delay:9s}[data-pal=ocean] .fx i:nth-child(6){left:92%;--s:60px;--d:25s;animation-delay:5s}
-@keyframes rise{from{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}to{transform:translateY(-115vh) translateX(30px);opacity:0}}
 [data-pal=ocean] .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff26 50%,transparent 70%);background-size:300% 100%;animation:shine 7s ease-in-out infinite;pointer-events:none}
 /* Saffron Sunrise: warm sun rays turning slowly behind the page title */
-[data-pal=saffron] .hero::before{content:"";position:absolute;width:520px;height:520px;inset-inline-end:-160px;top:-260px;border-radius:50%;
-  background:repeating-conic-gradient(from 0deg,#F39A1E26 0 8deg,transparent 8deg 22deg);animation:spinR 40s linear infinite;pointer-events:none}
 [data-pal=saffron] .hero::after{content:"";position:absolute;width:160px;height:160px;inset-inline-end:-40px;top:-80px;border-radius:50%;background:radial-gradient(circle,#FFC04D99,#F39A1E00 70%);animation:glow 4s ease-in-out infinite;pointer-events:none}
 @keyframes glow{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
 [data-pal=saffron] .fx{background:radial-gradient(50% 35% at 100% 0%,#FFD9A040,transparent 70%)}
@@ -268,3 +255,43 @@ th{font-size:13px}td{font-size:14.5px}
 .ngrp:not(.open) .nitems{display:none}
 .app.mini .ngrp .nitems{display:grid}.app.mini .nav .nh{display:none}
 @media(max-width:760px){.nav .nh{display:none}.ngrp .nitems,.ngrp:not(.open) .nitems{display:contents}}
+
+/* ---- United mark (7 Dec): calm watermark that assembles once, drifts a little with the pointer; same mark is the loading sign ---- */
+.mk{position:relative;width:var(--mks,560px);aspect-ratio:533/540}
+.mk img{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
+.fx .mk{position:absolute;inset-inline-end:-6vw;bottom:-8vh;--mks:min(62vmin,620px);opacity:var(--mko,.07);filter:saturate(.9);
+  transform:translate(calc(var(--mx,0)*-14px),calc(var(--my,0)*-14px));transition:transform .6s cubic-bezier(.2,.8,.2,1);animation:mkBreath 14s ease-in-out 2.4s infinite}
+.fx .mk .pt{animation:mkInT 1.6s cubic-bezier(.2,.8,.2,1) both;translate:calc(var(--mx,0)*-10px) calc(var(--my,0)*-10px);transition:translate .8s cubic-bezier(.2,.8,.2,1)}
+.fx .mk .pb{animation:mkInB 1.6s cubic-bezier(.2,.8,.2,1) .15s both;translate:calc(var(--mx,0)*8px) calc(var(--my,0)*-6px);transition:translate .8s cubic-bezier(.2,.8,.2,1)}
+.fx .mk .po{animation:mkInO 1.6s cubic-bezier(.2,.8,.2,1) .3s both;translate:calc(var(--mx,0)*-6px) calc(var(--my,0)*10px);transition:translate .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes mkInT{from{opacity:0;transform:translate(-8%,-10%)}to{opacity:1;transform:none}}
+@keyframes mkInB{from{opacity:0;transform:translate(12%,0)}to{opacity:1;transform:none}}
+@keyframes mkInO{from{opacity:0;transform:translate(-8%,10%)}to{opacity:1;transform:none}}
+@keyframes mkBreath{0%,100%{opacity:var(--mko,.07)}50%{opacity:calc(var(--mko,.07)*1.45)}}
+[data-pal=ivory]{--mko:.06}[data-pal=saffron]{--mko:.08}[data-pal=ocean]{--mko:.12}[data-pal=midnight]{--mko:.09}
+.fx::after{content:"";position:absolute;inset-inline-end:2vw;bottom:4vh;width:min(50vmin,500px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#2DA8E31f,transparent 65%);filter:blur(10px)}
+[data-pal=ivory] .fx::after,[data-pal=saffron] .fx::after{background:radial-gradient(circle,#27B9AF14,transparent 65%)}
+/* loading sign: the three parts light up one after the other */
+.mk.sm{--mks:64px}
+.mk.spin img,.busyMark img{animation:mkPulse 1.2s ease-in-out infinite}
+.mk.spin .pb,.busyMark .pb{animation-delay:.2s}.mk.spin .po,.busyMark .po{animation-delay:.4s}
+@keyframes mkPulse{0%,100%{opacity:.25;transform:scale(.94)}40%{opacity:1;transform:none}}
+.loadcard{display:grid;justify-items:center;gap:10px;padding:34px}
+.busyMark{position:fixed;inset-inline-end:22px;bottom:22px;z-index:50;padding:12px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);
+  opacity:0;transform:translateY(8px) scale(.9);pointer-events:none;transition:opacity .2s,transform .2s;backdrop-filter:blur(12px)}
+.busyMark .mk.sm{--mks:46px}
+html.busy .busyMark{opacity:1;transform:none;transition-delay:.25s}
+@media (prefers-reduced-motion: reduce){.fx .mk,.fx .mk img{transform:none!important;translate:none!important}.mk.spin img,.busyMark img{animation:none!important;opacity:1}}
+
+/* the mark in the page header: assembles on every page, follows the pointer a little, breathes softly */
+.hero{align-items:center}
+.heroMark{flex:none;margin-inline-start:auto}
+.heroMark .mk{--mks:clamp(64px,8vw,104px);filter:drop-shadow(0 8px 18px #0003);transform:translate(calc(var(--mx,0)*6px),calc(var(--my,0)*6px));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.heroMark .pt{animation:mkInT 1.1s cubic-bezier(.2,.8,.2,1) both,mkFloat 7s ease-in-out 1.2s infinite}
+.heroMark .pb{animation:mkInB 1.1s cubic-bezier(.2,.8,.2,1) .12s both,mkFloat 7s ease-in-out 1.5s infinite}
+.heroMark .po{animation:mkInO 1.1s cubic-bezier(.2,.8,.2,1) .24s both,mkFloat 7s ease-in-out 1.8s infinite}
+@keyframes mkFloat{0%,100%{translate:0 0}50%{translate:0 -2px}}
+.heroMark .mk::after{content:"";position:absolute;inset:-18%;border-radius:50%;z-index:-1;background:radial-gradient(circle,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 62%);animation:glow 5s ease-in-out infinite}
+.hero:hover .heroMark .mk{transform:translate(calc(var(--mx,0)*6px),calc(var(--my,0)*6px)) scale(1.04)}
+@media(max-width:760px){.heroMark .mk{--mks:56px}}
+@media (prefers-reduced-motion: reduce){.heroMark .mk{transform:none!important}}

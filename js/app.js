@@ -60,7 +60,7 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
   let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } }); }
 function route() { const h = location.hash.slice(1); return pages().includes(h) ? h : pages()[0]; }
 
-function heroBlock(title, sub) { return `<section class="hero"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div></section>`; }
+function heroBlock(title, sub) { return `<section class="hero"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div><div class="heroMark" aria-hidden="true"><div class="mk">${MARK}</div></div></section>`; }
 
 // ---------- Home ----------
 function home() {
@@ -223,7 +223,7 @@ const nf = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleStrin
 const pf = (v, d = 1) => v == null || isNaN(v) ? '—' : (v * 100).toFixed(d) + '%';
 function waitBlock(title) {
   if (!S.isCloud()) return heroBlock(title, '') + `<section class="card"><p class="note">${L('Works on the live site after signing in.', 'بيشتغل على الموقع الحقيقي بعد الدخول.')}</p></section>`;
-  return heroBlock(title, '') + `<section class="card"><p class="note">${L('Loading…', 'بيحمّل…')}</p></section>`;
+  return heroBlock(title, '') + `<section class="card loadcard"><div class="mk sm spin">${MARK}</div><p class="note">${L('Loading…', 'بيحمّل…')}</p></section>`;
 }
 const noData = title => heroBlock(title, '') + `<section class="card"><p class="note">${dsErr ? esc(L('Could not load: ', 'ماقدرتش أحمّل: ') + dsErr) : L('No numbers yet. Open Reports, upload the files and press “Update numbers now”.', 'لسه مفيش أرقام. افتح التقارير، ارفع الملفات ودوس «حدّث الأرقام دلوقتي».')}</p></section>`;
 const asOfLine = () => DS._asof ? L(`Data to ${DS._asof}`, `البيانات لحد ${DS._asof}`) : '';
@@ -828,8 +828,13 @@ function trkRow(k, r) {
 }
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
 
+// the United mark in three layers (teal, blue, orange): watermark that assembles once and follows the pointer gently, and the loading sign
+const MARK = ['t', 'b', 'o'].map(k => `<img class="p${k}" src="assets/mark-${k}.png" alt="" draggable="false">`).join('');
+let pmRaf = 0;
+document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
 const VIEWS = { home, branch, team, numbers, cash, was, ins, orders, stock, reports, shifts, tasks, settings };
-function render() { shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', '<div class="fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
+function render() { shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div>`); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
 function loginView(err) {
   const L = I18N[loginLang]; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight';
