@@ -663,3 +663,12 @@ table{font-size:14.5px}th{font-size:13.5px}
 .ocats{display:grid;gap:8px;margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--sec) 6%,transparent);border:1px solid var(--line)}
 .ocats .chips{margin-top:0;align-items:center}.ocl{font-size:13px;color:var(--mut);min-width:78px}
 .ocats .chips button[aria-pressed=true]{background:var(--sec);color:var(--onsec)}
+/* targets (7 Dec): the 5 cards side by side, sizes follow the screen / zoom */
+.tgtcard .ggrid.sales{grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr))!important;gap:clamp(8px,1vw,14px)!important}
+.tgtcard .ggrid.sales .gcard{grid-column:auto!important;flex-direction:column!important;align-items:center!important;text-align:center!important;gap:6px!important;padding:clamp(10px,1.1vw,16px) clamp(8px,.9vw,14px)!important}
+.tgtcard .ggrid.sales .gcard .ginfo{justify-items:center!important;gap:3px}
+.tgtcard .ggrid.sales .gring{width:clamp(68px,6.2vw,96px)!important;height:clamp(68px,6.2vw,96px)!important;margin:0 auto!important}
+.tgtcard .ggrid.sales .glab{font-size:clamp(15px,1.15vw,18px);font-weight:800}
+.tgtcard .ggrid.sales .gact{font-size:clamp(19px,1.7vw,26px)!important}
+.gmtd{font-weight:700;color:var(--ink)!important;opacity:.85}.gmtd .per{margin:0 4px 0 0!important}
+@media(max-width:760px){.tgtcard .ggrid.sales{grid-template-columns:repeat(2,minmax(0,1fr))!important}.tgtcard .ggrid.sales .gcard:first-child{grid-column:1/-1!important}}

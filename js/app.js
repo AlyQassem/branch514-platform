@@ -663,16 +663,15 @@ function branch() {
     const tone = x.a >= 1 ? 'ok' : x.a >= 0.9 ? 'mid' : 'bad', diff = act - x.t, full = SUMK[k];
     const pv = prevK ? (k === 'cash' ? prevK.cash + prevK.online : prevK[k]) : null, gg = pv ? act / pv - 1 : null;
     const lm = gg == null ? '' : `<span class="gchip"><i dir="ltr">LMGR%</i><b dir="ltr" class="${gg >= 0 ? 'up' : 'dn'}">${gg >= 0 ? '▲' : '▼'} ${pf(Math.abs(gg), 1)}</b></span>`;
-    return `<div class="gcard ${tone} ${big ? 'big' : ''}">${ring(x.a)}<div class="ginfo"><span class="glab"><bdi dir="ltr">${esc(lab)}${ym ? ' <em class="per per-mtd">MTD</em>' : ''}</bdi></span><b class="gact">${fmt(act)}</b>
-      <small>🎯 ${x.fmt(x.t)}${full ? ` · ${L('to date', 'لحد النهارده')}` : ''}</small>
+    return `<div class="gcard ${tone} ${big ? 'big' : ''}">${ring(x.a)}<div class="ginfo"><span class="glab"><bdi dir="ltr">${esc(lab)}</bdi></span><small class="gmtd"><bdi dir="ltr"><em class="per per-mtd">${ym ? 'MTD' : L('Year', 'السنة')}</em> 🎯 ${x.fmt(x.t)}</bdi></small><b class="gact">${fmt(act)}</b>
       <small class="gdiff ${diff >= 0 ? 'up' : 'dn'}">${diff >= 0 ? '▲' : '▼'} ${x.fmt(Math.abs(diff))} ${diff >= 0 ? L('above', 'فوق التارجت') : L('below', 'تحت التارجت')}</small>
       ${lm ? `<div class="gchips">${lm}</div>` : ''}
       ${full && full.target_full ? `<small>${L('Month', 'الشهر')} <bdi>${nf(full.target_full)}</bdi> · <bdi>${pf(act / full.target_full, 0)}</bdi></small>` : ''}</div></div>`; };
   const tgtTable = `<section class="card tgtcard"><h2><span>🎯 ${L('Targets and achievement', 'التارجت والتحقيق')}</span><small>${scopeLabel()}</small></h2>
     ${ym ? '' : `<p class="note">⚠️ ${L('Pick a month to compare with the sales targets.', 'اختار شهر عشان المقارنة بتارجت المبيعات.')}</p>`}
-    <div class="ggrid sales">${TGL.slice(0, 5).map((r, i) => gcard([r[0], ['Total Sales', 'Cash Sales (incl. online)', 'Insurance Sales', 'Wasfaty Sales', 'Avg/day (ADS)'][i], r[2], r[3]], i === 0)).join('')}</div>
+    <div class="ggrid sales">${TGL.slice(0, 5).map((r, i) => gcard([r[0], ['Total', 'Cash', 'Insurance', 'Wasfaty', 'Avg/day'][i], r[2], r[3]], false)).join('')}</div>
     <div class="glegend"><span class="ok">● ${L('on target', 'محقق')}</span><span class="mid">● ${L('90–99%', '٩٠–٩٩٪')}</span><span class="bad">● ${L('below 90%', 'أقل من ٩٠٪')}</span></div>
-    <p class="note">${L('Targets from the company target file, compared with the target to date (month target × days passed ÷ days in month). Avg/day target = month target ÷ days in month. The other KPIs below are actuals, not targets.', 'التارجت من ملف تارجت الشركة، ومقارن بتارجت لحد النهارده (تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر). تارجت Avg/day = تارجت الشهر ÷ أيام الشهر. باقي المؤشرات تحت هي حقايق (الفعلي) مش تارجت.')}</p>
+    <p class="note">${L('Targets from the company target file, compared with the target to date (month target × days passed ÷ days in month). Avg/day target = month target ÷ days in month. Cash includes online. The other KPIs below are actuals, not targets.', 'التارجت من ملف تارجت الشركة، ومقارن بتارجت لحد النهارده (تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر). تارجت Avg/day = تارجت الشهر ÷ أيام الشهر. الكاش شامل الأونلاين. باقي المؤشرات تحت هي حقايق (الفعلي) مش تارجت.')}</p>
 </section>`;
   const tiles = `<div class="kpis big">
     ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Month target', 'تارجت الشهر')} ${nf(tTot.target_full)} · ${L('to date', 'لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`)}
