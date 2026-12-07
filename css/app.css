@@ -672,3 +672,9 @@ table{font-size:14.5px}th{font-size:13.5px}
 .tgtcard .ggrid.sales .gact{font-size:clamp(19px,1.7vw,26px)!important}
 .gmtd{font-weight:700;color:var(--ink)!important;opacity:.85}.gmtd .per{margin:0 4px 0 0!important}
 @media(max-width:760px){.tgtcard .ggrid.sales{grid-template-columns:repeat(2,minmax(0,1fr))!important}.tgtcard .ggrid.sales .gcard:first-child{grid-column:1/-1!important}}
+/* target cards = targets only (7 Dec) */
+.gcard.tonly{--g:var(--sec);display:grid!important;gap:10px!important;align-content:start;justify-items:stretch!important;text-align:center}
+.gcard.tonly .tval{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--sec) 8%,transparent)}
+.gcard.tonly .tval small{font-size:12.5px;color:var(--mut)}.gcard.tonly .tval b{font:800 clamp(17px,1.5vw,23px)/1.2 var(--fb);color:var(--ink)}
+.gcard.tonly .tval.mtd{background:color-mix(in srgb,var(--sec) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sec) 40%,transparent)}
+.pk small .up{color:var(--good)}.pk small .dn{color:var(--bad)}
