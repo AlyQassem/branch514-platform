@@ -18,6 +18,11 @@ const ICON = {
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const TBI = { refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z', pal: 'M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 005-5c0-4.1-4-7.6-9-7.6zM7.5 12.5h0M9.5 8h0M14.5 8h0',
+  gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
+  out: 'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H3', dl: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14' };
+const tbi = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TBI[k]}"/></svg>`;
 const DARK = ['midnight', 'ocean'];   // night styles; ivory and saffron are the day styles
 const PALS = [['midnight', 'linear-gradient(135deg,#040F45 50%,#2DA8E3 50%)', 'Midnight Royal'], ['ivory', 'linear-gradient(135deg,#fff 50%,#14958C 50%)', 'Ivory Clinic'], ['ocean', 'linear-gradient(135deg,#1590C4,#27B9AF)', 'Ocean Glass'], ['saffron', 'linear-gradient(135deg,#FFF8EF 50%,#F39A1E 50%)', 'Saffron Sunrise']];
 const LANGS = [['en', 'English'], ['ar', 'عربي'], ['hi', 'हिन्दी'], ['bn', 'বাংলা']];
@@ -27,7 +32,9 @@ const isStaff = u => u.role === 'assistant' || u.role === 'worker';
 // text in the user's language, falling back to English
 function t(k) { const L = I18N[user().lang] || I18N.en; const v = L[k] ?? I18N.en[k]; return v; }
 function tn(k) { const L = I18N[user().lang] || I18N.en; return (L.nav && L.nav[k]) || I18N.en.nav[k]; }
-const nm = p => (user().lang === 'ar' ? p.name.ar : p.name.en) || p.name.en;
+// first name only, everywhere on screen (title kept): "Dr Ali Qassem" → "Dr Ali", "على قاسم" → "على"
+const fn1 = n => { const m = String(n || '').trim().match(/^((?:Dr\.?|د\.)\s*)?(\S+)/i); return m ? (m[1] || '') + m[2] : ''; };
+const nm = p => fn1((user().lang === 'ar' ? p.name.ar : p.name.en) || p.name.en);
 const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
@@ -90,13 +97,13 @@ function shell() {
   const tb = document.getElementById('topbar'); if (!tb) return;
   tb.innerHTML = `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
-      <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">🔄</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
-      <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${DARK.includes(u.pal) ? '☀️' : '🌙'}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
-      <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">🎨</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
+      <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">${tbi('refresh')}</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
+      <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${tbi(DARK.includes(u.pal) ? 'sun' : 'moon')}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
+      <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">${tbi('pal')}</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
         ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}</span>
       ${installBtn()}
-      ${isStaff(u) ? '' : `<a class="tbb" href="#settings" title="${esc(tn('settings'))}"><span class="ic">⚙️</span><span class="tl2">${esc(tn('settings'))}</span></a>`}
-      ${S.isCloud() ? `<span class="tbme"><span class="av">${esc((nm(u).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><span class="tl2"><b>${esc(nm(u))}</b><small>${esc(t('role')[u.role])}</small></span></span><button class="tbb out" id="out" title="${esc(t('out'))}"><span class="ic">⎋</span><span class="tl2">${esc(t('out'))}</span></button>`
+      ${isStaff(u) ? '' : `<a class="tbb" href="#settings" title="${esc(tn('settings'))}"><span class="ic">${tbi('gear')}</span><span class="tl2">${esc(tn('settings'))}</span></a>`}
+      ${S.isCloud() ? `<span class="tbme"><span class="av">${esc((nm(u).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><span class="tl2"><b>${esc(nm(u))}</b><small>${esc(t('role')[u.role])}</small></span></span><button class="tbb out" id="out" title="${esc(t('out'))}"><span class="ic">${tbi('out')}</span><span class="tl2">${esc(t('out'))}</span></button>`
         : `<select id="who" title="${esc(t('as'))}">${S.get().people.filter(p => p.active).map(p => `<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${esc(nm(p))} · ${esc(t('role')[p.role])}</option>`).join('')}</select>`}
     </div>`;
   document.getElementById('meBox').innerHTML = '';
@@ -105,7 +112,7 @@ function shell() {
 let installEvt = null;
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="tbb" id="install"><span class="ic">📲</span><span class="tl2">${esc(L('Install app', 'نزّل التطبيق'))}</span></button>`; }
+function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="tbb" id="install"><span class="ic">${tbi('dl')}</span><span class="tl2">${esc(L('Install app', 'نزّل التطبيق'))}</span></button>`; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (document.getElementById('meBox')) shell(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } }); }
@@ -326,7 +333,7 @@ function numbers() {
   const tile = (lab, v, k, fmt, higher = true) => { const a = avg(k); const cmp = v != null && a ? (v - a) / a : null;
     return `<div class="kpi"><span>${esc(lab)}</span><b>${fmt(v)}</b>${a != null ? `<small class="${cmp == null ? '' : (cmp >= 0) === higher ? 'up' : 'dn'}">${L('Team avg', 'متوسط الفريق')} ${fmt(a)}</small>` : ''}</div>`; };
   const bt = (tg || []).filter(r => r.month === month);
-  const pick = `<div class="row"><label class="fld">${L('Pharmacist', 'الصيدلي')}<select id="numWho">${rows.map(r => `<option ${r.pharmacist === who ? 'selected' : ''}>${esc(r.pharmacist)}</option>`).join('')}</select></label>
+  const pick = `<div class="row"><label class="fld">${L('Pharmacist', 'الصيدلي')}<select id="numWho">${rows.map(r => `<option value="${esc(r.pharmacist)}" ${r.pharmacist === who ? 'selected' : ''}>${esc(fn1(r.pharmacist))}</option>`).join('')}</select></label>
     <label class="fld">${L('Month', 'الشهر')}<select id="numMonth">${months.map(m => `<option ${m === month ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`;
   return heroBlock(title, asOfLine()) + `
   <section class="card"><h2><span>${esc(who || '—')}</span><small>${month}${who && who === mine ? ' · ' + L('you', 'إنت') : ''}</small></h2>${pick}
@@ -347,7 +354,7 @@ function numbers() {
     <p class="note">${L('Cash numbers are cash sales without returns, as on today’s platform. PL and List are for the current month only. Green = better than the team average.', 'أرقام الكاش = مبيعات الكاش من غير المرتجع زي المنصة الحالية. PL والليست للشهر الحالي بس. الأخضر = أحسن من متوسط الفريق.')}</p></section>
   ${bt.length ? `<section class="card"><h2>${L('Branch target', 'تارجت الفرع')} · ${month}</h2><div class="kpis">${bt.map(r => `<div class="kpi"><span>${esc(r.type)}</span><b>${pf(r.achievement, 0)}</b><small>${nf(r.actual)} / ${nf(r.target_to_date)} ${L('to date', 'لحد النهارده')} · ${L('month', 'الشهر')} ${nf(r.target_full)}</small><div class="bar"><i style="width:${Math.min(100, (r.achievement || 0) * 100)}%"></i></div>${r.needed_per_day ? `<small>${L('Needed per day', 'المطلوب في اليوم')} ${nf(r.needed_per_day)}</small>` : ''}</div>`).join('')}</div></section>` : ''}
   <section class="card"><h2>${L('Team', 'الفريق')} · ${month}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Days', 'أيام')}</th><th class="num">${L('Net', 'الصافي')}</th><th class="num">${L('Per day', 'في اليوم')}</th><th class="num">APT</th><th class="num">${L('Basket', 'السلة')}</th><th class="num">PL</th><th class="num">Near Care</th></tr></thead>
-    <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="today"' : ''}><td>${esc(r.pharmacist)}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="today"' : ''}><td>${esc(fn1(r.pharmacist))}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
 // ---- Orders: urgent (warehouse) + Unicharm. The browser applies the rules, so the team can change the inputs. ----
@@ -582,10 +589,10 @@ function filterBar(kd, { whoAll = true } = {}) {
   return `<section class="card filters"><div class="row">
     <label class="fld">${L('Year', 'السنة')}<select data-f="year">${years.map(y => `<option ${y === F.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
     <label class="fld">${L('Month', 'الشهر')}<select data-f="month"><option value="all">${L('All months', 'كل الشهور')}</option>${months.map(m => `<option value="${m}" ${m === F.month ? 'selected' : ''}>${MN(m)}</option>`).join('')}</select></label>
-    ${whoAll ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select data-f="who"><option value="all">${L('All pharmacists together', 'كل الصيادلة مجتمعين')}</option>${people.map(p => `<option ${p === F.who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
+    ${whoAll ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select data-f="who"><option value="all">${L('All pharmacists together', 'كل الصيادلة مجتمعين')}</option>${people.map(p => `<option value="${esc(p)}" ${p === F.who ? 'selected' : ''}>${esc(fn1(p))}</option>`).join('')}</select></label>` : ''}
   </div></section>`;
 }
-const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${F.who === 'all' ? '' : ' · ' + F.who}`;
+const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${F.who === 'all' ? '' : ' · ' + fn1(F.who)}`;
 
 // donut with legend (share + amount)
 function donut(parts, centerVal, centerLab) {
@@ -763,7 +770,7 @@ function branch() {
   </section>` : ''}
   <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span><small>${scopeLabel()}</small></h2>
     ${barChart(dates.slice(-31).map(d => ({ x: d.slice(8), label: d, vals: [byDate[d].cash, byDate[d].ins, byDate[d].was, byDate[d].online] })), chN, { xEvery: 3, W: 1100, h: 260 })}${legend(chN.map((n, i) => [n, SER[i]]))}</section>
-  <section class="card"><h2><span>📈 Trend</span><small>${F.year}${one ? ' · ' + esc(F.who) : ''}</small></h2>
+  <section class="card"><h2><span>📈 Trend</span><small>${F.year}${one ? ' · ' + esc(fn1(F.who)) : ''}</small></h2>
     <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('bsu', 'BSU', 2)}</div></section>
   <section class="grid2">
     <div class="card"><h2><span>${L('Payment methods', 'طرق الدفع')}</span>${branchWide}</h2>
@@ -790,7 +797,7 @@ function team() {
   const TA = {}; for (const k of ['ads', 'adt', 'apt', 'rsp', 'bsu', 'plShare', 'ncDayRate']) { const v = ppl.map(x => x.k[k]).filter(v => v != null); TA[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
   const fmt = (k, v, d) => k === 'plShare' ? pf(v, d) : nf(v, d);
   const cmp = (k, v) => { const b = TA[k]; if (k === 'days' || v == null || b == null) return ''; const good = v >= b; return `<em class="${good ? 'up' : 'dn'}">${good ? '▲' : '▼'}</em>`; };
-  const card = x => `<div class="card pcard${x.p === mine ? ' me' : ''}"><div class="ph"><div><b>${esc(x.p)}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
+  const card = x => `<div class="card pcard${x.p === mine ? ' me' : ''}"><div class="ph"><div><b>${esc(fn1(x.p))}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
     <div class="kgrid">${PKPI.map(([k, lab, d]) => `<div><span>${lab}</span><b>${fmt(k, k === 'nc' ? x.k.nc : x.k[k], d)}${cmp(k === 'nc' ? 'ncDayRate' : k, k === 'nc' ? x.k.ncDayRate : x.k[k])}</b>${k === 'nc' ? `<small>${x.k.ncDays}/${x.k.days} ${L('days', 'يوم')} · ${pf(x.k.ncDayRate, 0)}</small>` : k === 'days' ? '' : `<small>${L('team avg', 'متوسط الفريق')} ${fmt(k, TA[k], d)}</small>`}</div>`).join('')}</div></div>`;
   const multiples = PKPI.filter(([k]) => k !== 'days').map(([k, lab, d]) => { const kk = k === 'nc' ? 'ncDayRate' : k;
     return `<div><h3>${lab}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: String(x.p).split(/\s+/).slice(0, 2).join(' '), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
@@ -798,7 +805,7 @@ function team() {
   <section class="pcards">${show.map(card).join('')}</section>
   ${F.who === 'all' && ppl.length > 1 ? `<section class="card"><h2><span>${L('Side by side', 'مقارنة الفريق')}</span><small>${L('line = average pharmacist (Near Care: every day)', 'الخط = متوسط الصيادلة (نير كير: كل يوم)')}</small></h2><div class="multi">${multiples}</div></section>` : ''}
   <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Sales', 'المبيعات')}</th>${PKPI.map(([, lab]) => `<th class="num">${lab}</th>`).join('')}</tr></thead><tbody>
-    ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(x.p)}</td><td class="num">${nf(x.k.net)}</td>${PKPI.map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
+    ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(fn1(x.p))}</td><td class="num">${nf(x.k.net)}</td>${PKPI.map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
     <tr class="tot"><td><b>${L('Branch', 'الفرع')}</b></td><td class="num"><b>${nf(B.net)}</b></td>${PKPI.map(([k, , d]) => `<td class="num"><b>${fmt(k, B[k], d)}</b></td>`).join('')}</tr></tbody></table></div>
     <p class="note">${L('Same definitions as the daily KPI cards: ADS = all sales ÷ working days, ADT = sales invoices ÷ days, APT / RSP / BSU on cash including cash returns, PL = private label ÷ total sales, Near Care = prescriptions (branch: per pharmacist-day).', 'نفس تعريفات الكارت اليومي: ADS = كل المبيعات ÷ أيام الشغل، ADT = فواتير البيع ÷ الأيام، APT وRSP وBSU على الكاش بالمرتجع، PL = البراند الخاص ÷ إجمالي المبيعات، نير كير = عدد الروشتات (للفرع: لكل يوم صيدلي).')}</p></section>`;
 }
@@ -837,7 +844,7 @@ function rxMsg(k, r) {
   const when = k === 'was' ? (r.prio === 0 ? `وصفتك على «وصفتي» بتفتح ${fmtDT(r.opens)} إن شاء الله` : 'وصفتك على «وصفتي» فتحت وجاهزة للصرف')
     : (r.late > 0 ? `ميعاد صرف علاجك الشهري على تأمين ${r.company} جه` : `ميعاد صرف علاجك الشهري على تأمين ${r.company} يوم ${fmtD(r.next)}`);
   const stock = (k === 'was' ? !r.short : true) ? (k === 'was' ? '✔️ العلاج متوفر عندنا الحين.' : '✔️ نرفع الموافقة للتأمين ونجهز العلاج قبل وصولك، بدون انتظار.') : '';
-  return `السلام عليكم ورحمة الله 🌿\nمعك صيدليات المتحدة · فرع حي المطار بجازان.\n\n${when}.\n👤 صاحب الوصفة: ${r.name || '—'}\n💊 الأدوية:\n${items}\n${stock ? '\n' + stock + '\n' : ''}\n✅ للصرف من عندنا: ردّ بـ *1* ونجهزها لك قبل ما توصل.\n🚫 لإيقاف رسائل المتابعة: ردّ بـ *2*.\n\nنتمنى لك دوام الصحة 🤍`;
+  return `السلام عليكم ورحمة الله 🌿\nمعك صيدليات المتحدة · فرع حي المطار بجازان.\n\n${when}.\n👤 صاحب الوصفة: ${fn1(r.name) || '—'}\n💊 الأدوية:\n${items}\n${stock ? '\n' + stock + '\n' : ''}\n✅ للصرف من عندنا: ردّ بـ *1* ونجهزها لك قبل ما توصل.\n🚫 لإيقاف رسائل المتابعة: ردّ بـ *2*.\n\nنتمنى لك دوام الصحة 🤍`;
 }
 const TA = {}, taBusy = {};
 let trkF = { cash: 'all', was: 'all', ins: 'all' }, trkCo = '', trkOpen = null, trkCfgOpen = false, trkShowHeld = false;
