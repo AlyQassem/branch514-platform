@@ -701,3 +701,4 @@ table{font-size:14.5px}th{font-size:13.5px}
 /* style picker always opens right under its button (also with the mini menu) */
 .topbar .palpop{position:absolute!important;top:calc(100% + 8px)!important;bottom:auto!important;inset-inline-start:auto!important;inset-inline-end:0!important;left:auto;right:auto}
 [dir=ltr] .topbar .palpop{right:0!important}[dir=rtl] .topbar .palpop{left:0!important}
+.pk .per-qtd{background:color-mix(in srgb,#F39A1E 26%,transparent);color:var(--ink)}

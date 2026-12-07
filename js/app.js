@@ -717,15 +717,24 @@ function branch() {
     const TK = { adt: 'adt', apt: 'apt', rsp: 'rsp', bsu: 'bsu', plShare: 'pl', onlineShare: 'online', ncRate: 'nc' };
     const kc = (name, per, kk, d, cur, lm, ly, extra = '', tgx = null) => { const v = val(cur, kk), g = val(lm, kk);   // these KPIs are actuals (facts), not targets (Dr Ali)
       const tone = tgx ? (tgx.a >= 1 ? 'ok' : 'warn') : lm && g ? (d === 'p' ? (v >= g ? 'ok' : 'warn') : (v / g >= 1 ? 'ok' : 'warn')) : '';
-      const tline = tgx ? `<div class="tgl"><span>${L('of MTD target', 'من تارجت الـ MTD')}</span><b class="${tgx.a >= 1 ? 'up' : 'dn'}">${pf(tgx.a, 0)}</b></div><div class="bar ${tgx.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tgx.a || 0) * 100)}%"></i></div>` : '';
+      const tline = tgx ? `<div class="tgl"><span>${per === 'QTD' ? L('of quarter target', 'من تارجت الربع') : L('of MTD target', 'من تارجت الـ MTD')}</span><b class="${tgx.a >= 1 ? 'up' : 'dn'}">${pf(tgx.a, 0)}</b></div><div class="bar ${tgx.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tgx.a || 0) * 100)}%"></i></div>` : '';
       return `<div class="kpi pk ${tone}"><span><bdi dir="ltr">${esc(name)} <em class="per per-${per.toLowerCase()}">${per}</em></bdi></span><b>${fmtV(v, d)}</b>
         <div class="gchips">${lm !== undefined ? chip('LMGR%', v, g, d) : ''}${ly ? chip('LYGR%', v, val(ly, kk), d) : ''}</div>${tline}${extra ? `<small>${extra}</small>` : ''}</div>`; };
     const SALES = [['Total', 'net'], ['Cash', 'cashAll'], ['Insurance', 'ins'], ['Wasfaty', 'was']];
     const RAT = [['ADT', 'adt', 0], ['APT', 'apt', 1], ['RSP', 'rsp', 1], ['BSU', 'bsu', 2], ['PL %', 'plShare', 'p'], ['Online %', 'onlineShare', 'p'], ['Near Care %', 'ncRate', 'p']];
+    // QTD ACH: quarter to date vs the quarter target (past months of the quarter = full target, this month = target to date)
+    const qMs = [0, 1, 2].map(i => `${yy}-${pad(Math.floor((mm - 1) / 3) * 3 + 1 + i)}`).filter(m => m <= ym);
+    const qT = names => { if (one) return null; const rs = qMs.map(m => (DS.targets || []).find(r => r.month === m && names.includes(r.type))); if (rs.some(r => !r)) return null;
+      return rs.reduce((a, r) => a + (r.month === ym ? (ym === curM ? r.target_to_date : r.target_full) : r.target_full), 0); };
+    const QT = [['Total', 'net', ['الإجمالي', 'Total']], ['Cash', 'cashAll', ['كاش', 'Cash']], ['Insurance', 'ins', ['تأمين', 'Insurance']], ['Wasfaty', 'was', ['وصفتي', 'Wasfaty']]];
+    const qRow = one ? '' : `<h3 class="pkh">QTD ACH · ${L(`quarter ${qN} to date vs the quarter target`, `الربع ${qN} لحد النهارده مقارنة بتارجت الربع`)}</h3>
+      <div class="kpis big pkg">${QT.map(([n, kk, nm]) => { const t = qT(nm), v = val(P.qtd, kk);
+        return kc(n, 'QTD', kk, 0, P.qtd, undefined, P.lyq, t ? `🎯 <bdi>${nf(t)}</bdi>` : L('Quarter target incomplete', 'تارجت الربع ناقص'), t ? { t, a: v / t, fmt: x => nf(x) } : null); }).join('')}</div>`;
     perCard = `<section class="card pcmp"><h2><span>📊 ${L('KPIs', 'المؤشرات')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
       <h3 class="pkh">${L('Achievement · month to date', 'التحقيق · من أول الشهر')}</h3>
       <div class="kpis big pkg">${[['Total', 'net', 'net'], ['Cash', 'cashAll', 'cash'], ['Insurance', 'ins', 'ins'], ['Wasfaty', 'was', 'was'], ['Avg/day', 'ads', 'ads']].map(([n, kk, tk]) => { const x = TG[tk], v = val(P.mtd, kk), df = x ? v - x.t : null;
         return kc(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly, '', x && { ...x, a: x.t ? v / x.t : null }); }).join('')}</div>
+      ${qRow}
       <h3 class="pkh">${L('Sales · year to date', 'المبيعات · من أول السنة')}</h3>
       <div class="kpis big pkg">${SALES.map(([n, kk]) => kc(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy)).join('')}</div>
       <h3 class="pkh">${L('Performance KPIs', 'مؤشرات الأداء')}</h3>
