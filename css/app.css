@@ -706,3 +706,7 @@ table{font-size:14.5px}th{font-size:13.5px}
 .rspnote{margin-top:14px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid var(--line);font-size:14.5px;line-height:1.8}
 .rspnote .up{color:var(--good);font-weight:800}.rspnote .dn{color:var(--bad);font-weight:800}.rspnote small{display:block}
 .trends{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important}
+.trpick{display:grid;gap:8px;margin:4px 0 14px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--acc) 5%,transparent)}
+.trpick>button,.tryr button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}
+.trpick>button{justify-self:start}.tryr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tryr .yb{font-weight:800;min-width:64px}
+.trpick button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:transparent}

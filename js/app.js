@@ -378,6 +378,7 @@ const UNI_PACK = { '400668': 18, '400670': 12, '400672': 15, '400667': 12, '4003
 const CFG0 = { perWeek: 2, coverDays: 10, minSold60: 2, uniPerMonth: 2, uniSafety: 7, packs: UNI_PACK };
 const cfg = () => ({ ...CFG0, ...(DS.cfg_orders || {}), packs: { ...UNI_PACK, ...((DS.cfg_orders || {}).packs || {}) } });
 const qtyEdit = {}, uniEdit = {};
+let trSel = null;   // Trend months picked by the user (null = all months of the year filter)
 let ordOnlyOut = false, ordTab = 'urgent', cfgOpen = false, ordCat = '', ordSeason = '', seaDays = 14;
 const seaEdit = {};
 const SEAS = { ramadan: ['Ramadan', 'رمضان', '🌙', ['2027-02-01', '2028-01-21']], eid_fitr: ['Eid al-Fitr', 'عيد الفطر', '🎉', ['2027-03-04', '2028-02-22']],
@@ -766,8 +767,14 @@ function branch() {
   const dates = Object.keys(byDate).sort();
   let acc = 0; const cum = ym ? dates.map(d => [+d.slice(8), acc += byDate[d].net]) : [];
   const pace = tTot ? [[1, tTot.target_full / dim], [dim, tTot.target_full]] : [];
-  const byM = {}; for (const r of kd.filter(r => dstr(r).startsWith(F.year) && (!one || r.pharmacist === F.who))) { const m = dstr(r).slice(0, 7); (byM[m] = byM[m] || []).push(r); }
-  const mk = Object.keys(byM).sort().map(m => ({ m, k: kpiAgg(byM[m]) }));
+  // Trend has its own month picker: any months of any years (default = every month of the chosen year)
+  const byM = {}; for (const r of kd.filter(r => !one || r.pharmacist === F.who)) { const m = dstr(r).slice(0, 7); (byM[m] = byM[m] || []).push(r); }
+  const allM = Object.keys(byM).sort(), selM = trSel ? allM.filter(m => trSel.has(m)) : allM.filter(m => m.startsWith(F.year));
+  const mk = selM.map(m => ({ m, k: kpiAgg(byM[m]) })), multiY = new Set(selM.map(m => m.slice(0, 4))).size > 1;
+  const trYears = [...new Set(allM.map(m => m.slice(0, 4)))];
+  const trPick = `<div class="trpick"><button type="button" data-trall="1" aria-pressed="${!trSel}">${L('This year', 'السنة دي')}</button>${trYears.map(y => { const ms = allM.filter(m => m.startsWith(y)), on = ms.every(m => selM.includes(m));
+    return `<div class="tryr"><button type="button" class="yb" data-try="${y}" aria-pressed="${on}">${y}</button>${ms.map(m => `<button type="button" data-trm="${m}" aria-pressed="${selM.includes(m)}">${esc(MON(m, ar).replace(/\s*\d+$/, ''))}</button>`).join('')}</div>`; }).join('')}
+    <small class="note">${L('Tap months or a year to compare. The % on each bar is vs the bar before it.', 'دوس على الشهور أو السنة اللي عايز تقارنها. النسبة فوق كل عمود مقارنة بالعمود اللي قبله.')}</small></div>`;
   const chN = types.map(t => t.n);
   const pay = {}; for (const r of DS.payments || []) { const d = dstr(r); if (!d.startsWith(F.year) || (F.month !== 'all' && d.slice(5, 7) !== F.month)) continue; const m = d.slice(0, 7), o = pay[m] = pay[m] || [0, 0, 0, 0]; o[0] += r.cash || 0; o[1] += r.cards || 0; o[2] += r.online || 0; o[3] += r.on_account || 0; }
   const hrs = DS.hours || [], hMax = Math.max(1, ...hrs.map(r => r.avg_net || 0)), wdays = [...new Map(hrs.map(r => [r.order, r.weekday])).entries()].sort((a, b) => a[0] - b[0]), CW = 42;
@@ -787,7 +794,7 @@ function branch() {
       · <bdi dir="ltr">APT <span class="${ga >= 0 ? 'up' : 'dn'}">${arrow(ga)}</span></bdi> · <bdi dir="ltr">BSU <span class="${gb >= 0 ? 'up' : 'dn'}">${arrow(gb)}</span></bdi><br>
       ${esc(why)} ${L('Best month', 'أعلى شهر')}: ${esc(mn(best.m))} <bdi>${nf(best.k.rsp, 1)}</bdi> · ${L('year average', 'متوسط السنة')} <bdi>${nf(avg, 1)}</bdi>.
       <small class="note">${L('RSP = cash net ÷ units sold (returns included). APT = RSP × BSU.', 'RSP = صافي الكاش ÷ الوحدات المباعة (بالمرتجع). APT = RSP × BSU.')}</small></div>`; })();
-  const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${trendChart(mk.map(x => ({ x: MON(x.m, ar).replace(/\s*\d+$/, ''), m: x.m, v: x.k[k] })), d)}</div>`;
+  const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${trendChart(mk.map(x => ({ x: multiY ? MON(x.m, ar).replace(/\s*20(\d\d)$/, ' $1') : MON(x.m, ar).replace(/\s*\d+$/, ''), m: x.m, v: x.k[k] })), d)}</div>`;
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   ${tgtTable}
   ${perCard || `<section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>`}
@@ -806,8 +813,9 @@ function branch() {
   </section>` : ''}
   <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span><small>${scopeLabel()}</small></h2>
     ${barChart(dates.slice(-31).map(d => ({ x: d.slice(8), label: d, vals: [byDate[d].cash, byDate[d].ins, byDate[d].was, byDate[d].online] })), chN, { xEvery: 3, W: 1100, h: 260 })}${legend(chN.map((n, i) => [n, SER[i]]))}</section>
-  <section class="card"><h2><span>📈 Trend</span><small>${F.year}${one ? ' · ' + esc(pname(F.who)) : ''}</small></h2>
-    <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('bsu', 'BSU', 2)}${trend('rsp', 'RSP', 1)}</div>${rspNote}</section>
+  <section class="card"><h2><span>📈 Trend</span><small>${trSel ? nf(selM.length) + ' ' + L('months', 'شهور') : F.year}${one ? ' · ' + esc(pname(F.who)) : ''}</small></h2>
+    ${trPick}${!mk.length ? `<p class="empty">${L('Pick at least one month.', 'اختار شهر واحد على الأقل.')}</p>` : ''}
+    <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('rsp', 'RSP', 1)}${trend('bsu', 'BSU', 2)}</div>${rspNote}</section>
   <section class="grid2">
     <div class="card"><h2><span>${L('Payment methods', 'طرق الدفع')}</span>${branchWide}</h2>
       ${(() => { const t = [0, 0, 0, 0]; for (const m in pay) pay[m].forEach((v, i) => t[i] += v || 0);
@@ -1229,6 +1237,10 @@ async function onClick(e) {
   if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
     return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».')); }
   if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
+  if (b.dataset.trall) { trSel = null; return render(); }
+  if (b.dataset.try || b.dataset.trm) { const cur = new Set([...document.querySelectorAll('.trpick [data-trm][aria-pressed=true]')].map(x => x.dataset.trm));
+    const ms = b.dataset.trm ? [b.dataset.trm] : [...document.querySelectorAll(`.trpick [data-trm^="${b.dataset.try}-"]`)].map(x => x.dataset.trm);
+    const allOn = ms.every(m => cur.has(m)); ms.forEach(m => allOn ? cur.delete(m) : cur.add(m)); trSel = cur; return render(); }
   if (b.dataset.otab) { ordTab = b.dataset.otab; return render(); }
   if (b.dataset.ocat !== undefined) { ordCat = b.dataset.ocat; return render(); }
   if (b.id === 'cfgToggle') { cfgOpen = !cfgOpen; return render(); }
