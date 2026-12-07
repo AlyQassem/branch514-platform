@@ -259,3 +259,12 @@ th{font-size:13px}td{font-size:14.5px}
 .loginbox>.btn{min-height:62px;font-size:21px;border-radius:16px}
 .loginbox .pal{justify-content:center}.loginbox .pal button{min-height:46px;font-size:16px;padding:0 20px}
 .loginbox .note{font-size:16px;text-align:center}
+/* menu sections fold open / closed (7 Dec) */
+.nav .nh{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:transparent;cursor:pointer;padding:8px 12px;border-radius:10px;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--sideInk);opacity:.9;text-transform:none}
+.nav .nh:hover{background:color-mix(in srgb,var(--sideInk) 10%,transparent)}
+.nav .nh i{font-style:normal;transition:transform .2s;font-size:14px}
+.ngrp:not(.open) .nh i{transform:rotate(-90deg)}[dir=rtl] .ngrp:not(.open) .nh i{transform:rotate(90deg)}
+.nitems{display:grid;gap:2px;overflow:hidden}
+.ngrp:not(.open) .nitems{display:none}
+.app.mini .ngrp .nitems{display:grid}.app.mini .nav .nh{display:none}
+@media(max-width:760px){.nav .nh{display:none}.ngrp .nitems,.ngrp:not(.open) .nitems{display:contents}}

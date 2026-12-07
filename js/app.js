@@ -5,6 +5,7 @@ const pad = n => String(n).padStart(2, '0');
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const H = document.documentElement;
 const M = () => document.getElementById('main');   // re-read: the login screen replaces the layout
+let navOpen = {}; try { navOpen = JSON.parse(localStorage.getItem('p514_nav')) || {}; } catch (e) {}
 let me = 'ali', wk = R.weekStart(todayStr()), mini = false, palOpen = false;
 try { mini = localStorage.getItem('p514_mini') === '1'; } catch (e) {}
 try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
@@ -41,7 +42,8 @@ function shell() {
   const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'team']], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins']],
     [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock']], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks', 'settings']]];
   const pg = pages();
-  document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps]) => { const xs = ps.filter(p => pg.includes(p)); return xs.length ? `<div class="ngrp"><span class="nh lbl">${esc(h)}</span>${xs.map(link).join('')}</div>` : ''; }).join('');
+  document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
+    return `<div class="ngrp ${open ? 'open' : ''}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join('');
   const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button>${installBtn()}</div>
     ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}`;
   document.getElementById('meBox').innerHTML = S.isCloud()
@@ -894,6 +896,7 @@ async function onClick(e) {
   if (b.id === 'up') return doUpload();
   if (b.id === 'clr') { pending = []; return render(); }
   if (b.id === 'runPy') return doRun();
+  if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
   if (b.id === 'palOpen') { palOpen = !palOpen; return shell(); }
   if (b.id === 'collapse') { mini = !mini; try { localStorage.setItem('p514_mini', mini ? '1' : '0'); } catch (x) {} return shell(); }
   if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
