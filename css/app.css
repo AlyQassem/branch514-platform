@@ -365,3 +365,24 @@ main h2::before{content:"";display:inline-block;width:4px;height:1em;border-radi
 main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
 .heroMark .mk::after{background:radial-gradient(circle,color-mix(in srgb,var(--sec) 28%,transparent),transparent 62%)}
 .trow{border-inline-start-color:var(--sec)}
+/* ---- top bar (7 Dec): refresh, style, install, settings, user and sign-out always one tap away ---- */
+.content{display:flex;flex-direction:column;min-width:0}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(14px,3vw,34px);
+  background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);max-width:1240px;width:100%}
+[data-pal=ocean] .topbar{background:#04293Acc}
+.tbhere{display:flex;align-items:center;gap:8px;font-size:16px;min-width:0}.tbhere svg{width:20px;height:20px;color:var(--sec);flex:none}.tbhere b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tbb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;position:relative}
+.tbb:hover{border-color:var(--sec);box-shadow:0 0 14px -3px color-mix(in srgb,var(--sec) 65%,transparent)}
+.tbb .ic{font-size:16px;line-height:1}
+.tbb.out{color:var(--bad)}
+.tbwrap{position:relative}
+.topbar .palpop{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:230px;z-index:40;background:var(--card);border:1px solid var(--line)}
+.topbar .palpop button{background:var(--card2);color:var(--ink);border-color:var(--line)}
+.tbme{display:inline-flex;align-items:center;gap:8px;padding-inline:6px 4px}
+.tbme .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--sec);color:var(--onsec)}
+.tbme b{display:block;font-size:14px;line-height:1.2}.tbme small{display:block;font-size:12px;color:var(--mut)}
+.topbar select{min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 8px;max-width:220px}
+.side .me:empty{display:none}
+@media(max-width:900px){.tbb .tl2,.tbme .tl2{display:none}.tbb{padding:0 10px}}
+@media(max-width:760px){.topbar{padding:8px 12px}.tbhere b{font-size:15px}}

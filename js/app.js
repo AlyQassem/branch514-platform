@@ -40,22 +40,31 @@ function shell() {
   const cur = route();
   const link = p => `<a href="#${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
   const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins'], 'fu'],
-    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks', 'settings'], 'ad']];
+    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
   document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
     return `<div class="ngrp ${open ? 'open' : ''}" data-sec="${sk}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join('');
-  const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button><button class="btn sm ghost" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}">🔄<span class="lbl"> ${AR() ? 'تحديث' : 'Refresh'}</span></button>${installBtn()}</div>
-    ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}`;
-  document.getElementById('meBox').innerHTML = S.isCloud()
-    ? `${tools}<div><b>${esc(nm(u))}</b><br>${esc(t('role')[u.role])}</div><button class="btn sm ghost" id="out">${esc(t('out'))}</button>`
-    : `<label>${esc(t('as'))}<br><select id="who">${S.get().people.filter(p => p.active).map(p => `<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${esc(nm(p))} · ${esc(t('role')[p.role])}</option>`).join('')}</select></label>`;
+  // quick controls live in a bar at the top of every page (easy to reach), not at the bottom of the menu
+  const pgA = document.querySelector('#nav a.on'), here = pgA ? pgA.textContent.trim() : tn(cur);
+  const tb = document.getElementById('topbar'); if (!tb) return;
+  tb.innerHTML = `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<b>${esc(here)}</b></div>
+    <div class="tbtools">
+      <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">🔄</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
+      <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">🎨</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
+        ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}</span>
+      ${installBtn()}
+      ${isStaff(u) ? '' : `<a class="tbb" href="#settings" title="${esc(tn('settings'))}"><span class="ic">⚙️</span><span class="tl2">${esc(tn('settings'))}</span></a>`}
+      ${S.isCloud() ? `<span class="tbme"><span class="av">${esc((nm(u).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><span class="tl2"><b>${esc(nm(u))}</b><small>${esc(t('role')[u.role])}</small></span></span><button class="tbb out" id="out" title="${esc(t('out'))}"><span class="ic">⎋</span><span class="tl2">${esc(t('out'))}</span></button>`
+        : `<select id="who" title="${esc(t('as'))}">${S.get().people.filter(p => p.active).map(p => `<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${esc(nm(p))} · ${esc(t('role')[p.role])}</option>`).join('')}</select>`}
+    </div>`;
+  document.getElementById('meBox').innerHTML = '';
 }
 // ---------- install as an app ----------
 let installEvt = null;
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="btn sm ghost" id="install">📲 ${esc(L('Install app', 'نزّل التطبيق'))}</button>`; }
+function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="tbb" id="install"><span class="ic">📲</span><span class="tl2">${esc(L('Install app', 'نزّل التطبيق'))}</span></button>`; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (document.getElementById('meBox')) shell(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } }); }
