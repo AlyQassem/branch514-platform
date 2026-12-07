@@ -595,8 +595,8 @@ function filterBar(kd, { whoAll = true } = {}) {
   const ar = AR(), MN = m => MON(`${F.year}-${m}`, ar);
   return `<section class="card filters"><div class="row">
     <label class="fld">${L('Year', 'السنة')}<select data-f="year">${years.map(y => `<option ${y === F.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
-    <label class="fld">${L('Month', 'الشهر')}<select data-f="month"><option value="all">${L('All months', 'كل الشهور')}</option>${months.map(m => `<option value="${m}" ${m === F.month ? 'selected' : ''}>${MN(m)}</option>`).join('')}</select></label>
-    ${whoAll ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select data-f="who"><option value="all">${L('All pharmacists together', 'كل الصيادلة مجتمعين')}</option>${people.map(p => `<option value="${esc(p)}" ${p === F.who ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select></label>` : ''}
+    <label class="fld">${L('Month', 'الشهر')}<select data-f="month"><option value="all">${L('All', 'الكل')}</option>${months.map(m => `<option value="${m}" ${m === F.month ? 'selected' : ''}>${MN(m)}</option>`).join('')}</select></label>
+    ${whoAll ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select data-f="who"><option value="all">${L('All', 'الكل')}</option>${people.map(p => `<option value="${esc(p)}" ${p === F.who ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select></label>` : ''}
   </div></section>`;
 }
 const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${F.who === 'all' ? '' : ' · ' + pname(F.who)}`;
@@ -982,7 +982,7 @@ function trkChips(k, rows) {
     ['فيتامينات ومكملات', 'فيتامينات', r => r.segment === 'فيتامينات ومكملات'], ['بيوتي بريميوم', 'بيوتي', r => r.segment === 'بيوتي بريميوم']];
   else {
     const grp = [...new Set(rows.flatMap(r => (r.group || '').split(' · ').filter(Boolean)))].filter(g => !['سكر', 'ضغط وقلب', 'دهون'].includes(g)).sort();
-    defs = [['all', k === 'ins' ? 'كل الأدوية المزمنة' : 'الكل', () => true]];
+    defs = [['all', 'الكل', () => true]];
     if (k === 'was') defs.push(['إنسولين', 'إنسولين', r => r.kind === 'إنسولين'], ['سنسور', 'سنسور', r => r.kind === 'سنسور']);
     defs.push(['سكر', 'سكر', r => (r.group || '').includes('سكر')], ['ضغط وقلب', 'ضغط', r => (r.group || '').includes('ضغط')], ['دهون', 'دهون', r => (r.group || '').includes('دهون')],
       ...grp.map(g => [g, g, r => (r.group || '').includes(g)]));
@@ -1018,7 +1018,7 @@ function trkPage(k) {
   const chips = `<div class="chips">${defs.map(([id, lab, fn]) => { const n = (trkShowHeld ? held : live).filter(fn).length; return (id === 'all' || n) ? `<button data-tf="${esc(id)}" aria-pressed="${id === f[0]}">${esc(tv(lab))} <small>${n}</small></button>` : ''; }).join('')}</div>`;
   const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
   const tools = `<div class="trktools"><input id="trkQ" type="search" placeholder="${L('Search name, phone or item…', 'دوّر باسم أو جوال أو صنف…')}">
-    ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All insurance companies', 'كل شركات التأمين')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All', 'الكل')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
     <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
     ${can('cfgTrack') ? `<button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
   const num = (n, v, lab, hint) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" style="width:110px">${hint ? `<small class="note">${esc(hint)}</small>` : ''}</label>`;
