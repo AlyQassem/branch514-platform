@@ -153,6 +153,7 @@ try:
         rows.append(dict(key=f"0{ph}|{sg}", phone="0" + ph, name=g.cname.iloc[-1] or "—", segment=sg,
                          group=groups(lastg) if sg in ("مزمن كاش", "سنسور كاش", "تخسيس") else "",
                          online=bool((lastg.inv_type == "Online").any()),
+                         invoices=" / ".join(sorted(set(lastg.invoice))),
                          items=" + ".join(n for _, n in top.index[:3]), product=top.index[0][1] if len(top) else "",
                          out_of_stock=" + ".join(n for m, n in top.index[:3] if STOCK.get(m, 0) <= 0),
                          last=last_day, cover=round(cover), due=due, visits=len(visits),
@@ -209,6 +210,7 @@ try:
         rows.append(dict(key=str(ref), ref=str(ref), pid=pid, name=str(s.PatientFullName.dropna().iloc[-1]).strip() if s.PatientFullName.notna().any() else "—",
                          phone="0" + phone if phone else "", kind=kind, group=groups(cl), months=months, basis=basis,
                          anchor=anchor, cycles=len(anchors), completions=len(visits) - len(anchors),
+                         invoices=" / ".join(dict.fromkeys(cyc.invoice.dropna().astype(str))),
                          items=" | ".join(f"{r.item_name.strip()} × {int(r.qty)}" for r in agg.itertuples()),
                          short=" | ".join(r.item_name.strip()[:28] for r in agg.itertuples() if STOCK.get(r.material, 0) < r.qty),
                          cycle_value=round(float(cyc.NetTotal.sum()), 2), total_value=round(float(s.NetTotal.sum()), 2),
@@ -295,6 +297,7 @@ try:
             if a_ & set(str(nm_).lower().split()):
                 nid = str(Wa.at[last.ph, "PatientId"])
         rows.append(dict(key=f"{pk}|{start:%Y-%m-%d}", pkey=pk, phone="0" + last.ph if last.ph else "", name=nm_, nid=nid,
+                         invoices=" / ".join(dict.fromkeys(c.invoice.astype(str))),
                          company=str(last.company), appr=" / ".join(dict.fromkeys(a for a in c.appr if a)),
                          items=" + ".join(dict.fromkeys(cl.item_name.str.strip())), group=groups(cl),
                          months=int(c.months.max()), first=start, value=round(float(c.net.sum()), 2), visits=len(g)))

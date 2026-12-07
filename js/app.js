@@ -791,23 +791,24 @@ function trkPage(k) {
   return heroBlock(title, asOfLine()) + warn + `<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${cfgForm}
     <section class="card trklist">${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
 }
+const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
 function trkRow(k, r) {
   const ph = r.phone || '';
   let tags = '', sub = '', meta = '', msg = '';
   if (k === 'cash') {
     tags = `<span class="pill">${esc(r.segment)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}${r.online ? `<span class="pill soft">أونلاين</span>` : ''}${r.offer ? `<span class="pill soft">${L('bought on discount', 'اشترى بخصم')}</span>` : ''}`;
     sub = esc(r.items) + (r.out_of_stock ? ` <span class="tag bad">${L('out of stock: ', 'ناقص: ')}${esc(r.out_of_stock)}</span>` : '');
-    meta = [L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].join(' · ');
+    meta = [cpy(L('Invoice', 'فاتورة'), r.invoices), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].join(' · ');
     msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + SIGN;
   } else if (k === 'was') {
     tags = `<span class="pill">${esc(r.kind)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
     sub = esc(r.items) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
-    meta = [`${L('Rx', 'وصفة')} <span dir="ltr">${esc(r.ref)}</span>`, `${L('ID', 'هوية')} <span dir="ltr">${esc(r.pid)}</span>`, L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].join(' · ');
+    meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), cpy(L('Invoice', 'الفاتورة'), r.invoices), L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].join(' · ');
     msg = `هلا ${String(r.name).split(' ')[0]} 🌿 نتمنى إنك بخير.\nنذكّرك إن وصفتك على وصفتي ${r.prio === 0 ? `بتفتح ${fmtDT(r.opens)}` : 'فتحت'} وتقدر تصرفها من عندنا. تحب نجهز لك العلاج قبل ما توصل؟` + SIGN;
   } else {
     tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
     sub = esc(r.items);
-    meta = [r.nid ? `${L('ID', 'هوية')} <span dir="ltr">${esc(r.nid)}</span>` : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, r.appr ? `${L('approval', 'موافقة')} <span dir="ltr">${esc(r.appr)}</span>` : '', L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
+    meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), cpy(L('Invoice', 'الفاتورة'), r.invoices), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = `هلا ${String(r.name).split(' ')[0]} 🌿 نتمنى إنك بخير.\nميعاد صرف علاجك الشهري على التأمين (${r.company}) ${r.late > 0 ? 'جه' : `يوم ${fmtD(r.next)}`}. تحب نجهزه لك ونرفعه للتأمين قبل ما توصل؟` + SIGN;
   }
   const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(A.note) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>` : '';
@@ -819,7 +820,7 @@ function trkRow(k, r) {
     ${k === 'ins' ? `<label class="fld">${L('National ID', 'رقم الهوية')}<input name="nid" inputmode="numeric" pattern="[12]\\d{9}" value="${esc(r.nid || '')}" dir="ltr" placeholder="1xxxxxxxxx"></label>` : ''}
     <label class="fld grow">${L('Note', 'ملاحظة')}<input name="note" maxlength="200"></label>
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-tres="">${L('Cancel', 'إلغاء')}</button></div></form>` : '';
-  const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''}`.toLowerCase();
+  const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''}`.toLowerCase();
   return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
@@ -830,6 +831,10 @@ const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkP
 
 // the United mark in three layers (teal, blue, orange): watermark that assembles once and follows the pointer gently, and the loading sign
 const MARK = ['t', 'b', 'o'].map(k => `<img class="p${k}" src="assets/mark-${k}.png" alt="" draggable="false">`).join('');
+// glowing ripple where a menu item / chip is pressed (mouse and touch)
+document.addEventListener('pointerdown', e => { const a = e.target.closest && e.target.closest('.nav a,.nav .nh,.chips button,.pal button'); if (!a) return;
+  const r = a.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s_ = document.createElement('span'); s_.className = 'rip';
+  s_.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; a.appendChild(s_); setTimeout(() => s_.remove(), 700); }, { passive: true });
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
@@ -902,6 +907,8 @@ async function onClick(e) {
   if (b.id === 'clr') { pending = []; return render(); }
   if (b.id === 'runPy') return doRun();
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
+  if (b.dataset.copy !== undefined) { const v = b.dataset.copy; try { await navigator.clipboard.writeText(v); } catch (x) { const t_ = document.createElement('textarea'); t_.value = v; document.body.appendChild(t_); t_.select(); document.execCommand('copy'); t_.remove(); }
+    setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = '📋'; b.classList.remove('ok'); }, 1400); }, 260); return; }
   if (b.id === 'refresh') {   // newest app version + newest numbers: drop the offline copy and reload
     try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch (x) {}
     location.reload(); return new Promise(() => {}); }

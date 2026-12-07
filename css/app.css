@@ -295,3 +295,38 @@ html.busy .busyMark{opacity:1;transform:none;transition-delay:.25s}
 .hero:hover .heroMark .mk{transform:translate(calc(var(--mx,0)*6px),calc(var(--my,0)*6px)) scale(1.04)}
 @media(max-width:760px){.heroMark .mk{--mks:56px}}
 @media (prefers-reduced-motion: reduce){.heroMark .mk{transform:none!important}}
+
+/* copy buttons on the follow-up cards */
+.cpf{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.cpf b{font-weight:800;color:var(--ink)}
+.cpy{border:1px solid var(--line);background:var(--card);border-radius:8px;min-width:30px;height:28px;cursor:pointer;font-size:13px;padding:0 6px;line-height:1}
+.cpy:hover{border-color:var(--acc2);box-shadow:0 0 10px color-mix(in srgb,var(--acc2) 45%,transparent)}.cpy.ok{background:var(--good);color:#fff;border-color:transparent}
+.tmeta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+/* page header decoration from the United mark (replaces the sun rays): faint mark turning very slowly in the title corner */
+[data-pal] .hero::before{content:"";position:absolute;width:300px;height:300px;inset-inline-start:-90px;top:-120px;pointer-events:none;z-index:0;
+  background:url(../assets/mark-t.png) center/contain no-repeat,url(../assets/mark-b.png) center/contain no-repeat,url(../assets/mark-o.png) center/contain no-repeat;
+  opacity:var(--heroMk,.1);animation:spinR 90s linear infinite;border-radius:0}
+[data-pal=ivory]{--heroMk:.07}[data-pal=saffron]{--heroMk:.13}[data-pal=ocean]{--heroMk:.16}
+[data-pal=saffron] .hero::after{display:none}
+/* menu: neon glow on hover, press and the open page (computer and phone) */
+.nav a{position:relative;overflow:hidden;isolation:isolate;transition:background .2s,color .2s,box-shadow .25s,transform .15s}
+.nav a svg{transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .25s}
+.nav a:hover,.nav a:focus-visible{color:var(--sideInk);background:linear-gradient(90deg,color-mix(in srgb,var(--acc2) 22%,transparent),color-mix(in srgb,#2DA8E3 10%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc2) 55%,transparent),0 0 18px -2px color-mix(in srgb,var(--acc2) 55%,transparent)}
+.nav a:hover svg,.nav a:focus-visible svg{transform:scale(1.15);filter:drop-shadow(0 0 6px var(--acc2)) drop-shadow(0 0 2px #fff8)}
+.nav a::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,#ffffff2e 50%,transparent 70%);background-size:250% 100%;background-position:130% 0;opacity:0}
+.nav a:hover::after{opacity:1;animation:shine 1.1s ease forwards}
+.nav a:active{transform:scale(.97)}
+.nav a.on{color:var(--sideInk);background:color-mix(in srgb,var(--acc2) 18%,transparent);text-shadow:0 0 12px color-mix(in srgb,var(--acc2) 70%,transparent);
+  box-shadow:0 0 22px -4px color-mix(in srgb,var(--acc2) 70%,transparent)}
+.nav a.on::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;z-index:-1;
+  background:conic-gradient(from var(--a,0deg),#27B9AF,#2DA8E3,#F39A1E,#27B9AF);animation:spin 5s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.nav a.on svg{filter:drop-shadow(0 0 6px var(--acc2))}
+[data-pal=saffron] .nav a.on{background:color-mix(in srgb,#F39A1E 85%,transparent);color:#1D1A33;text-shadow:none;box-shadow:0 0 22px -2px #F39A1Ecc}
+[data-pal=ivory] .nav a.on{color:var(--ink);text-shadow:none}
+[data-pal=ivory] .nav a:hover{color:var(--ink)}
+.rip{position:absolute;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,color-mix(in srgb,var(--acc2) 55%,transparent),transparent 60%);transform:scale(0);opacity:.9;animation:rip .65s ease-out forwards}
+.chips button,.pal button{position:relative;overflow:hidden;isolation:isolate}
+.chips button:hover{box-shadow:0 0 14px -2px color-mix(in srgb,var(--acc2) 60%,transparent);border-color:var(--acc2)}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+@media (hover:none){.nav a:active{background:color-mix(in srgb,var(--acc2) 22%,transparent);box-shadow:0 0 18px -2px color-mix(in srgb,var(--acc2) 60%,transparent)}}
