@@ -12,7 +12,7 @@
     { id: '7 Items Master File', mode: 'single', en: 'Items master file', ar: 'ملف الأصناف', kw: ['master'] },
     { id: '8 List', mode: 'single', en: 'Product list (this month)', ar: 'الليست (الشهر الحالي)', kw: ['list', 'product mix'] },
     { id: '9 Wasfaty Authorizations', mode: 'single', en: 'Wasfaty authorizations', ar: 'تصاريح وصفتي', kw: ['wasfaty', 'authoriz'] },
-    { id: '10 Shift Details', mode: 'keep', en: 'Shift details', ar: 'تفاصيل الشيفت', kw: ['shift detail'] },
+    { id: '10 Shift Details Report', mode: 'keep', en: 'Shift details', ar: 'تفاصيل الشيفت', kw: ['shift detail'] },
     { id: '11 Shift Summary Report', mode: 'month', en: 'Shift summary', ar: 'ملخص الشيفت', kw: ['shift summary'] },
     { id: '12 Invoice Types Report', mode: 'keep', en: 'Invoice types', ar: 'أنواع الفواتير', kw: ['invoice type'] },
     { id: "13 Item's Types Report", mode: 'keep', en: 'Item types', ar: 'أنواع الأصناف', kw: ["item's type", 'item type', 'items type'] },
