@@ -754,3 +754,21 @@ main.enter>*{animation:upq .16s ease-out both!important;animation-delay:0s!impor
 .arow{border:1px dashed color-mix(in srgb,currentColor 22%,transparent);border-radius:12px;padding:10px 12px}
 .arow .tsub{font-size:13px;opacity:.85;margin:4px 0}
 .arow .tmeta{font-size:12.5px}
+/* styled drop-down (js/ui-select.js): closed box gets the platform chevron, open list = platform panel */
+select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238C97BA' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-inline-end:32px!important;cursor:pointer}
+[dir=rtl] select:not([multiple]){background-position:left 12px center}
+.cselpop{position:fixed;z-index:1000;display:flex;flex-direction:column;overflow:hidden;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 22px 50px -18px #000a,0 0 0 1px color-mix(in srgb,var(--acc2) 18%,transparent);color:var(--ink);font-family:inherit;animation:cselIn .12s ease-out}
+[dir=rtl] .cselpop,.cselpop[dir=rtl]{font-family:var(--fa)}
+@keyframes cselIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.csellist{overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:2px}.csellist::-webkit-scrollbar{display:none}
+.cselopt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border-radius:10px;cursor:pointer;font-size:14.5px;line-height:1.3;color:var(--ink);text-align:start;white-space:nowrap}
+.cselopt:hover,.cselopt:focus-visible{background:color-mix(in srgb,var(--acc2) 16%,transparent)}
+.cselopt:focus-visible{outline:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc2) 55%,transparent)}
+.cselopt[aria-selected=true]{background:color-mix(in srgb,var(--acc2) 26%,transparent);font-weight:700}
+.cselopt[aria-selected=true]::after{content:'✓';margin-inline-start:auto;color:var(--acc2);font-weight:800}
+.cselopt[disabled]{opacity:.45;cursor:default}
+.cselgrp{padding:8px 12px 4px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.cselq{margin:2px 2px 6px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 10px;font-size:14px}
+[data-pal=ocean] .cselpop{background:#0A4E66}
+[data-pal][data-tone=oceanday] .cselpop{background:#fff}
+@media (max-width:700px){.cselopt{min-height:44px;font-size:15.5px}}
