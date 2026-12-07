@@ -34,7 +34,7 @@ function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
   H.lang = u.lang; H.dir = L.dir || 'ltr'; H.dataset.pal = u.pal;
   document.querySelector('.app').classList.toggle('mini', mini);
-  document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<img src="assets/logo.jpg" alt="United Pharmacy"><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
+  document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
   const cur = route();
   document.getElementById('nav').innerHTML = pages().map(p => `<a href="#${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`).join('');
   const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button>${installBtn()}</div>
@@ -590,12 +590,12 @@ function team() {
 }
 
 const VIEWS = { home, branch, team, numbers, orders, stock, reports, shifts, tasks, settings };
-function render() { shell(); M().innerHTML = VIEWS[route()](); }
+function render() { shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', '<div class="fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
 let loginLang = 'en';
 function loginView(err) {
   const L = I18N[loginLang]; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight';
   document.querySelector('.app').innerHTML = `<main style="margin:auto;max-width:420px;min-height:100vh;align-content:center">
-    <form class="card" id="fLogin" style="display:grid;gap:14px"><div class="brand"><img src="assets/logo.jpg" alt="United Pharmacy"><div><b>${esc(L.br)}</b><span>${esc(L.loc)}</span></div></div>
+    <form class="card" id="fLogin" style="display:grid;gap:14px"><div class="brand login"><span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(L.br)}</b><span>${esc(L.loc)}</span></div></div>
     <label class="fld">${esc(L.user)}<input name="u" autocomplete="username" required dir="ltr" autocapitalize="none" placeholder="1543"></label>
     <label class="fld">${esc(L.pass)}<input name="p" type="password" autocomplete="current-password" required dir="ltr"></label>
     ${err ? `<p class="note" style="color:var(--bad)">${esc(err)}</p>` : ''}
@@ -631,7 +631,18 @@ document.addEventListener('input', e => {
   if (uni) el.style.outline = r.pack && q % r.pack ? '2px solid var(--bad)' : '';
   const cell = document.querySelector(`[data-line="${code}"]`); if (cell) cell.textContent = q > 0 ? code + ',' + q : '—'; orderTotals();
 });
-document.addEventListener('click', async e => {
+// busy feedback: while an action runs the cursor shows progress and the pressed button shows a spinner
+let busyN = 0;
+async function withBusy(e, fn) {
+  const b = e.type === 'submit' ? e.target.querySelector('button:not([type=button])') : e.target.closest && e.target.closest('button,a.btn');
+  busyN++; H.classList.add('busy'); if (b) b.classList.add('loading');
+  const t0 = Date.now();
+  try { return await fn(e); }
+  finally { await new Promise(r => setTimeout(r, Math.max(0, 250 - (Date.now() - t0)))); if (b && b.isConnected) b.classList.remove('loading'); document.querySelectorAll('.loading').forEach(x => x.classList.remove('loading'));
+    if (--busyN <= 0) { busyN = 0; H.classList.remove('busy'); } }
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button,a.btn')) withBusy(e, onClick); });
+async function onClick(e) {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; return loginView(); }
   if (b.id === 'out') { await S.signOut(); return loginView(); }
@@ -665,8 +676,9 @@ document.addEventListener('click', async e => {
     if (!url) document.getElementById('callNote').textContent = u.lang === 'ar' ? 'رقم العامل مش متسجّل. ضيفه من إعداداتي (للأدمن).' : 'No number saved for this worker yet. The admin adds it in My settings.'; }
   else if (b.id === 'reset') { await S.reset(); render(); }
   } catch (x) { render(); errBox(x); }
-});
-document.addEventListener('submit', async e => {
+}
+document.addEventListener('submit', e => { e.preventDefault(); withBusy(e, onSubmit); });
+async function onSubmit(e) {
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f));
   if (f.id === 'fLogin') { try { await S.signIn(v.u, v.p); me = S.me(); document.querySelector('.app').innerHTML = APP_HTML; render(); }
     catch (x) { const m = String(x.message || x); loginView(m === 'not-linked' ? I18N[loginLang].notLinked : /invalid login/i.test(m) ? I18N[loginLang].bad : /not confirmed/i.test(m) ? (loginLang === 'ar' ? 'الحساب مش متأكد: من Supabase ← Users افتح اليوزر وأكّده (Confirm).' : 'Account not confirmed: confirm it in Supabase → Users.') : m); } return; }
@@ -691,7 +703,7 @@ document.addEventListener('submit', async e => {
   render();
   if (newNote && S.isCloud()) { const n = document.createElement('p'); n.className = 'note'; n.textContent = t('newLogin')(newNote + '@branch514.app'); M().prepend(n); newNote = null; }
   } catch (x) { render(); errBox(x); }
-});
+}
 let newNote = null;
 document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('#drop')) { e.preventDefault(); e.target.closest('#drop').classList.add('over'); } });
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });

@@ -133,3 +133,64 @@ tr.tot td{border-top:2px solid var(--line)}
 .palpop button[aria-pressed=true]{outline:2px solid var(--hot)}
 .nav a.on{color:var(--ink)}
 [data-pal=ocean] .side{background:#0B5F78cc}
+/* ---- motion (7 Dec): animated logo frame + one ambient effect per style. The logo itself is never distorted. ---- */
+.logo{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:14px;isolation:isolate}
+.logo img{position:relative;z-index:1;animation:logoIn .9s cubic-bezier(.2,.8,.2,1) both,logoFloat 6s ease-in-out 1s infinite}
+.logo::before{content:"";position:absolute;inset:-3px;border-radius:16px;z-index:0;background:conic-gradient(from var(--a,0deg),#040F45,#2DA8E3,#27B9AF,#F39A1E,#040F45);animation:spin 6s linear infinite;opacity:.9}
+.logo::after{content:"";position:absolute;inset:0;border-radius:12px;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#ffffff99 50%,transparent 65%);background-size:250% 100%;animation:shine 5s ease-in-out 1.2s infinite;mix-blend-mode:screen}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+@keyframes shine{0%,60%{background-position:130% 0}100%{background-position:-130% 0}}
+@keyframes logoIn{from{opacity:0;transform:scale(.6) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.brand.login .logo img{width:64px;height:64px}
+.brand.login .logo{box-shadow:0 0 0 0 #2DA8E366;animation:pulse 2.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #2DA8E366}70%{box-shadow:0 0 0 18px #2DA8E300}100%{box-shadow:0 0 0 0 #2DA8E300}}
+.app.mini .logo::before{inset:-2px}
+/* page content fades up on every page change, cards one after another */
+main.enter>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+main.enter>*:nth-child(2){animation-delay:.05s}main.enter>*:nth-child(3){animation-delay:.1s}main.enter>*:nth-child(4){animation-delay:.15s}main.enter>*:nth-child(n+5){animation-delay:.2s}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden}
+/* ambient layer */
+.fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.fx i{position:absolute;display:block;border-radius:50%}
+/* Midnight Royal: slow twinkling stars + a navy aurora behind the hero */
+[data-pal=midnight] .fx{background:radial-gradient(60% 40% at 80% 0%,#2DA8E322,transparent 70%),radial-gradient(40% 30% at 10% 100%,#27B9AF18,transparent 70%)}
+[data-pal=midnight] .fx i{width:3px;height:3px;background:#fff;box-shadow:0 0 6px #9fd8ff;animation:twinkle 4s ease-in-out infinite}
+[data-pal=midnight] .fx i:nth-child(1){top:12%;left:22%}[data-pal=midnight] .fx i:nth-child(2){top:30%;left:68%;animation-delay:1s}
+[data-pal=midnight] .fx i:nth-child(3){top:62%;left:40%;animation-delay:2s}[data-pal=midnight] .fx i:nth-child(4){top:80%;left:85%;animation-delay:.5s}
+[data-pal=midnight] .fx i:nth-child(5){top:45%;left:10%;animation-delay:2.6s}[data-pal=midnight] .fx i:nth-child(6){top:8%;left:90%;animation-delay:3.2s}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:.9;transform:scale(1.4)}}
+[data-pal=midnight] .hero::after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 180deg at 70% 50%,transparent,#2DA8E322,transparent 30%,#27B9AF1c,transparent 60%);animation:spinR 24s linear infinite;pointer-events:none}
+@keyframes spinR{to{transform:rotate(360deg)}}
+/* Ivory Clinic: calm. A thin teal line draws under the page title, cards lift softly */
+[data-pal=ivory] .hero::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;background:linear-gradient(90deg,#14958C,#2DA8E3,#F39A1E);transform-origin:left;animation:draw 1.2s cubic-bezier(.2,.8,.2,1) .2s both}
+[dir=rtl][data-pal=ivory] .hero::after{transform-origin:right}
+@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+[data-pal=ivory] .card{transition:box-shadow .2s,transform .2s}[data-pal=ivory] .card:hover{box-shadow:0 10px 30px -18px #040F4540}
+/* Ocean Glass: rising bubbles and a slow wave of light */
+[data-pal=ocean] .fx i{bottom:-60px;width:var(--s,40px);height:var(--s,40px);background:radial-gradient(circle at 30% 30%,#ffffff55,#ffffff10 60%,transparent 70%);border:1px solid #ffffff30;animation:rise var(--d,18s) linear infinite}
+[data-pal=ocean] .fx i:nth-child(1){left:8%;--s:26px;--d:16s}[data-pal=ocean] .fx i:nth-child(2){left:28%;--s:54px;--d:22s;animation-delay:4s}
+[data-pal=ocean] .fx i:nth-child(3){left:47%;--s:18px;--d:13s;animation-delay:7s}[data-pal=ocean] .fx i:nth-child(4){left:63%;--s:40px;--d:19s;animation-delay:2s}
+[data-pal=ocean] .fx i:nth-child(5){left:80%;--s:30px;--d:15s;animation-delay:9s}[data-pal=ocean] .fx i:nth-child(6){left:92%;--s:60px;--d:25s;animation-delay:5s}
+@keyframes rise{from{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}to{transform:translateY(-115vh) translateX(30px);opacity:0}}
+[data-pal=ocean] .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff26 50%,transparent 70%);background-size:300% 100%;animation:shine 7s ease-in-out infinite;pointer-events:none}
+/* Saffron Sunrise: warm sun rays turning slowly behind the page title */
+[data-pal=saffron] .hero::before{content:"";position:absolute;width:520px;height:520px;inset-inline-end:-160px;top:-260px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#F39A1E26 0 8deg,transparent 8deg 22deg);animation:spinR 40s linear infinite;pointer-events:none}
+[data-pal=saffron] .hero::after{content:"";position:absolute;width:160px;height:160px;inset-inline-end:-40px;top:-80px;border-radius:50%;background:radial-gradient(circle,#FFC04D99,#F39A1E00 70%);animation:glow 4s ease-in-out infinite;pointer-events:none}
+@keyframes glow{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
+[data-pal=saffron] .fx{background:radial-gradient(50% 35% at 100% 0%,#FFD9A040,transparent 70%)}
+.hero>*{position:relative;z-index:1}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* action feedback: progress cursor everywhere + spinner on the pressed button until the action finishes */
+html.busy,html.busy *{cursor:progress!important}
+.btn,.pal button,.palpop button,.check,.nav a{transition:transform .12s ease,box-shadow .15s,background .15s,filter .15s}
+.btn:hover,.pal button:hover,.palpop button:hover{filter:brightness(1.08);box-shadow:0 6px 18px -10px currentColor}
+.btn:active,.pal button:active,.palpop button:active,.check:active{transform:scale(.96)}
+button.loading,.btn.loading{position:relative;pointer-events:none;color:transparent!important}
+button.loading>*{visibility:hidden}
+button.loading::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--onacc);border-inline-end-color:transparent;animation:spinB .7s linear infinite}
+.btn.ghost.loading::after,.pal button.loading::after,.palpop button.loading::after,.side .btn.loading::after{border-color:var(--acc);border-inline-end-color:transparent}
+@keyframes spinB{to{transform:rotate(360deg)}}
