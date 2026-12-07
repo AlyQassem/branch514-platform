@@ -58,3 +58,4 @@ td.today,th.today{background:var(--card2)}
 .empty{padding:24px;text-align:center;color:var(--mut)}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{padding:12px 14px;gap:10px;border:0;border-bottom:var(--bd)}.nav{flex-direction:row;overflow-x:auto}.nav a{flex:none}.me{margin:0;grid-template-columns:1fr 1fr}}
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:24px 16px;display:grid;gap:10px;justify-items:center;text-align:center}.drop svg{width:40px;height:40px;color:var(--acc)}.drop.over{border-color:var(--acc);background:var(--card2)}

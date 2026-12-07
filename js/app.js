@@ -140,12 +140,14 @@ function reports() {
   return heroBlock(L('Reports center', 'مركز التقارير'), last ? L(`Numbers updated ${last.updated_at.slice(0, 16).replace('T', ' ')} by ${last.updated_by} · data to ${last.as_of || '—'}`, `آخر تحديث للأرقام ${last.updated_at.slice(0, 16).replace('T', ' ')} بواسطة ${last.updated_by} · البيانات لحد ${last.as_of || '—'}`) : L('No numbers computed yet', 'لسه مفيش أرقام اتحسبت')) + `
   <section class="grid2">
     <div class="card"><h2>${L('1 · Upload today’s reports', '١ · ارفع تقارير النهارده')}</h2>
-      <label class="btn ghost" style="cursor:pointer">${L('Choose files', 'اختار الملفات')}<input type="file" id="pick" multiple accept=".xlsx,.xls" hidden></label>
+      <div id="drop" class="drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON.reports}"/></svg>
+        <b>${L('Drag report files here', 'اسحب ملفات التقارير هنا')}</b><span class="note">${L('or', 'أو')}</span>
+        <div class="row" style="justify-content:center"><label class="btn" style="cursor:pointer">📄 ${L('Choose files', 'اختار ملفات')}<input type="file" id="pick" multiple accept=".xlsx,.xls" hidden></label>
+        <label class="btn ghost" style="cursor:pointer">📁 ${L('Choose the whole 514 Analysis folder (first time)', 'اختار فولدر 514 Analysis كله (أول مرة)')}<input type="file" id="pickdir" webkitdirectory hidden></label></div></div>
       <div class="list" style="margin-top:12px">${pending.map((p, i) => `<div class="item"><div class="grow"><b>${esc(p.file.name)}</b><span>${(p.file.size / 1024).toFixed(0)} KB${p.status ? ' · ' + esc(p.status) : ''}</span></div>${folderSel(i, p.folder)}${Reports.byId[p.folder]?.mode === 'month' ? `<input type="month" data-pm="${i}" value="${p.period}">` : ''}</div>`).join('')}</div>
       ${pending.length ? `<div class="row" style="margin-top:12px"><button class="btn" id="up" ${busy ? 'disabled' : ''}>${L('Upload', 'ارفع')} (${pending.length})</button><button class="btn ghost" id="clr">${L('Clear', 'امسح')}</button></div>` : ''}
       <p class="note">${L('Monthly reports replace the same month’s file; stock, targets, list and Wasfaty replace the current file.', 'التقارير الشهرية بتستبدل ملف نفس الشهر، والمخزون والتارجت والليست ووصفتي بيستبدلوا الملف الحالي.')}</p>
-      <details><summary class="note">${L('First time: upload the whole «514 Analysis» folder', 'أول مرة: ارفع فولدر «514 Analysis» كله')}</summary>
-      <label class="btn ghost" style="cursor:pointer;margin-top:8px">${L('Choose folder', 'اختار الفولدر')}<input type="file" id="pickdir" webkitdirectory hidden></label></details></div>
+</div>
     <div class="card"><h2>${L('2 · Update the numbers', '٢ · حدّث الأرقام')}</h2>
       <p class="note">${L('Runs the same calculations as today’s platform, inside this browser. Best on the branch PC; takes a few minutes.', 'بيشغّل نفس حسابات المنصة الحالية جوه المتصفح ده. الأفضل من كمبيوتر الفرع، وبياخد كام دقيقة.')}</p>
       <button class="btn" id="runPy" ${busy || !(repList || []).length ? 'disabled' : ''}>${L('Update numbers now', 'حدّث الأرقام دلوقتي')}</button>
@@ -250,6 +252,10 @@ document.addEventListener('submit', async e => {
   } catch (x) { render(); errBox(x); }
 });
 let newNote = null;
+document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('#drop')) { e.preventDefault(); e.target.closest('#drop').classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (!d) return; e.preventDefault();
+  for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: thisMonth() }); render(); });
 window.addEventListener('hashchange', () => { if (S.get() && (!S.isCloud() || S.me())) render(); });
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'ready') me = S.me(); render(); });
 }
