@@ -47,7 +47,7 @@ def cash_balance():
                 out.append({"time": r[1], "type": r[2], "user": r[3], "opening": num(r[4]), "cash_sales": num(r[5]), "cleared": num(r[6]),
                             "actual": num(r[7]), "expected": num(r[8]), "variance": num(r[9]), "pos": str(r[10]), "shift_no": str(r[11])})
     if not out:      # folder not uploaded yet: an empty table, so the rest of the pages still build
-        return pd.DataFrame(columns=["time", "type", "user", "opening", "cash_sales", "cleared", "actual", "expected", "variance", "pos", "shift_no"]).astype({"time": "datetime64[ns]"})
+        return pd.DataFrame(columns=["time", "type", "user", "opening", "cash_sales", "cleared", "actual", "expected", "variance", "pos", "shift_no"]).astype({"time": "datetime64[ns]", "opening": float, "cash_sales": float, "cleared": float, "actual": float, "expected": float, "variance": float})
     df = pd.DataFrame(out); df["time"] = pd.to_datetime(df["time"])
     # a closing exported before the drawer was counted shows actual / variance = "N/A": not a real closing yet, skip it
     df = df[df.actual.notna() & df.variance.notna()]
