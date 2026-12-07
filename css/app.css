@@ -739,3 +739,18 @@ main.enter>*{animation:upq .16s ease-out both!important;animation-delay:0s!impor
 .oits{margin:6px 0 0;padding-inline-start:18px;font-size:13.5px;line-height:1.6;columns:2 240px;column-gap:24px}
 .oact{display:flex;flex-direction:column;gap:6px;min-width:120px}
 @media(max-width:760px){.orow{grid-template-columns:72px minmax(0,1fr)}.oact{grid-column:1/-1;flex-direction:row}.oact .btn{flex:1}.oits{columns:1}}
+/* Wasfaty page v3: compact bot bar, bot pill, branch-wide search rows */
+.botcard.compact{padding:12px 16px}
+.botline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.botline b{font-size:15px}
+.botmore{margin-top:8px}
+.botmore>summary{cursor:pointer;font-size:13px;color:var(--muted,#888);list-style:none}
+.botmore>summary::before{content:'▸ '}.botmore[open]>summary::before{content:'▾ '}
+.botmore .botform{margin-top:8px}
+.pill.botpill{background:color-mix(in srgb,#27B9AF 22%,transparent);color:inherit;border:1px solid color-mix(in srgb,#27B9AF 55%,transparent);font-weight:700}
+.trkhead .chips{margin-top:8px}
+.allh{margin:18px 0 8px;font-size:15px;opacity:.85}
+.alist{display:flex;flex-direction:column;gap:8px}
+.arow{border:1px dashed color-mix(in srgb,currentColor 22%,transparent);border-radius:12px;padding:10px 12px}
+.arow .tsub{font-size:13px;opacity:.85;margin:4px 0}
+.arow .tmeta{font-size:12.5px}

@@ -231,6 +231,24 @@ try:
                          cycle_value=round(float(cyc.NetTotal.sum()), 2), total_value=round(float(s.NetTotal.sum()), 2),
                          chronic_patient=bool(pat.is_chronic.get(s.PatientId.iloc[-1], False)) if "is_chronic" in pat else False))
     dump("trk_was", rows)
+    # every Wasfaty prescription dispensed at the branch (for the search box): compact, no sensitive items
+    try:
+        lines = DL[DL.invoice.isin(set(ok.invoice.dropna().astype(str)))][["invoice", "item_name", "qty"]].copy()
+        lines["sens"] = lines.item_name.fillna("").str.lower().str.contains(SENSITIVE, regex=True)
+        sens_any = set(lines[lines.sens].invoice)
+        items_by = lines[~lines.sens].groupby("invoice").apply(lambda g: " | ".join(f"{str(n).strip()} × {int(q)}" for n, q in zip(g.item_name, g.qty))).to_dict()
+        allr = []
+        for ref, s2 in ok.groupby("Reference"):
+            invs = list(dict.fromkeys(s2.invoice.dropna().astype(str)))
+            if set(invs) & sens_any:
+                continue
+            ph = ph_clean(pd.Series([s2.PatientContactNumber.dropna().astype(str).iloc[-1] if s2.PatientContactNumber.notna().any() else ""])).iloc[0]
+            allr.append(dict(ref=str(ref), pid=str(s2.PatientId.iloc[-1]), name=str(s2.PatientFullName.dropna().iloc[-1]).strip() if s2.PatientFullName.notna().any() else "—",
+                             phone="0" + ph if ph else "", last=s2.ActionDateTime.iloc[-1], n=int(len(s2)), invoices=" / ".join(invs[-3:]),
+                             items=items_by.get(invs[-1], ""), value=round(float(s2.NetTotal.iloc[-1]), 2)))
+        dump("was_all", allr)
+    except Exception as e2:
+        print("WARNING was_all skipped:", type(e2).__name__, e2)
 except Exception as e:
     print("WARNING wasfaty tracking skipped:", type(e).__name__, e)
 

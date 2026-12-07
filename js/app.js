@@ -972,7 +972,7 @@ function trkState(k, rows) {
   return { info, opt, nid, expired, newPh, badPh };
 }
 function trkRows(k, allR = false) {
-  const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw);
+  const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw), bo = k === 'was' ? botOpenMap() : {};
   let rows = [];
   for (const r0 of raw) {
     const r = { ...r0 };
@@ -985,13 +985,14 @@ function trkRows(k, allR = false) {
     } else if (k === 'was') {
       const od = { 1: c.o1, 2: c.o2, 3: c.o3 }[r.months] || c.o1, opens = addD(r.anchor, od), due = addD(r.anchor, 30 * r.months);
       const hOpen = (opens - now) / 36e5, dLate = (now - due) / dayMs;
-      if (hOpen > 24 * c.ahead || dLate > c.late) { if (!allR) continue; r.outWin = true; }
+      if ((hOpen > 24 * c.ahead || dLate > c.late) && !bo[r.key]) { if (!allR) continue; r.outWin = true; }
       r.opens = opens; r.due = due;
       r.prio = hOpen > 0 ? 0 : (now - opens) < dayMs ? 1 : dLate <= 0 ? 2 : 3;
       r.when = r.prio === 0 ? L(`Opens ${fmtDT(opens)}`, `بتفتح ${fmtDT(opens)}`) : r.prio === 1 ? L('Opened today', 'فتحت النهارده') : r.prio === 2 ? L(`Open · due by ${fmtD(due)}`, `مفتوحة · لحد ${fmtD(due)}`) : L(`${Math.ceil(dLate)} d past due`, `فات ميعادها بـ ${Math.ceil(dLate)} يوم`);
       r.cls = r.prio === 3 ? 'bad' : r.prio <= 1 ? 'hot' : r.prio === 2 ? 'hot' : 'ok';
       r.sort = [r.prio === 0 ? 4 : r.prio, +opens];
       r.pk = r.pid;
+      if (bo[r.key]) botMark(r, bo[r.key]);
     } else {
       const cy = { 1: c.c1, 2: c.c2, 3: c.c3 }[r.months] || c.c1, next = addD(r.first, cy);
       r.next = next; r.late = Math.round((pDate(today) - next) / dayMs);
@@ -1009,6 +1010,13 @@ function trkRows(k, allR = false) {
     r.heldTxt = st.opt.has(r.pk) ? L('Asked not to be called', 'مش عايز اتصالات') : inf && inf.held ? (inf.until === Infinity ? L('Closed', 'اتقفلت') : L(`Back on ${fmtD(new Date(inf.until))}`, `ترجع ${fmtD(new Date(inf.until))}`)) : '';
     rows.push(r);
   }
+  if (k === 'was') { const have = new Set(rows.map(r => r.key));
+    for (const [key, a] of Object.entries(bo)) { if (have.has(key)) continue; const x = a.extra || {};
+      const r = { key, ref: key, pid: a.pkey || '', name: x.name || '—', phone: x.phone || '', items: x.items || '', kind: x.kind || '', group: '', months: 0, anchor: x.last_dispense || '', cycle_value: +x.value || 0, invoices: '', short: '', fromFull: true, pk: a.pkey || key };
+      const inf = st.info[key]; r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0;
+      if (st.newPh[key]) r.phone = st.newPh[key]; else if (st.badPh[key]) { r.phone = ''; r.badPh = true; }
+      r.held = st.opt.has(r.pk); r.heldTxt = r.held ? L('Asked not to be called', 'مش عايز اتصالات') : '';
+      botMark(r, a); rows.push(r); } }
   const cmp = (a, b) => { for (let i = 0; i < a.sort.length; i++) if (a.sort[i] !== b.sort[i]) return a.sort[i] - b.sort[i]; return 0; };
   rows.sort(cmp);
   return rows;
@@ -1023,7 +1031,7 @@ function trkChips(k, rows) {
   else {
     const grp = [...new Set(rows.flatMap(r => (r.group || '').split(' · ').filter(Boolean)))].filter(g => !['سكر', 'ضغط وقلب', 'دهون'].includes(g)).sort();
     defs = [['all', 'الكل', () => true]];
-    if (k === 'was') defs.push(['إنسولين', 'إنسولين', r => r.kind === 'إنسولين'], ['سنسور', 'سنسور', r => r.kind === 'سنسور']);
+    if (k === 'was') defs.push(['bot', '🤖 مفتوحة على وصفتي', r => r.botOpen], ['إنسولين', 'إنسولين', r => r.kind === 'إنسولين'], ['سنسور', 'سنسور', r => r.kind === 'سنسور']);
     defs.push(['سكر', 'سكر', r => (r.group || '').includes('سكر')], ['ضغط وقلب', 'ضغط', r => (r.group || '').includes('ضغط')], ['دهون', 'دهون', r => (r.group || '').includes('دهون')],
       ...grp.map(g => [g, g, r => (r.group || '').includes(g)]));
   }
@@ -1036,7 +1044,13 @@ let BOT = null, botKind = 'track', botTimer = null;
 const BOT_ST = { idle: ['Ready', 'فاضي ومستني'], running: ['Working', 'شغال دلوقتي'], needs_login: ['Needs Wasfaty login on the laptop', 'محتاج تسجيل دخول وصفتي على اللابتوب'], error: ['Error', 'فيه مشكلة'] };
 const BOT_JS = { queued: ['Waiting for the laptop', 'مستني اللابتوب'], running: ['Running', 'شغال'], done: ['Done', 'خلص'], failed: ['Failed', 'فشل'], cancel_requested: ['Stopping…', 'بيقف…'], cancelled: ['Stopped', 'اتوقف'] };
 const BOT_KIND = { track: ['Normal', 'عادي'], full: ['All branch prescriptions', 'كل وصفات الفرع'], only: ['Specific prescriptions', 'وصفات معينة'] };
-async function botLoad() { try { BOT = await S.botInfo(); } catch (e) { BOT = { status: null, jobs: [], missing: false, err: e.message }; } const el = document.getElementById('botcard'); if (el) el.outerHTML = botCard(); }
+let botSig = null;
+async function botLoad() { try { BOT = await S.botInfo(); } catch (e) { BOT = { status: null, jobs: [], missing: false, err: e.message }; }
+  // while a job runs (or right after it ends) pull the bot's new results so the call list below updates by itself
+  const j = (BOT.jobs || [])[0], sig = j ? `${j.id}:${j.status}:${j.progress_done}` : '';
+  if (botSig !== null && sig !== botSig && route() === 'was') { try { TA.was = await S.trackActions('was') || TA.was; } catch (e) { } botSig = sig;
+    const ae = document.activeElement; if (trkOpen == null && !(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) { render(); return; } }
+  botSig = sig; const el = document.getElementById('botcard'); if (el) el.outerHTML = botCard(); }
 function botPoll(on) { clearInterval(botTimer); botTimer = on ? setInterval(() => { if (route() === 'was' && !document.hidden) botLoad(); else botPoll(false); }, 20000) : null; }
 function botCard() {
   if (!S.isCloud()) return '';
@@ -1053,35 +1067,20 @@ function botCard() {
       ${botKind === 'only' ? `<label class="fld grow">${L('Prescription numbers (one per line or comma)', 'أرقام الوصفات (سطر لكل وصفة أو بفاصلة)')}<textarea name="rx" rows="2" dir="ltr" required></textarea></label>` : ''}
       <button class="btn" ${act ? 'disabled' : ''}>▶️ ${L('Run tracking', 'شغّل تراكينج')}</button>${act ? `<small class="note">${L('One job at a time.', 'طلب واحد بس في نفس الوقت.')}</small>` : ''}</form>`;
   const hist = jobs.length ? `<details class="bothist"><summary>${L('Last jobs', 'آخر الطلبات')}</summary><table><tbody>${jobs.map(j => `<tr><td>${fmtDT(new Date(j.requested_at))}</td><td>${esc(L(...BOT_KIND[j.kind]))}</td><td>${esc(L(...(BOT_JS[j.status] || [j.status, j.status])))}</td><td class="num">${nf(j.progress_done)}/${nf(j.progress_total)}</td><td>${cnt(j)}</td></tr>`).join('')}</tbody></table></details>` : '';
-  return `<section class="card botcard" id="botcard"><h2><span>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</span><span class="when ${tone}">${esc(stTxt)}</span></h2>${bar}${form}${hist}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
+  const nOpen = Object.keys(botOpenMap()).length, lastDone = jobs.find(j => j.status === 'done');
+  return `<section class="card botcard compact" id="botcard"><div class="botline"><b>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</b><span class="when ${tone}">${esc(stTxt)}</span>${lastDone ? `<small class="note">${L('last run', 'آخر تشغيل')} ${fmtDT(new Date(lastDone.finished_at || lastDone.requested_at))}</small>` : ''}<span class="pill ok">${L('Open on Wasfaty', 'مفتوحة على وصفتي')}: ${nf(nOpen)}</span></div>${bar}${form || hist ? `<details class="botmore"${act ? '' : ''}><summary>${can('cfgTrack') ? L('Run / last jobs', 'تشغيل / آخر الطلبات') : L('Last jobs', 'آخر الطلبات')}</summary>${form}${hist}</details>` : ''}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
 }
-// prescriptions the bot found OPEN on Wasfaty: newest action per Rx is the bot's «🤖 مفتوحة على المنصة» (empty status)
+// the bot's «open on Wasfaty» result: newest action per Rx is a wasbot row with empty status + open note (max 7 days old)
 const OPEN_NOTE = '🤖 مفتوحة على المنصة';
-function openRxCard() {
-  const last = {}; for (const a of TA.was || []) if (!last[a.row_key] || a.at >= last[a.row_key].at) last[a.row_key] = a;
-  const byK = {}; for (const r of trkRows('was', true)) byK[r.key] = r;
-  const KIND = { 'مزمن': L('Chronic', 'مزمن'), 'إنسولين': L('Insulin', 'إنسولين'), 'سنسور': L('Sensor', 'سنسور') };
-  const rows = Object.values(last).filter(a => a.by_key === 'wasbot' && !a.status && String(a.note || '').startsWith(OPEN_NOTE)).map(a => {
-    const t = byK[a.row_key], x = a.extra || {}, age = (Date.now() - Date.parse(a.at)) / dayMs;
-    return { key: a.row_key, at: a.at, stale: age > 3, gone: age > 7, inList: !!t, name: (t && t.name) || x.name || '—', phone: (t && t.phone) || x.phone || '', bad: t && t.badPh,
-      value: t ? (t.cycle_value || 0) : (+x.value || 0), items: (t && t.items) || x.items || '', kind: t ? (KIND[t.kind] || t.kind) : (KIND[x.kind] || x.kind || '—'),
-      last: t ? fmtDT(pDate(t.anchor)) : (x.last_dispense || ''), short: t ? t.short : '?' };
-  }).filter(r => !r.gone).sort((a, b) => b.value - a.value);
-  if (!rows.length) return '';
-  const tot = rows.reduce((s_, r) => s_ + r.value, 0);
-  return `<section class="card opencard"><h2><span>🟢 ${L(`Open now on Wasfaty (${rows.length})`, `مفتوحة الآن على وصفتي (${rows.length})`)}</span><small>${L('Total value', 'إجمالي القيمة')} <b>${nf(tot)}</b> ${L('SAR', 'ريال')}</small></h2>
-    <div class="olist">${rows.map(r => { const msg = rxMsg('was', { name: fn1(r.name), items: r.items, short: r.short }), ok = r.phone && !r.bad;
-      const its = String(r.items || '').split(/\s*[|+]\s*/).filter(Boolean);
-      return `<article class="orow${r.stale ? ' stale' : ''}"><div class="oval"><b>${nf(r.value)}</b><small>${L('SAR', 'ريال')}</small></div>
-        <div class="omain"><div class="ohead"><b>${esc(r.name)}</b>${r.kind && r.kind !== '—' ? `<span class="pill">${esc(r.kind)}</span>` : ''}${r.inList ? '' : `<span class="pill soft">${L('from full tracking', 'من التراكينج الكامل')}</span>`}${r.stale ? `<span class="pill soft warnp">${L('needs a new check', 'محتاجة فحص جديد')}</span>` : ''}</div>
-          <div class="ometa"><span>${L('Rx', 'الوصفة')} <bdi dir="ltr">${esc(r.key)}</bdi></span>${ok ? `<span>📱 <bdi dir="ltr">${esc(r.phone)}</bdi></span>` : ''}${r.last ? `<span>${L('Last dispense', 'آخر صرف')} <bdi>${esc(r.last)}</bdi></span>` : ''}<span>🤖 <bdi>${fmtDT(new Date(r.at))}</bdi></span></div>
-          ${its.length ? `<ul class="oits">${its.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
-        <div class="oact">${ok ? `<a class="btn sm" href="tel:${esc(r.phone)}">📞 ${L('Call', 'اتصال')}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(r.phone, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>` : `<span class="note">${L('No mobile', 'مفيش جوال')}</span>`}</div></article>`; }).join('')}
-    </div><p class="note">${L('Leaves this list when the bot sends another status, the team logs a newer action, or the check is older than 7 days (older than 3 days = needs a new check).', 'بتخرج من هنا لما البوت يبعت حالة تانية، أو الفريق يسجّل إجراء أحدث، أو الفحص يعدّي عليه أكتر من 7 أيام (أكتر من 3 أيام = محتاجة فحص جديد).')}</p></section>`;
-}
+function botOpenMap() { const last = {}, out = {}; for (const a of TA.was || []) if (!last[a.row_key] || a.at >= last[a.row_key].at) last[a.row_key] = a;
+  for (const a of Object.values(last)) if (a.by_key === 'wasbot' && !a.status && String(a.note || '').startsWith(OPEN_NOTE) && Date.now() - Date.parse(a.at) < 7 * dayMs) out[a.row_key] = a; return out; }
+function botMark(r, a) { const old = Date.now() - Date.parse(a.at) > 3 * dayMs;
+  r.botOpen = true; r.botAt = a.at; r.prio = 1; r.cls = old ? 'ok' : 'hot'; r.held = r.held && !!r.heldTxt && r.heldTxt === L('Asked not to be called', 'مش عايز اتصالات');
+  r.when = old ? L(`Open on Wasfaty · bot check ${fmtDT(new Date(a.at))} (needs a new check)`, `مفتوحة على وصفتي · فحص البوت ${fmtDT(new Date(a.at))} (محتاجة فحص جديد)`) : L(`✅ Open on Wasfaty now · bot ${fmtDT(new Date(a.at))}`, `✅ مفتوحة على وصفتي دلوقتي · البوت ${fmtDT(new Date(a.at))}`);
+  r.sort = [old ? 0.5 : 0, -(r.cycle_value || 0)]; }
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
-  if (!need(['trk_' + k, 'cfg_tracking']) || !needActs(k)) return waitBlock(title);
+  if (!need(['trk_' + k, 'cfg_tracking', ...(k === 'was' ? ['was_all'] : [])]) || !needActs(k)) return waitBlock(title);
   if (!DS['trk_' + k]) return heroBlock(title, '') + `<section class="card"><p class="note">${L('No list yet. Open Reports and press “Update numbers now” once; the follow-up lists are built with the numbers.', 'لسه مفيش قايمة. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ قوايم التراكينج بتتعمل مع الأرقام.')}</p></section>`;
   const c = tcfg(k), all = trkRows(k);
   let base = k === 'ins' && trkCo ? all.filter(r => r.company === trkCo) : all;
@@ -1090,6 +1089,9 @@ function trkPage(k) {
   const Q = qNorm(trkSearch), srch = Q.d.length >= 3 || Q.t.length >= 2;
   let list = srch ? trkRows(k, true).filter(r => trkHit(r, Q)) : (trkShowHeld ? held : live).filter(f[2]);
   if (srch) list.forEach(r => { if (r.outWin && !r.held) { r.heldTxt = L('Not in today’s call window', 'مش في ميعاد الاتصال دلوقتي'); r.cls = 'ok'; } });
+  let more = [];
+  if (srch && k === 'was' && Array.isArray(DS.was_all)) { const seen = new Set(list.map(r => r.key));
+    more = DS.was_all.filter(x => !seen.has(x.ref) && trkHit({ ref: x.ref, pid: x.pid, phone: x.phone, name: x.name, invoices: String(x.invoices || '') }, Q)).slice(0, 60); }
   const other = srch ? ['was', 'ins', 'cash'].filter(x => x !== k && DS['trk_' + x]).map(x => [x, trkRows(x, true).filter(r => trkHit(r, Q)).length]).filter(x => x[1]) : [];
   let capped = 0;
   if (!srch && !trkShowHeld && c.max && list.length > c.max) {
@@ -1106,7 +1108,7 @@ function trkPage(k) {
   const stat = (lab, v, cls = '') => `<div class="kpi ${cls}"><span>${esc(lab)}</span><b>${nf(v)}</b></div>`;
   let kp;
   if (k === 'cash') kp = stat(L('To call', 'محتاجين اتصال'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Due today', 'ميعادهم النهارده'), cnt(r => r.late === 0)) + stat(L('Value of last purchase (SAR)', 'قيمة آخر شراء (ريال)'), live.reduce((a, r) => a + (r.value_last || 0), 0));
-  else if (k === 'was') kp = stat(L('Prescriptions', 'وصفات'), live.length) + stat(L('Open now', 'مفتوحة دلوقتي'), cnt(r => r.prio === 1 || r.prio === 2)) + stat(L('Past due', 'فات ميعادها'), cnt(r => r.prio === 3), 'warn') + stat(L('Opening soon', 'بتفتح قريب'), cnt(r => r.prio === 0)) + stat(L('Missing phone', 'من غير جوال'), cnt(r => !r.phone));
+  else if (k === 'was') kp = stat(L('Prescriptions', 'وصفات'), live.length) + stat(L('🤖 Open on Wasfaty (bot)', '🤖 مفتوحة على وصفتي (البوت)'), cnt(r => r.botOpen), 'ok') + stat(L('Open now (estimate)', 'مفتوحة دلوقتي (تقدير)'), cnt(r => !r.botOpen && (r.prio === 1 || r.prio === 2))) + stat(L('Past due', 'فات ميعادها'), cnt(r => r.prio === 3), 'warn') + stat(L('Opening soon', 'بتفتح قريب'), cnt(r => r.prio === 0)) + stat(L('Missing phone', 'من غير جوال'), cnt(r => !r.phone));
   else kp = stat(L('Patients', 'مرضى'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Today / tomorrow', 'النهارده / بكره'), cnt(r => r.late === 0 || r.late === -1)) + stat(L('Missing national ID', 'ناقص رقم هوية'), cnt(r => !r.nid));
   const chips = `<div class="chips">${defs.map(([id, lab, fn]) => { const n = (trkShowHeld ? held : live).filter(fn).length; return (id === 'all' || n) ? `<button data-tf="${esc(id)}" aria-pressed="${id === f[0]}">${esc(tv(lab))} <small>${n}</small></button>` : ''; }).join('')}</div>`;
   const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
@@ -1121,8 +1123,10 @@ function trkPage(k) {
     : num('c1', c.c1, L('1-month cycle (days)', 'دورة شهر (يوم)'), '') + num('c2', c.c2, L('2-month cycle', 'دورة شهرين'), '') + num('c3', c.c3, L('3-month cycle', 'دورة 3 شهور'), '') + num('ahead', c.ahead, L('Days before due', 'كام يوم قبل الميعاد'), '') + num('late', c.late, L('Days after due', 'كام يوم بعد الميعاد'), '')
   }</div><div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="trkCfgDef" data-trk="${k}">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>`;
   const TN = { was: L('Wasfaty', 'وصفتي'), ins: L('Insurance', 'التأمين'), cash: L('Cash', 'الكاش') };
-  const srchBar = !srch ? '' : `<div class="srchbar"><b>🔎 ${nf(list.length)} ${L('result(s) in all of this list', 'نتيجة في القايمة كلها')}</b>${other.map(([x, n]) => `<a class="pill" href="#${x}">${esc(TN[x])}: ${nf(n)}</a>`).join('')}<button class="btn sm ghost" id="trkQx">✕ ${L('Clear search', 'امسح البحث')}</button></div>`;
-  const rowsHtml = srch && !list.length ? `<p class="empty">${L('No prescription matches this search.', 'مفيش وصفة بالبحث ده.')}</p>` : list.length ? list.map(r => trkRow(k, r)).join('') : `<p class="empty">${trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today 👌', 'مفيش حد محتاج اتصال في الفلتر ده النهارده 👌')}</p>`;
+  const srchBar = !srch ? '' : `<div class="srchbar"><b>🔎 ${nf(list.length)} ${L('in the follow-up list', 'في قايمة المتابعة')}${k === 'was' ? ` · ${nf(more.length)} ${L('other branch prescriptions', 'وصفات تانية في الفرع')}` : ''}</b>${other.map(([x, n]) => `<a class="pill" href="#${x}">${esc(TN[x])}: ${nf(n)}</a>`).join('')}<button class="btn sm ghost" id="trkQx">✕ ${L('Clear search', 'امسح البحث')}</button></div>`;
+  const allHtml = !more.length ? '' : `<h3 class="allh">📚 ${L('Other Wasfaty prescriptions dispensed at the branch', 'وصفات وصفتي التانية اللي اتصرفت في الفرع')}</h3><div class="alist">${more.map(x => `<div class="arow"><div class="thead"><b>${esc(x.name || '—')}</b><span class="when ok">${L('last dispense', 'آخر صرفة')} ${esc(x.last || '')}</span>${x.n > 1 ? `<span class="pill soft">${nf(x.n)} ${L('dispenses', 'صرفات')}</span>` : ''}</div>
+    <div class="tsub">${esc(x.items || '')}</div><div class="tmeta">${[cpy(L('Rx', 'الوصفة'), x.ref), cpy(L('ID', 'الهوية'), x.pid), x.phone ? cpy(L('Mobile', 'الجوال'), x.phone) : '', x.invoices ? cpy(L('Invoice', 'الفاتورة'), String(x.invoices).split(' / ').pop()) : '', x.value ? `${nf(x.value)} ${L('SAR', 'ريال')}` : ''].filter(Boolean).join(' · ')}</div></div>`).join('')}</div>`;
+  const rowsHtml = srch && !list.length && !more.length ? `<p class="empty">${L('No prescription matches this search.', 'مفيش وصفة بالبحث ده.')}</p>` : srch ? list.map(r => trkRow(k, r)).join('') + allHtml : list.length ? list.map(r => trkRow(k, r)).join('') : `<p class="empty">${trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today 👌', 'مفيش حد محتاج اتصال في الفلتر ده النهارده 👌')}</p>`;
   const rule = k === 'cash' ? L(`Cash customers whose next purchase is due from ${c.ahead} days ahead to ${c.late} days late (own buying rhythm, or pack size × quantity). Sexual-health and contraception items are never listed.`, `عملاء الكاش اللي ميعاد شرايهم الجاي من ${c.ahead} يوم قدام لحد ${c.late} يوم متأخر (من عادة شرايهم أو حجم العبوة × الكمية). أصناف الصحة الجنسية ومنع الحمل مش بتظهر أبدًا.`)
     : k === 'was' ? L(`A prescription reopens ${c.o1} / ${c.o2} / ${c.o3} days after the cycle’s first dispense (1 / 2 / 3 months), at the same time. A dispense within 15 days is a completion of the same cycle.`, `الوصفة بتفتح بعد ${c.o1} / ${c.o2} / ${c.o3} يوم من أول صرفة في الدورة (شهر / شهرين / 3 شهور) بنفس الساعة. الصرف خلال 15 يوم تكملة لنفس الدورة.`)
     : L(`Chronic medicines on insurance come back after ${c.c1} / ${c.c2} / ${c.c3} days (from the quantity dispensed). Shown from ${c.ahead} days before to ${c.late} days after. Returns cancel the sale.`, `الأدوية المزمنة على التأمين بترجع بعد ${c.c1} / ${c.c2} / ${c.c3} يوم (حسب الكمية المصروفة). بتظهر من ${c.ahead} أيام قبل لحد ${c.late} يوم بعد. المرتجع بيلغي الصرفة.`);
@@ -1134,8 +1138,8 @@ function trkPage(k) {
     ${people_.map(([p, o]) => `<tr><td>${esc(p === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">${L('Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase / dispense on or after it. Rows that converted close themselves.', 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا أو صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
   if (k === 'was') botPoll(true);
-  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() + openRxCard() : ''}<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${auto}${cfgForm}
-    <section class="card trklist">${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
+  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() : ''}${cfgForm}<section class="card trkhead"><div class="kpis">${kp}</div>${tools}${chips}</section>
+    <section class="card trklist">${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>${auto}`;
 }
 const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
 function trkRow(k, r) {
@@ -1147,9 +1151,9 @@ function trkRow(k, r) {
     meta = [(r.invoices ? cpy(L('Invoice', 'فاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].filter(Boolean).join(' · ');
     msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + '\n\n✅ نجهزه لك؟ ردّ بـ *1*.\n🚫 لإيقاف رسائلنا: ردّ بـ *2*.\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍';
   } else if (k === 'was') {
-    tags = `<span class="pill">${esc(tv(r.kind))}</span>${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>`;
+    tags = `${r.botOpen ? `<span class="pill botpill">🤖 ${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
     sub = esc(r.items) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
-    meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
+    meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), (r.anchor ? (r.fromFull ? L(`last dispense ${esc(r.anchor)}`, `آخر صرفة ${esc(r.anchor)}`) : L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`)) : ''), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('was', r);
   } else {
     tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>`;
