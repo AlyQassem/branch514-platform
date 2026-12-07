@@ -618,25 +618,28 @@ function branch() {
   const TGL = [['net', L('Total sales', 'إجمالي المبيعات'), K.net, v => nf(v)], ['cash', L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), K.cash + K.online, v => nf(v)], ['ins', L('Insurance', 'التأمين'), K.ins, v => nf(v)], ['was', L('Wasfaty', 'وصفتي'), K.was, v => nf(v)],
     ['ads', 'ADS', K.ads, v => nf(v)], ['adt', 'ADT', K.adt, v => nf(v)], ['apt', 'APT', K.apt, v => nf(v, 1)], ['rsp', 'RSP', K.rsp, v => nf(v, 1)], ['bsu', 'BSU', K.bsu, v => nf(v, 2)],
     ['nc', L('Near Care (Rx per pharmacist-day)', 'نير كير (روشتة لكل يوم صيدلي)'), K.ncRate, v => pf(v, 0)], ['pl', L('Private label share', 'نسبة البراند الخاص'), K.plShare, v => pf(v, 1)], ['online', L('Online share', 'نسبة الأونلاين'), K.online / (K.net || 1), v => pf(v, 1)]];
+  const tgtForm = `<div class="tgtform">    ${can('cfgTargets') ? `<div class="row"><button class="btn ghost sm" id="tgtEdit">✏️ ${L('Set KPI targets', 'حدد تارجت الـ KPIs')}</button></div>` : ''}
+    ${tgtOpen ? `<form id="fTgt" class="row" style="margin-top:12px">${[['adt', 'ADT', 1], ['apt', 'APT', 0.1], ['rsp', 'RSP', 0.1], ['bsu', 'BSU', 0.01], ['nc', L('Near Care %', 'نير كير %'), 1, true], ['pl', L('Private label %', 'البراند الخاص %'), 0.1, true], ['online', L('Online %', 'الأونلاين %'), 0.1, true]].map(([k, lab, st, pc]) =>
+      `<label class="fld">${esc(lab)}<input type="number" name="${k}" step="${st}" min="0" value="${kt[k] == null ? '' : pc ? +(kt[k] * 100).toFixed(2) : kt[k]}" style="width:110px"></label>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}</div>`;
   // targets first: one gauge card per KPI (ring = achievement, colour = on track / close / behind)
   const ring = a => { const R = 40, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, a || 0));
     return `<svg viewBox="0 0 100 100" class="gring"><circle cx="50" cy="50" r="${R}" class="gtrack"/><circle cx="50" cy="50" r="${R}" class="gval" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle">${pf(a, 0)}</text></svg>`; };
   const SUMK = { net: tTot, cash: tCash, ins: tIns, was: tWas };
   const gcard = ([k, lab, act, fmt], big) => { const x = TG[k]; if (!x) return `<div class="gcard none"><span class="glab">${esc(lab)}</span><b class="gact">${fmt(act)}</b><small>${L('No target set', 'مفيش تارجت متحدد')}</small></div>`;
     const tone = x.a >= 1 ? 'ok' : x.a >= 0.9 ? 'mid' : 'bad', diff = act - x.t, full = SUMK[k];
-    return `<div class="gcard ${tone} ${big ? 'big' : ''}">${ring(x.a)}<div class="ginfo"><span class="glab">${esc(lab)}</span><b class="gact">${fmt(act)}</b>
+    const pv = prevK ? (k === 'cash' ? prevK.cash + prevK.online : prevK[k]) : null, gg = pv ? act / pv - 1 : null;
+    const lm = gg == null ? '' : `<span class="gchip"><i dir="ltr">LMGR%</i><b dir="ltr" class="${gg >= 0 ? 'up' : 'dn'}">${gg >= 0 ? '▲' : '▼'} ${pf(Math.abs(gg), 1)}</b></span>`;
+    return `<div class="gcard ${tone} ${big ? 'big' : ''}">${ring(x.a)}<div class="ginfo"><span class="glab"><bdi dir="ltr">${esc(lab)}${ym ? ' <em class="per per-mtd">MTD</em>' : ''}</bdi></span><b class="gact">${fmt(act)}</b>
       <small>🎯 ${x.fmt(x.t)}${full ? ` · ${L('to date', 'لحد النهارده')}` : ''}</small>
       <small class="gdiff ${diff >= 0 ? 'up' : 'dn'}">${diff >= 0 ? '▲' : '▼'} ${x.fmt(Math.abs(diff))} ${diff >= 0 ? L('above', 'فوق التارجت') : L('below', 'تحت التارجت')}</small>
+      ${lm ? `<div class="gchips">${lm}</div>` : ''}
       ${full && full.target_full ? `<small>${L('Month', 'الشهر')} <bdi>${nf(full.target_full)}</bdi> · <bdi>${pf(act / full.target_full, 0)}</bdi></small>` : ''}</div></div>`; };
   const tgtTable = `<section class="card tgtcard"><h2><span>🎯 ${L('Targets and achievement', 'التارجت والتحقيق')}</span><small>${scopeLabel()}</small></h2>
     ${ym ? '' : `<p class="note">⚠️ ${L('Pick a month to compare with the sales targets.', 'اختار شهر عشان المقارنة بتارجت المبيعات.')}</p>`}
-    <div class="ggrid sales">${TGL.slice(0, 4).map((r, i) => gcard(r, i === 0)).join('')}</div>
-    <div class="ggrid">${TGL.slice(4).map(r => gcard(r)).join('')}</div>
+    <div class="ggrid sales">${TGL.slice(0, 5).map((r, i) => gcard([r[0], ['Total Sales', 'Cash Sales (incl. online)', 'Insurance Sales', 'Wasfaty Sales', 'Avg/day (ADS)'][i], r[2], r[3]], i === 0)).join('')}</div>
     <div class="glegend"><span class="ok">● ${L('on target', 'محقق')}</span><span class="mid">● ${L('90–99%', '٩٠–٩٩٪')}</span><span class="bad">● ${L('below 90%', 'أقل من ٩٠٪')}</span></div>
-    <p class="note">${L('Sales targets come from the target file and are compared with the target to date (target × days passed ÷ days in month); ADS target = month target ÷ days in month. The other targets are set by the team below.', 'تارجت المبيعات من ملف التارجت ومقارن بتارجت لحد النهارده (التارجت × الأيام اللي عدت ÷ أيام الشهر)، وتارجت ADS = تارجت الشهر ÷ أيام الشهر. باقي التارجتات بيحطها الفريق من الزرار تحت.')}${one ? ' ' + L('Sales targets are branch-wide, so they are hidden for one pharmacist.', 'تارجت المبيعات للفرع كله، فمش بيظهر لصيدلي لوحده.') : ''}${!ym ? ' ' + L('Pick a month to see sales targets.', 'اختار شهر عشان يظهر تارجت المبيعات.') : ''}</p>
-    ${can('cfgTargets') ? `<div class="row"><button class="btn ghost sm" id="tgtEdit">✏️ ${L('Set KPI targets', 'حدد تارجت الـ KPIs')}</button></div>` : ''}
-    ${tgtOpen ? `<form id="fTgt" class="row" style="margin-top:12px">${[['adt', 'ADT', 1], ['apt', 'APT', 0.1], ['rsp', 'RSP', 0.1], ['bsu', 'BSU', 0.01], ['nc', L('Near Care %', 'نير كير %'), 1, true], ['pl', L('Private label %', 'البراند الخاص %'), 0.1, true], ['online', L('Online %', 'الأونلاين %'), 0.1, true]].map(([k, lab, st, pc]) =>
-      `<label class="fld">${esc(lab)}<input type="number" name="${k}" step="${st}" min="0" value="${kt[k] == null ? '' : pc ? +(kt[k] * 100).toFixed(2) : kt[k]}" style="width:110px"></label>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}</section>`;
+    <p class="note">${L('Targets from the company target file, compared with the target to date (month target × days passed ÷ days in month). Avg/day target = month target ÷ days in month. The other KPIs below are actuals, not targets.', 'التارجت من ملف تارجت الشركة، ومقارن بتارجت لحد النهارده (تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر). تارجت Avg/day = تارجت الشهر ÷ أيام الشهر. باقي المؤشرات تحت هي حقايق (الفعلي) مش تارجت.')}</p>
+</section>`;
   const tiles = `<div class="kpis big">
     ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Month target', 'تارجت الشهر')} ${nf(tTot.target_full)} · ${L('to date', 'لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`)}
     ${kpiTile(L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), nf(K.cash + K.online), tCash ? `${L('Month target', 'تارجت الشهر')} ${nf(tCash.target_full)}` : '')}
@@ -673,15 +676,17 @@ function branch() {
     const qN = Math.floor((mm - 1) / 3) + 1;
     // KPI cards named by period (Total Sales MTD / YTD …), each with its growth vs last month (LMGR%) and last year (LYGR%)
     const chip = (lab, a, b, d) => `<span class="gchip"><i dir="ltr">${lab}</i>${grw(a, b, d)}</span>`;
-    const kc = (name, per, kk, d, cur, lm, ly, extra = '') => { const v = val(cur, kk), g = val(lm, kk);
-      const tone = lm && g ? (d === 'p' ? (v >= g ? 'ok' : 'warn') : (v / g >= 1 ? 'ok' : 'warn')) : '';
+    const TK = { adt: 'adt', apt: 'apt', rsp: 'rsp', bsu: 'bsu', plShare: 'pl', onlineShare: 'online', ncRate: 'nc' };
+    const kc = (name, per, kk, d, cur, lm, ly, extra = '') => { const v = val(cur, kk), g = val(lm, kk), tgx = null;   // these KPIs are actuals (facts), not targets (Dr Ali)
+      const tone = tgx ? (tgx.a >= 1 ? 'ok' : 'warn') : lm && g ? (d === 'p' ? (v >= g ? 'ok' : 'warn') : (v / g >= 1 ? 'ok' : 'warn')) : '';
+      const tline = tgx ? `<div class="tgl"><span>🎯 ${tgx.fmt(tgx.t)}</span><b class="${tgx.a >= 1 ? 'up' : 'dn'}">${pf(tgx.a, 0)}</b></div><div class="bar ${tgx.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tgx.a || 0) * 100)}%"></i></div>` : '';
       return `<div class="kpi pk ${tone}"><span><bdi dir="ltr">${esc(name)} <em class="per per-${per.toLowerCase()}">${per}</em></bdi></span><b>${fmtV(v, d)}</b>
-        <div class="gchips">${lm !== undefined ? chip('LMGR%', v, g, d) : ''}${ly ? chip('LYGR%', v, val(ly, kk), d) : ''}</div>${extra ? `<small>${extra}</small>` : ''}</div>`; };
+        <div class="gchips">${lm !== undefined ? chip('LMGR%', v, g, d) : ''}${ly ? chip('LYGR%', v, val(ly, kk), d) : ''}</div>${tline}${extra ? `<small>${extra}</small>` : ''}</div>`; };
     const SALES = [['Total Sales', 'net'], ['Cash Sales', 'cashAll'], ['Insurance Sales', 'ins'], ['Wasfaty Sales', 'was']];
-    const RAT = [['ADS', 'ads', 0], ['ADT', 'adt', 0], ['APT', 'apt', 1], ['RSP', 'rsp', 1], ['BSU', 'bsu', 2], ['PL %', 'plShare', 'p'], ['Online %', 'onlineShare', 'p'], ['Near Care %', 'ncRate', 'p']];
-    perCard = `<section class="card pcmp"><h2><span>📊 ${L('KPIs · MTD and YTD', 'الـ KPIs · MTD و YTD')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
-      <h3 class="pkh">${L('Sales', 'المبيعات')}</h3>
-      <div class="kpis big pkg">${SALES.map(([n, kk]) => kc(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly) + kc(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy, `QTD (Q${qN}) <bdi>${fmtV(val(P.qtd, kk), 0)}</bdi>`)).join('')}</div>
+    const RAT = [['ADT', 'adt', 0], ['APT', 'apt', 1], ['RSP', 'rsp', 1], ['BSU', 'bsu', 2], ['PL %', 'plShare', 'p'], ['Online %', 'onlineShare', 'p'], ['Near Care %', 'ncRate', 'p']];
+    perCard = `<section class="card pcmp"><h2><span>📊 ${L('KPIs', 'المؤشرات')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
+      <h3 class="pkh">${L('Sales · year to date (MTD is in the targets above)', 'المبيعات · من أول السنة (الـ MTD في التارجت فوق)')}</h3>
+      <div class="kpis big pkg">${SALES.map(([n, kk]) => kc(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy, `QTD (Q${qN}) <bdi>${fmtV(val(P.qtd, kk), 0)}</bdi>`)).join('')}</div>
       <h3 class="pkh">${L('Performance KPIs', 'مؤشرات الأداء')}</h3>
       <div class="kpis big pkg">${RAT.map(([n, kk, d]) => kc(n, 'MTD', kk, d, P.mtd, P.lm, P.ly, `YTD <bdi>${fmtV(val(P.ytd, kk), d)}</bdi>`)).join('')}</div>
       <details class="gloss"><summary>📖 ${L('What do these mean?', 'معنى المصطلحات')}</summary><dl>
