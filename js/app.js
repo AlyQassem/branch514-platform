@@ -917,6 +917,7 @@ function rxMsg(k, r) {
   return `السلام عليكم ورحمة الله 🌿\nمعك صيدليات المتحدة · فرع حي المطار بجازان.\n\n${when}.\n👤 صاحب الوصفة: ${fn1(r.name) || '—'}\n💊 الأدوية:\n${items}\n${stock ? '\n' + stock + '\n' : ''}\n✅ للصرف من عندنا: ردّ بـ *1* ونجهزها لك قبل ما توصل.\n🚫 لإيقاف رسائل المتابعة: ردّ بـ *2*.\n\nنتمنى لك دوام الصحة 🤍`;
 }
 const TA = {}, taBusy = {};
+let trkSearch = '';   // search across ALL rows of the follow-up lists (ID, mobile, Rx / approval / invoice no., name)
 let trkF = { cash: 'all', was: 'all', ins: 'all' }, trkCo = '', trkOpen = null, trkCfgOpen = false, trkShowHeld = false;
 function needActs(k) {
   if (k in TA) return true;
@@ -969,13 +970,13 @@ function trkState(k, rows) {
   }
   return { info, opt, nid, expired, newPh, badPh };
 }
-function trkRows(k) {
+function trkRows(k, allR = false) {
   const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw);
   let rows = [];
   for (const r0 of raw) {
     const r = { ...r0 };
     if (k === 'cash') {
-      r.late = dDiff(today, r.due); if (r.late < -c.ahead || r.late > c.late) continue;
+      r.late = dDiff(today, r.due); if (r.late < -c.ahead || r.late > c.late) { if (!allR) continue; r.outWin = true; }
       r.when = r.late > 0 ? L(`${r.late} d overdue`, `فات ميعاده بـ ${r.late} يوم`) : r.late === 0 ? L('Due today', 'ميعاده النهارده') : L(`Due in ${-r.late} d`, `ميعاده بعد ${-r.late} يوم`);
       r.cls = r.late > 0 ? 'bad' : r.late === 0 ? 'hot' : 'ok';
       r.sort = [Math.abs(r.late) <= 3 ? 1 : 2, SEG_W[r.segment] ?? 9, -(r.value_last || 0)];
@@ -983,7 +984,7 @@ function trkRows(k) {
     } else if (k === 'was') {
       const od = { 1: c.o1, 2: c.o2, 3: c.o3 }[r.months] || c.o1, opens = addD(r.anchor, od), due = addD(r.anchor, 30 * r.months);
       const hOpen = (opens - now) / 36e5, dLate = (now - due) / dayMs;
-      if (hOpen > 24 * c.ahead || dLate > c.late) continue;
+      if (hOpen > 24 * c.ahead || dLate > c.late) { if (!allR) continue; r.outWin = true; }
       r.opens = opens; r.due = due;
       r.prio = hOpen > 0 ? 0 : (now - opens) < dayMs ? 1 : dLate <= 0 ? 2 : 3;
       r.when = r.prio === 0 ? L(`Opens ${fmtDT(opens)}`, `بتفتح ${fmtDT(opens)}`) : r.prio === 1 ? L('Opened today', 'فتحت النهارده') : r.prio === 2 ? L(`Open · due by ${fmtD(due)}`, `مفتوحة · لحد ${fmtD(due)}`) : L(`${Math.ceil(dLate)} d past due`, `فات ميعادها بـ ${Math.ceil(dLate)} يوم`);
@@ -993,8 +994,8 @@ function trkRows(k) {
     } else {
       const cy = { 1: c.c1, 2: c.c2, 3: c.c3 }[r.months] || c.c1, next = addD(r.first, cy);
       r.next = next; r.late = Math.round((pDate(today) - next) / dayMs);
-      if (r.late < -c.ahead || r.late > c.late) continue;
-      if (st.expired[r.pkey] && r.first <= st.expired[r.pkey]) continue;
+      if (r.late < -c.ahead || r.late > c.late) { if (!allR) continue; r.outWin = true; }
+      if (st.expired[r.pkey] && r.first <= st.expired[r.pkey]) { if (!allR) continue; r.outWin = true; }
       r.when = r.late > 0 ? L(`${r.late} d overdue`, `فات ميعاده بـ ${r.late} يوم`) : r.late === 0 ? L('Due today', 'ميعاده النهارده') : r.late === -1 ? L('Tomorrow', 'بكره') : L(`In ${-r.late} d`, `بعد ${-r.late} يوم`);
       r.cls = r.late > 0 ? 'bad' : r.late >= -1 ? 'hot' : 'ok';
       r.sort = [r.late > 0 ? 1 : r.late === 0 ? 2 : r.late === -1 ? 3 : 4, -r.late, -(r.value || 0)];
@@ -1027,6 +1028,9 @@ function trkChips(k, rows) {
   }
   return defs;
 }
+const qNorm = q => { let d = q.replace(/\D/g, ''); if (d.startsWith('966')) d = '0' + d.slice(3); else if (d.length === 9 && d[0] === '5') d = '0' + d; return { t: q.trim().toLowerCase(), d }; };
+const trkHit = (r, Q) => { const txt = `${r.name || ''} ${r.items || ''}`.toLowerCase(), dig = `${r.phone || ''} ${r.ref || ''} ${r.key || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''} ${r.pkey || ''}`;
+  return Q.d.length >= 3 ? dig.includes(Q.d) || (Q.t.length >= 3 && dig.toLowerCase().includes(Q.t)) : Q.t.length >= 2 && txt.includes(Q.t); };
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
   if (!need(['trk_' + k, 'cfg_tracking']) || !needActs(k)) return waitBlock(title);
@@ -1035,9 +1039,12 @@ function trkPage(k) {
   let base = k === 'ins' && trkCo ? all.filter(r => r.company === trkCo) : all;
   const defs = trkChips(k, base), f = defs.find(d => d[0] === trkF[k]) || defs[0];
   const live = base.filter(r => !r.held), held = base.filter(r => r.held);
-  let list = (trkShowHeld ? held : live).filter(f[2]);
+  const Q = qNorm(trkSearch), srch = Q.d.length >= 3 || Q.t.length >= 2;
+  let list = srch ? trkRows(k, true).filter(r => trkHit(r, Q)) : (trkShowHeld ? held : live).filter(f[2]);
+  if (srch) list.forEach(r => { if (r.outWin && !r.held) { r.heldTxt = L('Not in today’s call window', 'مش في ميعاد الاتصال دلوقتي'); r.cls = 'ok'; } });
+  const other = srch ? ['was', 'ins', 'cash'].filter(x => x !== k && DS['trk_' + x]).map(x => [x, trkRows(x, true).filter(r => trkHit(r, Q)).length]).filter(x => x[1]) : [];
   let capped = 0;
-  if (!trkShowHeld && c.max && list.length > c.max) {
+  if (!srch && !trkShowHeld && c.max && list.length > c.max) {
     if (k === 'was') {   // open-now prescriptions always stay; overdue ones fill the cap by value; «opens soon» is shown for planning
       const keep = list.filter(r => r.prio === 1 || r.prio === 2), soon = list.filter(r => r.prio === 0);
       const od = list.filter(r => r.prio === 3).sort((a, b) => (b.cycle_value || 0) - (a.cycle_value || 0));
@@ -1055,7 +1062,7 @@ function trkPage(k) {
   else kp = stat(L('Patients', 'مرضى'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Today / tomorrow', 'النهارده / بكره'), cnt(r => r.late === 0 || r.late === -1)) + stat(L('Missing national ID', 'ناقص رقم هوية'), cnt(r => !r.nid));
   const chips = `<div class="chips">${defs.map(([id, lab, fn]) => { const n = (trkShowHeld ? held : live).filter(fn).length; return (id === 'all' || n) ? `<button data-tf="${esc(id)}" aria-pressed="${id === f[0]}">${esc(tv(lab))} <small>${n}</small></button>` : ''; }).join('')}</div>`;
   const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
-  const tools = `<div class="trktools"><input id="trkQ" type="search" placeholder="${L('Search name, phone or item…', 'دوّر باسم أو جوال أو صنف…')}">
+  const tools = `<div class="trktools"><input id="trkQ" type="search" value="${esc(trkSearch)}" placeholder="${L('🔎 Search all: ID, mobile, Rx / approval / invoice no., name', '🔎 دوّر في الكل: الهوية، الجوال، رقم الوصفة / الموافقة / الفاتورة، الاسم')}">
     ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All', 'الكل')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
     <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
     ${can('cfgTrack') ? `<button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
@@ -1065,7 +1072,9 @@ function trkPage(k) {
     : k === 'was' ? num('o1', c.o1, L('1-month Rx opens after (days)', 'وصفة شهر بتفتح بعد (يوم)'), L('from the cycle’s first dispense, same time', 'من أول صرفة في الدورة بنفس الساعة')) + num('o2', c.o2, L('2-month Rx opens after', 'وصفة شهرين بتفتح بعد'), '') + num('o3', c.o3, L('3-month Rx opens after', 'وصفة 3 شهور بتفتح بعد'), L('sensors: 9 = 90 days', 'السنسور: 9 = 90 يوم')) + num('ahead', c.ahead, L('Show days before opening', 'تظهر قبل ما تفتح بكام يوم'), '') + num('late', c.late, L('Days after due', 'كام يوم بعد آخر ميعاد'), L('after this it counts as lapsed', 'بعدها تعتبر منقطعة')) + num('max', c.max, L('Max per day', 'أقصى عدد في اليوم'), L('all open now always stay; overdue by value', 'المفتوح دايمًا بيظهر، والمتأخر بالأعلى قيمة'))
     : num('c1', c.c1, L('1-month cycle (days)', 'دورة شهر (يوم)'), '') + num('c2', c.c2, L('2-month cycle', 'دورة شهرين'), '') + num('c3', c.c3, L('3-month cycle', 'دورة 3 شهور'), '') + num('ahead', c.ahead, L('Days before due', 'كام يوم قبل الميعاد'), '') + num('late', c.late, L('Days after due', 'كام يوم بعد الميعاد'), '')
   }</div><div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="trkCfgDef" data-trk="${k}">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>`;
-  const rowsHtml = list.length ? list.map(r => trkRow(k, r)).join('') : `<p class="empty">${trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today 👌', 'مفيش حد محتاج اتصال في الفلتر ده النهارده 👌')}</p>`;
+  const TN = { was: L('Wasfaty', 'وصفتي'), ins: L('Insurance', 'التأمين'), cash: L('Cash', 'الكاش') };
+  const srchBar = !srch ? '' : `<div class="srchbar"><b>🔎 ${nf(list.length)} ${L('result(s) in all of this list', 'نتيجة في القايمة كلها')}</b>${other.map(([x, n]) => `<a class="pill" href="#${x}">${esc(TN[x])}: ${nf(n)}</a>`).join('')}<button class="btn sm ghost" id="trkQx">✕ ${L('Clear search', 'امسح البحث')}</button></div>`;
+  const rowsHtml = srch && !list.length ? `<p class="empty">${L('No prescription matches this search.', 'مفيش وصفة بالبحث ده.')}</p>` : list.length ? list.map(r => trkRow(k, r)).join('') : `<p class="empty">${trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today 👌', 'مفيش حد محتاج اتصال في الفلتر ده النهارده 👌')}</p>`;
   const rule = k === 'cash' ? L(`Cash customers whose next purchase is due from ${c.ahead} days ahead to ${c.late} days late (own buying rhythm, or pack size × quantity). Sexual-health and contraception items are never listed.`, `عملاء الكاش اللي ميعاد شرايهم الجاي من ${c.ahead} يوم قدام لحد ${c.late} يوم متأخر (من عادة شرايهم أو حجم العبوة × الكمية). أصناف الصحة الجنسية ومنع الحمل مش بتظهر أبدًا.`)
     : k === 'was' ? L(`A prescription reopens ${c.o1} / ${c.o2} / ${c.o3} days after the cycle’s first dispense (1 / 2 / 3 months), at the same time. A dispense within 15 days is a completion of the same cycle.`, `الوصفة بتفتح بعد ${c.o1} / ${c.o2} / ${c.o3} يوم من أول صرفة في الدورة (شهر / شهرين / 3 شهور) بنفس الساعة. الصرف خلال 15 يوم تكملة لنفس الدورة.`)
     : L(`Chronic medicines on insurance come back after ${c.c1} / ${c.c2} / ${c.c3} days (from the quantity dispensed). Shown from ${c.ahead} days before to ${c.late} days after. Returns cancel the sale.`, `الأدوية المزمنة على التأمين بترجع بعد ${c.c1} / ${c.c2} / ${c.c3} يوم (حسب الكمية المصروفة). بتظهر من ${c.ahead} أيام قبل لحد ${c.late} يوم بعد. المرتجع بيلغي الصرفة.`);
@@ -1077,7 +1086,7 @@ function trkPage(k) {
     ${people_.map(([p, o]) => `<tr><td>${esc(S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">${L('Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase / dispense on or after it. Rows that converted close themselves.', 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا أو صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
   return heroBlock(title, asOfLine()) + warn + `<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${auto}${cfgForm}
-    <section class="card trklist">${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
+    <section class="card trklist">${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
 }
 const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
 function trkRow(k, r) {
@@ -1187,7 +1196,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
 });
 document.addEventListener('input', e => {
-  if (e.target.id === 'trkQ') { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('.trow').forEach(r => { r.hidden = !!q && !r.dataset.s.includes(q); }); return; }
+  if (e.target.id === 'trkQ') { const v = e.target.value; clearTimeout(window._tq); window._tq = setTimeout(() => { trkSearch = v; trkOpen = null; render(); const i = document.getElementById('trkQ'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 300); return; }
   const el = e.target, uni = el.dataset.uqty !== undefined, sea = el.dataset.sqty !== undefined; if (el.dataset.qty === undefined && !uni && !sea) return;
   const code = uni ? el.dataset.uqty : sea ? el.dataset.sqty : el.dataset.qty, r = (uni ? uniRows().rows : sea ? seasonRows().rows : urgentRows()).find(x => x.code === code); if (!r) return;
   const q = Math.max(0, Math.round(+el.value || 0)), ed = uni ? uniEdit : sea ? seaEdit : qtyEdit; if (q === r.qty) delete ed[code]; else ed[code] = q;
@@ -1244,6 +1253,7 @@ async function onClick(e) {
   if (b.id === 'cfgDefault') { try { await S.saveConfig('cfg_orders', {}); DS.cfg_orders = {}; } catch (x) { errBox(x); } return render(); }
   if (b.dataset.stk) { stkGroup = b.dataset.stk; return render(); }
   if (b.dataset.tf) { trkF[route()] = b.dataset.tf; return render(); }
+  if (b.id === 'trkQx') { trkSearch = ''; return render(); }
   if (b.id === 'trkHeld') { trkShowHeld = !trkShowHeld; return render(); }
   if (b.id === 'trkCfg') { trkCfgOpen = !trkCfgOpen; return render(); }
   if (b.dataset.tres !== undefined) { trkOpen = b.dataset.tres && trkOpen !== b.dataset.tres ? b.dataset.tres : null; render(); const f = document.getElementById('fTrk'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }

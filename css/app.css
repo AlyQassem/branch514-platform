@@ -718,3 +718,6 @@ main.enter>*{animation:upq .16s ease-out both!important;animation-delay:0s!impor
 .heroMark .pb{animation:mkInB .35s ease-out both,mkFloat 7s ease-in-out .6s infinite!important}
 .heroMark .po{animation:mkInO .35s ease-out both,mkFloat 7s ease-in-out .8s infinite!important}
 .fx .mk .pt,.fx .mk .pb,.fx .mk .po{animation-duration:.4s!important;animation-delay:0s!important}
+.srchbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.srchbar .pill{text-decoration:none}.srchbar .btn{margin-inline-start:auto}
+#trkQ{flex:1 1 360px!important}
