@@ -123,3 +123,13 @@ em.up{color:var(--good)}em.dn{color:var(--bad)}
 .multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 26px}.multi h3{margin:0 0 10px;font-size:14px}.multi h3 small{color:var(--mut);font-weight:600}
 tr.tot td{border-top:2px solid var(--line)}
 @media(max-width:760px){.collapse{display:none}.app.mini{grid-template-columns:minmax(0,1fr)}.app.mini .lbl{display:inline}.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.donut{grid-template-columns:1fr}.filters{position:static}}
+/* sidebar controls follow the sidebar's own colours (saffron has a navy sidebar on a light page) */
+.side .btn.ghost{color:var(--sideInk);border-color:color-mix(in srgb,var(--sideInk) 35%,transparent);background:color-mix(in srgb,var(--sideInk) 8%,transparent)}
+.side .btn.ghost:hover{background:color-mix(in srgb,var(--sideInk) 16%,transparent)}
+.side .me,.side .me b{color:var(--sideInk)}.side .me{color:var(--sideMut)}
+.side .collapse{background:var(--side);color:var(--sideInk);border-color:color-mix(in srgb,var(--sideInk) 35%,transparent)}
+.palpop{background:var(--side);border-color:color-mix(in srgb,var(--sideInk) 25%,transparent)}
+.palpop button{background:color-mix(in srgb,var(--sideInk) 8%,transparent);color:var(--sideInk);border-color:color-mix(in srgb,var(--sideInk) 22%,transparent)}
+.palpop button[aria-pressed=true]{outline:2px solid var(--hot)}
+.nav a.on{color:var(--ink)}
+[data-pal=ocean] .side{background:#0B5F78cc}

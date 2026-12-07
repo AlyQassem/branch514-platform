@@ -38,7 +38,7 @@ function shell() {
   const cur = route();
   document.getElementById('nav').innerHTML = pages().map(p => `<a href="#${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`).join('');
   const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button>${installBtn()}</div>
-    ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pal="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}`;
+    ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}`;
   document.getElementById('meBox').innerHTML = S.isCloud()
     ? `${tools}<div><b>${esc(nm(u))}</b><br>${esc(t('role')[u.role])}</div><button class="btn sm ghost" id="out">${esc(t('out'))}</button>`
     : `<label>${esc(t('as'))}<br><select id="who">${S.get().people.filter(p => p.active).map(p => `<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${esc(nm(p))} · ${esc(t('role')[p.role])}</option>`).join('')}</select></label>`;
@@ -130,7 +130,7 @@ function tasks() {
 // ---------- Settings ----------
 function settings() {
   const u = user(), staff = S.get().people.filter(p => p.active && isStaff(p));
-  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n]) => `<button data-pal="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${n}</button>`).join('')}</div>
+  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${n}</button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
   ${S.isCloud() && u.role === 'admin' ? `<form class="card" id="fAdminPw"><h2>${L('Set a team member’s password', 'غيّر باسورد حد في الفريق')}</h2><p class="note">${L('For a forgotten password or a new member. Send it privately; they can change it in My settings.', 'لو حد نسي الباسورد أو عضو جديد. ابعتهوله على الخاص، ويقدر يغيّره من إعداداتي.')}</p><div class="row"><label class="fld">${L('Who', 'مين')}<select name="who">${S.get().people.filter(p => p.active && p.id !== u.id).map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></label><label class="fld" style="flex:1">${L('New password (8+ characters)', 'باسورد جديد (٨ على الأقل)')}<input name="pw" minlength="8" required dir="ltr" autocomplete="off"></label><button class="btn">${esc(t('save'))}</button></div></form>` : ''}
@@ -656,7 +656,7 @@ document.addEventListener('click', async e => {
   const u = user();
   try {
   if (b.dataset.wk !== undefined) { wk = b.dataset.wk === '0' ? R.weekStart(todayStr()) : R.addDays(wk, +b.dataset.wk); render(); }
-  else if (b.dataset.pal) { u.pal = b.dataset.pal; palOpen = false; H.dataset.pal = u.pal; render(); await S.upsertPerson(u); }
+  else if (b.dataset.pick) { u.pal = b.dataset.pick; palOpen = false; H.dataset.pal = u.pal; render(); await S.upsertPerson(u); }
   else if (b.dataset.lang) { u.lang = b.dataset.lang; await S.upsertPerson(u); render(); }
   else if (b.dataset.task) { await S.toggleDone(todayStr(), b.dataset.task, me); render(); }
   else if (b.dataset.delaway) { await S.removeAway(+b.dataset.delaway); render(); }
