@@ -85,6 +85,7 @@
       if (!(await whoAmI())) { await sb.auth.signOut(); throw new Error('not-linked'); }
       await cloudLoad();
     },
+    async adminSetPassword(key, pw) { chk(await sb.rpc('admin_set_password', { p_key: key, p_pass: pw })); },
     async changePassword(pw) { chk(await sb.auth.updateUser({ password: pw })); },
     async signOut() { if (sb) await sb.auth.signOut(); myKey = null; },
     async reset() { if (!cloud) { db = clone(SEED); demoSave(); } },
