@@ -306,6 +306,9 @@ const noData = title => heroBlock(title, '') + `<section class="card"><p class="
 const asOfLine = () => DS._asof ? L(`Data to ${DS._asof}`, `البيانات لحد ${DS._asof}`) : '';
 
 // which POS name belongs to a person: the saved POS user, else the first name of the English name
+// POS user names (Arabic, from the reports) → the team member, so names follow the chosen language
+function pname(n) { const t = normN(n).filter(w => w !== 'د' && w !== 'dr'); if (!t.length) return fn1(n);
+  const p = S.get().people.find(q => q.pos === n || normN(q.name.ar).filter(w => w !== 'د')[0] === t[0] || normN(q.name.en).filter(w => w !== 'dr')[0] === t[0]); return p ? nm(p) : fn1(n); }
 function posMatch(p, names) {
   if (!p) return null;
   if (p.pos && names.includes(p.pos)) return p.pos;
@@ -333,7 +336,7 @@ function numbers() {
   const tile = (lab, v, k, fmt, higher = true) => { const a = avg(k); const cmp = v != null && a ? (v - a) / a : null;
     return `<div class="kpi"><span>${esc(lab)}</span><b>${fmt(v)}</b>${a != null ? `<small class="${cmp == null ? '' : (cmp >= 0) === higher ? 'up' : 'dn'}">${L('Team avg', 'متوسط الفريق')} ${fmt(a)}</small>` : ''}</div>`; };
   const bt = (tg || []).filter(r => r.month === month);
-  const pick = `<div class="row"><label class="fld">${L('Pharmacist', 'الصيدلي')}<select id="numWho">${rows.map(r => `<option value="${esc(r.pharmacist)}" ${r.pharmacist === who ? 'selected' : ''}>${esc(fn1(r.pharmacist))}</option>`).join('')}</select></label>
+  const pick = `<div class="row"><label class="fld">${L('Pharmacist', 'الصيدلي')}<select id="numWho">${rows.map(r => `<option value="${esc(r.pharmacist)}" ${r.pharmacist === who ? 'selected' : ''}>${esc(pname(r.pharmacist))}</option>`).join('')}</select></label>
     <label class="fld">${L('Month', 'الشهر')}<select id="numMonth">${months.map(m => `<option ${m === month ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`;
   return heroBlock(title, asOfLine()) + `
   <section class="card"><h2><span>${esc(who || '—')}</span><small>${month}${who && who === mine ? ' · ' + L('you', 'إنت') : ''}</small></h2>${pick}
@@ -354,7 +357,7 @@ function numbers() {
     <p class="note">${L('Cash numbers are cash sales without returns, as on today’s platform. PL and List are for the current month only. Green = better than the team average.', 'أرقام الكاش = مبيعات الكاش من غير المرتجع زي المنصة الحالية. PL والليست للشهر الحالي بس. الأخضر = أحسن من متوسط الفريق.')}</p></section>
   ${bt.length ? `<section class="card"><h2>${L('Branch target', 'تارجت الفرع')} · ${month}</h2><div class="kpis">${bt.map(r => `<div class="kpi"><span>${esc(r.type)}</span><b>${pf(r.achievement, 0)}</b><small>${nf(r.actual)} / ${nf(r.target_to_date)} ${L('to date', 'لحد النهارده')} · ${L('month', 'الشهر')} ${nf(r.target_full)}</small><div class="bar"><i style="width:${Math.min(100, (r.achievement || 0) * 100)}%"></i></div>${r.needed_per_day ? `<small>${L('Needed per day', 'المطلوب في اليوم')} ${nf(r.needed_per_day)}</small>` : ''}</div>`).join('')}</div></section>` : ''}
   <section class="card"><h2>${L('Team', 'الفريق')} · ${month}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Days', 'أيام')}</th><th class="num">${L('Net', 'الصافي')}</th><th class="num">${L('Per day', 'في اليوم')}</th><th class="num">APT</th><th class="num">${L('Basket', 'السلة')}</th><th class="num">PL</th><th class="num">Near Care</th></tr></thead>
-    <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="today"' : ''}><td>${esc(fn1(r.pharmacist))}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="today"' : ''}><td>${esc(pname(r.pharmacist))}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
 // ---- Orders: urgent (warehouse) + Unicharm. The browser applies the rules, so the team can change the inputs. ----
@@ -589,10 +592,10 @@ function filterBar(kd, { whoAll = true } = {}) {
   return `<section class="card filters"><div class="row">
     <label class="fld">${L('Year', 'السنة')}<select data-f="year">${years.map(y => `<option ${y === F.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
     <label class="fld">${L('Month', 'الشهر')}<select data-f="month"><option value="all">${L('All months', 'كل الشهور')}</option>${months.map(m => `<option value="${m}" ${m === F.month ? 'selected' : ''}>${MN(m)}</option>`).join('')}</select></label>
-    ${whoAll ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select data-f="who"><option value="all">${L('All pharmacists together', 'كل الصيادلة مجتمعين')}</option>${people.map(p => `<option value="${esc(p)}" ${p === F.who ? 'selected' : ''}>${esc(fn1(p))}</option>`).join('')}</select></label>` : ''}
+    ${whoAll ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select data-f="who"><option value="all">${L('All pharmacists together', 'كل الصيادلة مجتمعين')}</option>${people.map(p => `<option value="${esc(p)}" ${p === F.who ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select></label>` : ''}
   </div></section>`;
 }
-const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${F.who === 'all' ? '' : ' · ' + fn1(F.who)}`;
+const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${F.who === 'all' ? '' : ' · ' + pname(F.who)}`;
 
 // donut with legend (share + amount)
 function donut(parts, centerVal, centerLab) {
@@ -762,7 +765,7 @@ function branch() {
   </section>
   ${tg.length ? `<section class="grid2">
     <div class="card"><h2><span>${L('Achievement by sales type', 'التحقيق حسب نوع البيع')}</span><small>${L('vs target to date · line = 100%', 'مقابل تارجت لحد النهارده · الخط = 100%')}</small></h2>
-      ${hbars(tg.map(r => ({ n: r.type, v: r.achievement })), { marker: 1, fmt: v => pf(v, 0), cls: r => r.v >= 1 ? 'ok' : 'warn', max: Math.max(1.3, ...tg.map(r => r.achievement || 0) ) * 1.05 })}
+      ${hbars(tg.map(r => ({ n: tv(r.type), v: r.achievement })), { marker: 1, fmt: v => pf(v, 0), cls: r => r.v >= 1 ? 'ok' : 'warn', max: Math.max(1.3, ...tg.map(r => r.achievement || 0) ) * 1.05 })}
       ${prosp ? `<p class="note">${L('Prospected month achievement at the current ADS', 'التحقيق المتوقع للشهر بالـ ADS الحالي')}: <b>${pf(prosp, 0)}</b></p>` : ''}</div>
     <div class="card"><h2><span>${L('Month vs target', 'الشهر مقابل التارجت')}</span><small>${L('cumulative', 'تراكمي')}</small></h2>
       ${lineChart([{ name: L('Target pace', 'مسار التارجت'), color: 'var(--mut)', dash: true, pts: pace }, { name: L('Sales', 'المبيعات'), color: SER[0], pts: cum }], { xMax: dim })}
@@ -770,7 +773,7 @@ function branch() {
   </section>` : ''}
   <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span><small>${scopeLabel()}</small></h2>
     ${barChart(dates.slice(-31).map(d => ({ x: d.slice(8), label: d, vals: [byDate[d].cash, byDate[d].ins, byDate[d].was, byDate[d].online] })), chN, { xEvery: 3, W: 1100, h: 260 })}${legend(chN.map((n, i) => [n, SER[i]]))}</section>
-  <section class="card"><h2><span>📈 Trend</span><small>${F.year}${one ? ' · ' + esc(fn1(F.who)) : ''}</small></h2>
+  <section class="card"><h2><span>📈 Trend</span><small>${F.year}${one ? ' · ' + esc(pname(F.who)) : ''}</small></h2>
     <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('bsu', 'BSU', 2)}</div></section>
   <section class="grid2">
     <div class="card"><h2><span>${L('Payment methods', 'طرق الدفع')}</span>${branchWide}</h2>
@@ -797,15 +800,15 @@ function team() {
   const TA = {}; for (const k of ['ads', 'adt', 'apt', 'rsp', 'bsu', 'plShare', 'ncDayRate']) { const v = ppl.map(x => x.k[k]).filter(v => v != null); TA[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
   const fmt = (k, v, d) => k === 'plShare' ? pf(v, d) : nf(v, d);
   const cmp = (k, v) => { const b = TA[k]; if (k === 'days' || v == null || b == null) return ''; const good = v >= b; return `<em class="${good ? 'up' : 'dn'}">${good ? '▲' : '▼'}</em>`; };
-  const card = x => `<div class="card pcard${x.p === mine ? ' me' : ''}"><div class="ph"><div><b>${esc(fn1(x.p))}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
+  const card = x => `<div class="card pcard${x.p === mine ? ' me' : ''}"><div class="ph"><div><b>${esc(pname(x.p))}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
     <div class="kgrid">${PKPI.map(([k, lab, d]) => `<div><span>${lab}</span><b>${fmt(k, k === 'nc' ? x.k.nc : x.k[k], d)}${cmp(k === 'nc' ? 'ncDayRate' : k, k === 'nc' ? x.k.ncDayRate : x.k[k])}</b>${k === 'nc' ? `<small>${x.k.ncDays}/${x.k.days} ${L('days', 'يوم')} · ${pf(x.k.ncDayRate, 0)}</small>` : k === 'days' ? '' : `<small>${L('team avg', 'متوسط الفريق')} ${fmt(k, TA[k], d)}</small>`}</div>`).join('')}</div></div>`;
   const multiples = PKPI.filter(([k]) => k !== 'days').map(([k, lab, d]) => { const kk = k === 'nc' ? 'ncDayRate' : k;
-    return `<div><h3>${lab}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: String(x.p).split(/\s+/).slice(0, 2).join(' '), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
+    return `<div><h3>${lab}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: pname(x.p), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   <section class="pcards">${show.map(card).join('')}</section>
   ${F.who === 'all' && ppl.length > 1 ? `<section class="card"><h2><span>${L('Side by side', 'مقارنة الفريق')}</span><small>${L('line = average pharmacist (Near Care: every day)', 'الخط = متوسط الصيادلة (نير كير: كل يوم)')}</small></h2><div class="multi">${multiples}</div></section>` : ''}
   <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Sales', 'المبيعات')}</th>${PKPI.map(([, lab]) => `<th class="num">${lab}</th>`).join('')}</tr></thead><tbody>
-    ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(fn1(x.p))}</td><td class="num">${nf(x.k.net)}</td>${PKPI.map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
+    ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(pname(x.p))}</td><td class="num">${nf(x.k.net)}</td>${PKPI.map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
     <tr class="tot"><td><b>${L('Branch', 'الفرع')}</b></td><td class="num"><b>${nf(B.net)}</b></td>${PKPI.map(([k, , d]) => `<td class="num"><b>${fmt(k, B[k], d)}</b></td>`).join('')}</tr></tbody></table></div>
     <p class="note">${L('Same definitions as the daily KPI cards: ADS = all sales ÷ working days, ADT = sales invoices ÷ days, APT / RSP / BSU on cash including cash returns, PL = private label ÷ total sales, Near Care = prescriptions (branch: per pharmacist-day).', 'نفس تعريفات الكارت اليومي: ADS = كل المبيعات ÷ أيام الشغل، ADT = فواتير البيع ÷ الأيام، APT وRSP وBSU على الكاش بالمرتجع، PL = البراند الخاص ÷ إجمالي المبيعات، نير كير = عدد الروشتات (للفرع: لكل يوم صيدلي).')}</p></section>`;
 }
@@ -838,6 +841,20 @@ const CASH_MSG = {
   'بيوتي بريميوم': 'هلا ✨ نتمنى بشرتك مبسوطة بروتينها!\n{p} حسب آخر زيارة قرّب يخلص. نجهزه لك؟',
   'سنسور كاش': 'هلا 🌿 نتمنى إنك بخير وسكّرك منضبط.\nعشان قراءاتك ما تنقطع: {p} حسب آخر شراء قرّب يخلص. نجهز لك الجديد؟'
 };
+// formal English for the Arabic values that come from the data and the follow-up lists (stored values stay Arabic)
+const TR = { 'الكل': 'All', 'كل الأدوية المزمنة': 'All chronic medicines', 'أونلاين': 'Online', 'حفاضات': 'Diapers', 'حليب': 'Infant formula', 'حليب أطفال': 'Infant formula', 'حليب أطفال ': 'Infant formula',
+  'أدوية مزمنة': 'Chronic medicines', 'مزمن كاش': 'Chronic (cash)', 'مزمن': 'Chronic', 'سنسور كاش': 'CGM sensor (cash)', 'سنسور': 'CGM sensor', 'إنسولين': 'Insulin', 'سكر': 'Diabetes', 'ضغط': 'Hypertension', 'ضغط وقلب': 'Hypertension & cardiac',
+  'دهون': 'Lipids', 'تخسيس': 'Weight management', 'فيتامينات': 'Vitamins', 'فيتامينات ومكملات': 'Vitamins & supplements', 'بيوتي': 'Beauty', 'بيوتي بريميوم': 'Premium beauty', 'غدة': 'Thyroid', 'أعصاب ونفسية': 'Neurology & psychiatry',
+  'صدر وحساسية': 'Respiratory & allergy', 'عظام': 'Musculoskeletal', 'نقرس': 'Gout', 'مسالك وبروستاتا': 'Urology & prostate', 'شهر': '1 month', 'شهرين': '2 months', '3 شهور': '3 months',
+  'رد': 'Answered', 'مردش - اتبعتله رسالة': 'No answer: message sent', 'مردش - مفيش واتساب': 'No answer: no WhatsApp', 'الرقم غلط': 'Wrong number', 'مش عايز اتصالات': 'Opted out of contact',
+  'اشترى عندنا': 'Purchased from us', 'هيشتري النهارده': 'Will purchase today', 'هيشتري خلال الأسبوع': 'Will purchase this week', 'لسه مش محتاج': 'Not needed yet', 'اشترى من مكان تاني': 'Purchased elsewhere', 'محتاج صنف ناقص': 'Needs an out-of-stock item', 'وقف الاستخدام': 'Discontinued',
+  'اتصرف عندنا': 'Dispensed by us', 'هيصرف النهارده': 'Will collect today', 'هيصرف خلال الأسبوع': 'Will collect this week', 'لسه متصرفش': 'Not yet dispensed', 'صرف من صيدلية تانية': 'Dispensed elsewhere',
+  'الدكتور وقف أو غيّر العلاج': 'Therapy stopped or changed by the physician', 'الوصفة منتهية': 'Prescription expired', 'التأمين انتهى': 'Insurance coverage ended',
+  'رقم العميل على فاتورة الصرف': 'From the customer mobile on the dispensing invoice', 'نفس الهوية في وصفة تانية': 'Same national ID on another prescription', 'اتسجل من الفريق': 'Entered by the team',
+  'عميل كاش': 'Cash customer', 'وصفتي': 'Wasfaty', 'تأمين': 'Insurance', 'الاسم كامل': 'full name', 'الأول والأخير': 'first and last name', 'رد بـ 1 على الواتساب': 'Replied 1 on WhatsApp', 'رد بـ 2 على الواتساب': 'Replied 2 on WhatsApp', 'من مساعد الرقم': 'from the number finder',
+  'صرفة واحدة · شهري': 'Single dispense · monthly', 'الإجمالي': 'Total', 'كاش': 'Cash', 'تأمين': 'Insurance', 'سنسور (9 = 90 يوم)': 'CGM sensor (9 = 90 days)' };
+const tv = x => { if (AR() || x == null) return x; const t = String(x); if (TR[t] || TR[t.trim()]) return TR[t] || TR[t.trim()];
+  if (t.includes(' · ')) return t.split(' · ').map(tv).join(' · '); const m = /^من (\d+) إعادة صرف$/.exec(t); return m ? `From ${m[1]} refills` : t; };
 // phone finder: same name (first + last) with a mobile in the other follow-up lists
 const normN = n => String(n || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\s]/gu, ' ').toLowerCase().split(/\s+/).filter(Boolean);
 function phCands(r) {
@@ -980,7 +997,7 @@ function trkPage(k) {
   if (k === 'cash') kp = stat(L('To call', 'محتاجين اتصال'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Due today', 'ميعادهم النهارده'), cnt(r => r.late === 0)) + stat(L('Value of last purchase (SAR)', 'قيمة آخر شراء (ريال)'), live.reduce((a, r) => a + (r.value_last || 0), 0));
   else if (k === 'was') kp = stat(L('Prescriptions', 'وصفات'), live.length) + stat(L('Open now', 'مفتوحة دلوقتي'), cnt(r => r.prio === 1 || r.prio === 2)) + stat(L('Past due', 'فات ميعادها'), cnt(r => r.prio === 3), 'warn') + stat(L('Opening soon', 'بتفتح قريب'), cnt(r => r.prio === 0)) + stat(L('Missing phone', 'من غير جوال'), cnt(r => !r.phone));
   else kp = stat(L('Patients', 'مرضى'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Today / tomorrow', 'النهارده / بكره'), cnt(r => r.late === 0 || r.late === -1)) + stat(L('Missing national ID', 'ناقص رقم هوية'), cnt(r => !r.nid));
-  const chips = `<div class="chips">${defs.map(([id, lab, fn]) => { const n = (trkShowHeld ? held : live).filter(fn).length; return (id === 'all' || n) ? `<button data-tf="${esc(id)}" aria-pressed="${id === f[0]}">${esc(lab)} <small>${n}</small></button>` : ''; }).join('')}</div>`;
+  const chips = `<div class="chips">${defs.map(([id, lab, fn]) => { const n = (trkShowHeld ? held : live).filter(fn).length; return (id === 'all' || n) ? `<button data-tf="${esc(id)}" aria-pressed="${id === f[0]}">${esc(tv(lab))} <small>${n}</small></button>` : ''; }).join('')}</div>`;
   const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
   const tools = `<div class="trktools"><input id="trkQ" type="search" placeholder="${L('Search name, phone or item…', 'دوّر باسم أو جوال أو صنف…')}">
     ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All insurance companies', 'كل شركات التأمين')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
@@ -1004,24 +1021,24 @@ function trkRow(k, r) {
   const ph = r.phone || '';
   let tags = '', sub = '', meta = '', msg = '';
   if (k === 'cash') {
-    tags = `<span class="pill">${esc(r.segment)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}${r.online ? `<span class="pill soft">أونلاين</span>` : ''}${r.offer ? `<span class="pill soft">${L('bought on discount', 'اشترى بخصم')}</span>` : ''}`;
+    tags = `<span class="pill">${esc(tv(r.segment))}</span>${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.online ? `<span class="pill soft">${esc(tv('أونلاين'))}</span>` : ''}${r.offer ? `<span class="pill soft">${L('bought on discount', 'اشترى بخصم')}</span>` : ''}`;
     sub = esc(r.items) + (r.out_of_stock ? ` <span class="tag bad">${L('out of stock: ', 'ناقص: ')}${esc(r.out_of_stock)}</span>` : '');
     meta = [(r.invoices ? cpy(L('Invoice', 'فاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].filter(Boolean).join(' · ');
     msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + '\n\n✅ نجهزه لك؟ ردّ بـ *1*.\n🚫 لإيقاف رسائلنا: ردّ بـ *2*.\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍';
   } else if (k === 'was') {
-    tags = `<span class="pill">${esc(r.kind)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
+    tags = `<span class="pill">${esc(tv(r.kind))}</span>${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>`;
     sub = esc(r.items) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
     meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('was', r);
   } else {
-    tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
+    tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>`;
     sub = esc(r.items);
     meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('ins', r);
   }
-  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(A.note) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>` : '';
+  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).map(tv).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(tv(A.note)) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>` : '';
   const open = trkOpen === r.key;
-  const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(tv(x))}</option>`).join('');
   const form = open ? `<form class="tform" id="fTrk"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}">
     <label class="fld">${L('Call', 'التواصل')}<select name="contact">${opt(CONTACT)}</select></label>
     <label class="fld">${L('Result', 'النتيجة')}<select name="status">${opt(RESULT[k])}</select></label>
@@ -1031,7 +1048,7 @@ function trkRow(k, r) {
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-tres="">${L('Cancel', 'إلغاء')}</button></div></form>` : '';
   const phReady = !ph && phOpen === r.key ? need(['trk_cash', 'trk_ins', 'trk_was']) : false, cands = !ph && phOpen === r.key ? (phReady ? phCands(r) : 'wait') : null;
   const phPanel = cands ? `<div class="phf"><b>🔎 ${L('Find the number', 'مساعد إيجاد الرقم')}</b>
-    ${cands === 'wait' ? `<p class="note">${L('Searching…', 'بيدوّر…')}</p>` : cands.length ? `<p class="note">${L('Same name with a mobile in our other lists. Confirm it is the same person before you message.', 'نفس الاسم وعنده جوال في قوايمنا التانية. اتأكد إنه نفس الشخص قبل ما تبعت.')}</p>${cands.map(c => `<div class="phc"><span><b dir="ltr">${esc(c.ph)}</b> · ${esc(c.name)} <small>(${esc(c.src)})</small></span>${can('track') ? `<button class="btn sm" data-phuse="${esc(c.ph)}" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}">${L('Use this number', 'استخدم الرقم ده')}</button>` : ''}</div>`).join('')}`
+    ${cands === 'wait' ? `<p class="note">${L('Searching…', 'بيدوّر…')}</p>` : cands.length ? `<p class="note">${L('Same name with a mobile in our other lists. Confirm it is the same person before you message.', 'نفس الاسم وعنده جوال في قوايمنا التانية. اتأكد إنه نفس الشخص قبل ما تبعت.')}</p>${cands.map(c => `<div class="phc"><span><b dir="ltr">${esc(c.ph)}</b> · ${esc(c.name)} <small>(${esc(tv(c.src))})</small></span>${can('track') ? `<button class="btn sm" data-phuse="${esc(c.ph)}" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}">${L('Use this number', 'استخدم الرقم ده')}</button>` : ''}</div>`).join('')}`
       : `<p class="note">${L('No match by name in our data.', 'مفيش تطابق بالاسم في بياناتنا.')}</p>`}
     <ul class="note">${k === 'was' ? `<li>${L('Look the ID up on the Wasfaty platform: the patient’s mobile is usually there.', 'دوّر بالهوية على منصة وصفتي: رقم المريض غالبًا متسجل هناك.')} ${cpy(L('ID', 'الهوية'), r.pid)}</li>` : ''}
       <li>${L('When the customer comes, type the mobile on the invoice in the POS (Maksab): next update it appears here by itself.', 'لما العميل ييجي، اكتب رقمه على الفاتورة في الـ POS (مكسب): مع التحديث الجاي هيظهر هنا لوحده.')}</li>
@@ -1040,7 +1057,7 @@ function trkRow(k, r) {
   return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
-    <div class="tact">${ph ? `${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(r.ph_src)}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
+    <div class="tact">${ph ? `${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
         : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
       ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
       ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${phPanel}${form}</article>`;
