@@ -10,6 +10,7 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
+  numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -25,7 +26,7 @@ const nm = p => (user().lang === 'ar' ? p.name.ar : p.name.en) || p.name.en;
 const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
-function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'reports', 'shifts', 'tasks', 'settings']; }
+function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'numbers', 'orders', 'stock', 'reports', 'shifts', 'tasks', 'settings']; }
 
 function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
@@ -184,10 +185,133 @@ async function doRun() {
     await S.saveDatasets(out, asOf);
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
   } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); log('✗ ' + (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, '')); }
-  busy = false; dsInfo = null; repList = null; render();
+  busy = false; dsInfo = null; repList = null; for (const k of Object.keys(DS)) delete DS[k]; render();
 }
 
-const VIEWS = { home, reports, shifts, tasks, settings };
+// ---------- data pages (results of «Update numbers now», table public.datasets) ----------
+const DS = {}; let dsLoading = false, dsErr = '';
+function need(names) {
+  const miss = names.filter(n => !(n in DS));
+  if (miss.length && !dsLoading && S.isCloud()) {
+    dsLoading = true;
+    Promise.all(miss.map(n => S.dataset(n).then(r => { DS[n] = r ? r.data : null; if (r && r.as_of) DS._asof = r.as_of; })))
+      .catch(e => { dsErr = e.message || String(e); for (const n of miss) if (!(n in DS)) DS[n] = null; }).finally(() => { dsLoading = false; render(); });
+  }
+  return !miss.length;
+}
+const nf = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pf = (v, d = 1) => v == null || isNaN(v) ? '—' : (v * 100).toFixed(d) + '%';
+function waitBlock(title) {
+  if (!S.isCloud()) return heroBlock(title, '') + `<section class="card"><p class="note">${L('Works on the live site after signing in.', 'بيشتغل على الموقع الحقيقي بعد الدخول.')}</p></section>`;
+  return heroBlock(title, '') + `<section class="card"><p class="note">${L('Loading…', 'بيحمّل…')}</p></section>`;
+}
+const noData = title => heroBlock(title, '') + `<section class="card"><p class="note">${dsErr ? esc(L('Could not load: ', 'ماقدرتش أحمّل: ') + dsErr) : L('No numbers yet. Open Reports, upload the files and press “Update numbers now”.', 'لسه مفيش أرقام. افتح التقارير، ارفع الملفات ودوس «حدّث الأرقام دلوقتي».')}</p></section>`;
+const asOfLine = () => DS._asof ? L(`Data to ${DS._asof}`, `البيانات لحد ${DS._asof}`) : '';
+
+// which POS name belongs to a person: the saved POS user, else the first name of the English name
+function posMatch(p, names) {
+  if (!p) return null;
+  if (p.pos && names.includes(p.pos)) return p.pos;
+  const first = (p.name.en || '').replace(/^Dr\.?\s+/i, '').split(/\s+/)[0].toLowerCase();
+  return names.find(n => n.toLowerCase().split(/\s+/)[0] === first) || names.find(n => first && n.toLowerCase().includes(first)) || null;
+}
+
+// ---- My numbers ----
+let numWho = null, numMonth = null;
+function numbers() {
+  const title = L('My numbers', 'أرقامي');
+  if (!need(['team', 'targets', 'league'])) return waitBlock(title);
+  const team = DS.team, tg = DS.targets;
+  if (!team) return noData(title);
+  const months = [...new Set(team.map(r => r.month).filter(m => m !== 'all'))].sort().reverse();
+  const month = months.includes(numMonth) ? numMonth : months[0];
+  const rows = team.filter(r => r.month === month && r.days > 0);
+  const names = [...new Set(team.map(r => r.pharmacist))];
+  const mine = posMatch(user(), names);
+  const who = rows.some(r => r.pharmacist === numWho) ? numWho : (rows.some(r => r.pharmacist === mine) ? mine : (rows[0] && rows[0].pharmacist));
+  const x = rows.find(r => r.pharmacist === who) || {};
+  const elig = rows.filter(r => r.days >= 5);
+  const avg = k => { const v = elig.map(r => r[k]).filter(v => v != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const lg = (DS.league || []).find(r => r.pharmacist === who && r.month === month);
+  const tile = (lab, v, k, fmt, higher = true) => { const a = avg(k); const cmp = v != null && a ? (v - a) / a : null;
+    return `<div class="kpi"><span>${esc(lab)}</span><b>${fmt(v)}</b>${a != null ? `<small class="${cmp == null ? '' : (cmp >= 0) === higher ? 'up' : 'dn'}">${L('Team avg', 'متوسط الفريق')} ${fmt(a)}</small>` : ''}</div>`; };
+  const bt = (tg || []).filter(r => r.month === month);
+  const pick = `<div class="row"><label class="fld">${L('Pharmacist', 'الصيدلي')}<select id="numWho">${rows.map(r => `<option ${r.pharmacist === who ? 'selected' : ''}>${esc(r.pharmacist)}</option>`).join('')}</select></label>
+    <label class="fld">${L('Month', 'الشهر')}<select id="numMonth">${months.map(m => `<option ${m === month ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`;
+  return heroBlock(title, asOfLine()) + `
+  <section class="card"><h2><span>${esc(who || '—')}</span><small>${month}${who && who === mine ? ' · ' + L('you', 'إنت') : ''}</small></h2>${pick}
+    <div class="kpis" style="margin-top:14px">
+      ${tile(L('Net sales', 'صافي المبيعات'), x.net, 'net', v => nf(v))}
+      ${tile(L('Sales per day', 'المبيعات في اليوم'), x.net_per_day, 'net_per_day', v => nf(v))}
+      ${tile(L('Days worked', 'أيام الشغل'), x.days, 'days', v => nf(v))}
+      ${tile(L('Cash invoices', 'فواتير الكاش'), x.cash_inv, 'cash_inv', v => nf(v))}
+      ${tile('APT', x.apt, 'apt', v => nf(v, 1))}
+      ${tile(L('Basket (units)', 'السلة (وحدات)'), x.basket, 'basket', v => nf(v, 2))}
+      ${tile(L('Discount', 'الخصم'), x.discount_pct, 'discount_pct', v => pf(v), false)}
+      ${tile(L('Private label share', 'نسبة PL'), x.pl_share, 'pl_share', v => pf(v))}
+      ${tile(L('List share', 'نسبة الليست'), x.list_share, 'list_share', v => pf(v))}
+      ${tile('Near Care', x.near_care_rate, 'near_care_rate', v => pf(v, 0))}
+      ${tile(L('Wasfaty invoices', 'فواتير وصفتي'), x.wasfaty, 'wasfaty', v => nf(v))}
+      ${lg && lg.score != null ? `<div class="kpi"><span>${L('Points league', 'دوري النقاط')}</span><b>${nf(lg.score)}</b><small>${lg.rank ? L('Rank ', 'الترتيب ') + nf(lg.rank) : L('not ranked (under 5 days)', 'مش مترتب (أقل من 5 أيام)')}</small></div>` : ''}
+    </div>
+    <p class="note">${L('Cash numbers are cash sales without returns, as on today’s platform. PL and List are for the current month only. Green = better than the team average.', 'أرقام الكاش = مبيعات الكاش من غير المرتجع زي المنصة الحالية. PL والليست للشهر الحالي بس. الأخضر = أحسن من متوسط الفريق.')}</p></section>
+  ${bt.length ? `<section class="card"><h2>${L('Branch target', 'تارجت الفرع')} · ${month}</h2><div class="kpis">${bt.map(r => `<div class="kpi"><span>${esc(r.type)}</span><b>${pf(r.achievement, 0)}</b><small>${nf(r.actual)} / ${nf(r.target_to_date)} ${L('to date', 'لحد النهارده')} · ${L('month', 'الشهر')} ${nf(r.target_full)}</small><div class="bar"><i style="width:${Math.min(100, (r.achievement || 0) * 100)}%"></i></div>${r.needed_per_day ? `<small>${L('Needed per day', 'المطلوب في اليوم')} ${nf(r.needed_per_day)}</small>` : ''}</div>`).join('')}</div></section>` : ''}
+  <section class="card"><h2>${L('Team', 'الفريق')} · ${month}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Days', 'أيام')}</th><th class="num">${L('Net', 'الصافي')}</th><th class="num">${L('Per day', 'في اليوم')}</th><th class="num">APT</th><th class="num">${L('Basket', 'السلة')}</th><th class="num">PL</th><th class="num">Near Care</th></tr></thead>
+    <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="today"' : ''}><td>${esc(r.pharmacist)}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
+// ---- Urgent order (same "code,qty" lines as the warehouse order tab) ----
+const qtyEdit = {};
+let ordOnlyOut = false;
+const OUT_R = 'خلص من الرف';
+function orderLines() { return (DS.urgent || []).filter(r => !ordOnlyOut || r.reason === OUT_R).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0); }
+function orders() {
+  const title = L('Urgent order', 'الطلبية العاجلة');
+  if (!need(['urgent'])) return waitBlock(title);
+  const u = DS.urgent; if (!u) return noData(title);
+  const lines = orderLines(), out = u.filter(r => r.reason === OUT_R).length;
+  const RS = { [OUT_R]: L('Out of stock', OUT_R), 'هيخلص قبل الطلبية الجاية': L('Runs out before next delivery', 'هيخلص قبل الطلبية الجاية') };
+  return heroBlock(title, asOfLine()) + `
+  <section class="card"><div class="kpis">
+    <div class="kpi"><span>${L('Items', 'أصناف')}</span><b id="oItems">${nf(lines.length)}</b></div>
+    <div class="kpi"><span>${L('Out of stock', 'خلصوا من الرف')}</span><b>${nf(out)}</b></div>
+    <div class="kpi"><span>${L('Units', 'وحدات')}</span><b id="oUnits">${nf(lines.reduce((a, r) => a + r.q, 0))}</b></div>
+    <div class="kpi"><span>${L('Est. value (SAR)', 'القيمة التقديرية (ريال)')}</span><b id="oVal">${nf(lines.reduce((a, r) => a + r.q * ((r.value || 0) / (r.qty || 1)), 0))}</b></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
+      <label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>
+      ${Object.keys(qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}</div>
+    <p class="note" id="copyNote">${L('One line per item “code,qty”, ready to paste into OPEX. Change a quantity in its box first; 0 removes the item.', 'سطر لكل صنف «كود,كمية» جاهز تلصقه في OPEX. عدّل الكمية في المربع قبل النسخ، و0 بيشيل الصنف.')}</p>
+    <p class="note">${L('Rule: sold in the last 30 days (2+ in 60 days) and out of stock or under 3.5 days of cover. Qty = 60-day daily rate × 10 days − stock, at least 1. Unicharm is ordered separately.', 'القاعدة: اتباع آخر 30 يوم (وحدتين على الأقل في 60 يوم) وخلص أو يكفّي أقل من 3.5 يوم. الكمية = معدل البيع اليومي (60 يوم) × 10 أيام − الرصيد، وأقل حاجة 1. يونيشارم ليه طلبية لوحده.')}</p></section>
+  <section class="card"><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Why', 'السبب')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', 'مبيع 30 يوم')}</th><th class="num">${L('Days left', 'هيكفي (يوم)')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
+  <tbody>${u.filter(r => !ordOnlyOut || r.reason === OUT_R).map(r => { const q = qtyEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td><span class="tag ${r.reason === OUT_R ? 'bad' : 'warn'}">${esc(RS[r.reason] || r.reason)}</span></td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 1)}</td><td class="num"><input class="qty" type="number" min="0" data-qty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${esc(r.code + ',' + q)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+}
+function orderTotals() {
+  const lines = orderLines(), set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('oItems', nf(lines.length)); set('oUnits', nf(lines.reduce((a, r) => a + r.q, 0)));
+  set('oVal', nf(lines.reduce((a, r) => a + r.q * ((r.value || 0) / (r.qty || 1)), 0)));
+}
+
+// ---- Availability & stock ----
+let stkGroup = null;
+function stock() {
+  const title = L('Availability & stock', 'التوافر والمخزون');
+  if (!need(['stock_status', 'stock_actions'])) return waitBlock(title);
+  const ss = DS.stock_status, sa = DS.stock_actions || []; if (!ss) return noData(title);
+  const tot = ss.reduce((a, r) => a + (r.items || 0), 0);
+  const groups = [...new Set(sa.map(r => r.action))];
+  const g = groups.includes(stkGroup) ? stkGroup : groups[0];
+  const list = sa.filter(r => r.action === g);
+  const ok = ss.find(r => r.status === 'سليم');
+  return heroBlock(title, asOfLine()) + `
+  <section class="card"><h2><span>${L('Stock health', 'صحة المخزون')}</span><small>${nf(tot)} ${L('items', 'صنف')}</small></h2><div class="kpis">
+    ${ok && tot ? `<div class="kpi"><span>${L('Healthy share', 'نسبة السليم')}</span><b>${pf(ok.items / tot, 0)}</b><div class="bar"><i style="width:${ok.items / tot * 100}%"></i></div></div>` : ''}
+    ${ss.map(r => `<div class="kpi"><span>${esc(r.status)}</span><b>${nf(r.items)}</b><small>${nf(r.units)} ${L('units', 'وحدة')} · ${nf(r.value)} ${L('SAR', 'ريال')}</small></div>`).join('')}</div></section>
+  <section class="card"><h2>${L('What to do', 'المطلوب')}</h2><div class="pal">${groups.map(x => `<button data-stk="${esc(x)}" aria-pressed="${x === g}">${esc(x)} (${sa.filter(r => r.action === x).length})</button>`).join('')}</div>
+    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', 'مبيع 30 يوم')}</th><th class="num">${L('Days cover', 'يكفّي (يوم)')}</th><th>${L('Last sale', 'آخر بيع')}</th><th class="num">${L('Value', 'القيمة')}</th></tr></thead>
+    <tbody>${list.map(r => `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 0)}</td><td>${esc(r.last_sale || '—')}</td><td class="num">${nf(r.value)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
+const VIEWS = { home, numbers, orders, stock, reports, shifts, tasks, settings };
 function render() { shell(); M().innerHTML = VIEWS[route()](); }
 let loginLang = 'en';
 function loginView(err) {
@@ -212,7 +336,17 @@ document.addEventListener('change', e => {
     pending = Object.values(seen); pickMsg = L(`Found ${el.files.length} files in the folder, ${pending.length} recognised as reports.`, `لقيت ${el.files.length} ملف في الفولدر، منهم ${pending.length} اتعرفوا كتقارير.`); return render(); }
   if (el.dataset.pf !== undefined) { const p = pending[+el.dataset.pf]; p.folder = el.value; p.path = null; return render(); }
   if (el.dataset.pm !== undefined) { const p = pending[+el.dataset.pm]; p.period = el.value; p.path = null; return; }
+  if (el.id === 'numWho') { numWho = el.value; return render(); }
+  if (el.id === 'numMonth') { numMonth = el.value; return render(); }
+  if (el.id === 'ordOut') { ordOnlyOut = el.checked; return render(); }
+  if (el.dataset.qty !== undefined) return render();
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
+});
+document.addEventListener('input', e => {
+  const el = e.target; if (el.dataset.qty === undefined) return;
+  const r = (DS.urgent || []).find(x => x.code === el.dataset.qty); if (!r) return;
+  const q = Math.max(0, Math.round(+el.value || 0)); if (q === r.qty) delete qtyEdit[r.code]; else qtyEdit[r.code] = q;
+  const cell = document.querySelector(`[data-line="${r.code}"]`); if (cell) cell.textContent = r.code + ',' + q; orderTotals();
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
@@ -221,6 +355,12 @@ document.addEventListener('click', async e => {
   if (b.id === 'up') return doUpload();
   if (b.id === 'clr') { pending = []; return render(); }
   if (b.id === 'runPy') return doRun();
+  if (b.id === 'ordReset') { for (const k of Object.keys(qtyEdit)) delete qtyEdit[k]; return render(); }
+  if (b.dataset.stk) { stkGroup = b.dataset.stk; return render(); }
+  if (b.id === 'copyOrd') { const txt = orderLines().map(r => r.code + ',' + r.q).join('\n'); const n = document.getElementById('copyNote');
+    try { await navigator.clipboard.writeText(txt); n.textContent = L(`Copied ✓ ${orderLines().length} lines. Paste them into OPEX.`, `اتنسخ ✓ ${orderLines().length} سطر. الصقهم في OPEX.`); }
+    catch (x) { n.innerHTML = `<textarea readonly rows="6" style="width:100%" dir="ltr">${esc(txt)}</textarea>`; n.querySelector('textarea').select(); }
+    return; }
   if (b.form && b.type !== 'button' && !b.dataset.delaway && !b.dataset.delov) return;   // submit buttons go to the submit handler
   const u = user();
   try {

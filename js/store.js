@@ -113,9 +113,11 @@
       chk(await sb.from('report_files').upsert({ path, kind: folder, period, size_bytes: file.size, uploaded_by: myKey, uploaded_at: new Date().toISOString() }));
     },
     async downloadReport(path) { const blob = chk(await sb.storage.from('reports').download(path)); return blob.arrayBuffer(); },
-    async saveDatasets(out, asOf, audience = 'admin') {
+    // drawer and shift cash details stay with the admin; every other result set is for all pharmacists
+    async saveDatasets(out, asOf) {
+      const ADMIN = ['drawer', 'shifts'];
       for (const [name, data] of Object.entries(out))
-        chk(await sb.from('datasets').upsert({ name, audience, data, as_of: asOf || null, updated_by: myKey, updated_at: new Date().toISOString() }));
+        chk(await sb.from('datasets').upsert({ name, audience: ADMIN.includes(name) ? 'admin' : 'pharm', data, as_of: asOf || null, updated_by: myKey, updated_at: new Date().toISOString() }));
     },
     async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
     async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of').eq('name', name).maybeSingle()); return r; },
