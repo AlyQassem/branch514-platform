@@ -717,7 +717,7 @@ function branch() {
     const TK = { adt: 'adt', apt: 'apt', rsp: 'rsp', bsu: 'bsu', plShare: 'pl', onlineShare: 'online', ncRate: 'nc' };
     const kc = (name, per, kk, d, cur, lm, ly, extra = '', tgx = null) => { const v = val(cur, kk), g = val(lm, kk);   // these KPIs are actuals (facts), not targets (Dr Ali)
       const tone = tgx ? (tgx.a >= 1 ? 'ok' : 'warn') : lm && g ? (d === 'p' ? (v >= g ? 'ok' : 'warn') : (v / g >= 1 ? 'ok' : 'warn')) : '';
-      const tline = tgx ? `<div class="tgl"><span>${L('Achieved', 'التحقيق')} <small>(🎯 ${tgx.fmt(tgx.t)})</small></span><b class="${tgx.a >= 1 ? 'up' : 'dn'}">${pf(tgx.a, 0)}</b></div><div class="bar ${tgx.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tgx.a || 0) * 100)}%"></i></div>` : '';
+      const tline = tgx ? `<div class="tgl"><span>${L('of MTD target', 'من تارجت الـ MTD')}</span><b class="${tgx.a >= 1 ? 'up' : 'dn'}">${pf(tgx.a, 0)}</b></div><div class="bar ${tgx.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tgx.a || 0) * 100)}%"></i></div>` : '';
       return `<div class="kpi pk ${tone}"><span><bdi dir="ltr">${esc(name)} <em class="per per-${per.toLowerCase()}">${per}</em></bdi></span><b>${fmtV(v, d)}</b>
         <div class="gchips">${lm !== undefined ? chip('LMGR%', v, g, d) : ''}${ly ? chip('LYGR%', v, val(ly, kk), d) : ''}</div>${tline}${extra ? `<small>${extra}</small>` : ''}</div>`; };
     const SALES = [['Total', 'net'], ['Cash', 'cashAll'], ['Insurance', 'ins'], ['Wasfaty', 'was']];
@@ -725,11 +725,11 @@ function branch() {
     perCard = `<section class="card pcmp"><h2><span>📊 ${L('KPIs', 'المؤشرات')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
       <h3 class="pkh">${L('Achievement · month to date', 'التحقيق · من أول الشهر')}</h3>
       <div class="kpis big pkg">${[['Total', 'net', 'net'], ['Cash', 'cashAll', 'cash'], ['Insurance', 'ins', 'ins'], ['Wasfaty', 'was', 'was'], ['Avg/day', 'ads', 'ads']].map(([n, kk, tk]) => { const x = TG[tk], v = val(P.mtd, kk), df = x ? v - x.t : null;
-        return kc(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly, df == null ? '' : `<span class="${df >= 0 ? 'up' : 'dn'}">${df >= 0 ? '▲' : '▼'} ${nf(Math.abs(df))} ${df >= 0 ? L('above target', 'فوق التارجت') : L('below target', 'تحت التارجت')}</span>`, x && { ...x, a: x.t ? v / x.t : null }); }).join('')}</div>
+        return kc(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly, '', x && { ...x, a: x.t ? v / x.t : null }); }).join('')}</div>
       <h3 class="pkh">${L('Sales · year to date', 'المبيعات · من أول السنة')}</h3>
-      <div class="kpis big pkg">${SALES.map(([n, kk]) => kc(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy, `QTD (Q${qN}) <bdi>${fmtV(val(P.qtd, kk), 0)}</bdi>`)).join('')}</div>
+      <div class="kpis big pkg">${SALES.map(([n, kk]) => kc(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy)).join('')}</div>
       <h3 class="pkh">${L('Performance KPIs', 'مؤشرات الأداء')}</h3>
-      <div class="kpis big pkg">${RAT.map(([n, kk, d]) => kc(n, 'MTD', kk, d, P.mtd, P.lm, P.ly, `YTD <bdi>${fmtV(val(P.ytd, kk), d)}</bdi>`)).join('')}</div>
+      <div class="kpis big pkg">${RAT.map(([n, kk, d]) => kc(n, 'MTD', kk, d, P.mtd, P.lm, P.ly)).join('')}</div>
       <details class="gloss"><summary>📖 ${L('What do these mean?', 'معنى المصطلحات')}</summary><dl>
         <dt dir="ltr">MTD</dt><dd>${L('Month to date: from the 1st of the month to the last day with data.', 'Month to date: من أول الشهر لحد آخر يوم فيه بيانات.')}</dd>
         <dt dir="ltr">QTD</dt><dd>${L('Quarter to date: from the start of the quarter (Jan, Apr, Jul, Oct) to the same day.', 'Quarter to date: من أول الربع (يناير، أبريل، يوليو، أكتوبر) لحد نفس اليوم.')}</dd>
