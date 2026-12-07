@@ -1032,6 +1032,29 @@ function trkChips(k, rows) {
 const qNorm = q => { let d = q.replace(/\D/g, ''); if (d.startsWith('966')) d = '0' + d.slice(3); else if (d.length === 9 && d[0] === '5') d = '0' + d; return { t: q.trim().toLowerCase(), d }; };
 const trkHit = (r, Q) => { const txt = `${r.name || ''} ${r.items || ''}`.toLowerCase(), dig = `${r.phone || ''} ${r.ref || ''} ${r.key || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''} ${r.pkey || ''}`;
   return Q.d.length >= 3 ? dig.includes(Q.d) || (Q.t.length >= 3 && dig.toLowerCase().includes(Q.t)) : Q.t.length >= 2 && txt.includes(Q.t); };
+let BOT = null, botKind = 'track', botTimer = null;
+const BOT_ST = { idle: ['Ready', 'فاضي ومستني'], running: ['Working', 'شغال دلوقتي'], needs_login: ['Needs Wasfaty login on the laptop', 'محتاج تسجيل دخول وصفتي على اللابتوب'], error: ['Error', 'فيه مشكلة'] };
+const BOT_JS = { queued: ['Waiting for the laptop', 'مستني اللابتوب'], running: ['Running', 'شغال'], done: ['Done', 'خلص'], failed: ['Failed', 'فشل'], cancel_requested: ['Stopping…', 'بيقف…'], cancelled: ['Stopped', 'اتوقف'] };
+const BOT_KIND = { track: ['Normal', 'عادي'], full: ['All branch prescriptions', 'كل وصفات الفرع'], only: ['Specific prescriptions', 'وصفات معينة'] };
+async function botLoad() { try { BOT = await S.botInfo(); } catch (e) { BOT = { status: null, jobs: [], missing: false, err: e.message }; } const el = document.getElementById('botcard'); if (el) el.outerHTML = botCard(); }
+function botPoll(on) { clearInterval(botTimer); botTimer = on ? setInterval(() => { if (route() === 'was' && !document.hidden) botLoad(); else botPoll(false); }, 20000) : null; }
+function botCard() {
+  if (!S.isCloud()) return '';
+  if (!BOT) { setTimeout(botLoad, 0); return `<section class="card botcard" id="botcard"><h2>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</h2><p class="note">${L('Loading…', 'بيحمّل…')}</p></section>`; }
+  if (BOT.missing) return `<section class="card botcard" id="botcard"><h2>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</h2><p class="note">⚠️ ${L('Run db/11_bot_jobs.sql once in Supabase to switch this on.', 'شغّل db/11_bot_jobs.sql مرة في Supabase عشان الكارت ده يشتغل.')}</p></section>`;
+  const st = BOT.status, age = st ? (Date.now() - Date.parse(st.last_seen)) / 6e4 : Infinity, off = age > 3;
+  const stTxt = !st ? L('Never connected yet', 'لسه ما اتصلش ولا مرة') : off ? L(`Laptop off / bot closed (last seen ${fmtDT(new Date(st.last_seen))})`, `اللابتوب مقفول أو البوت مقفول (آخر ظهور ${fmtDT(new Date(st.last_seen))})`) : L(...(BOT_ST[st.state] || BOT_ST.idle));
+  const tone = !st || off ? 'bad' : st.state === 'needs_login' || st.state === 'error' ? 'hot' : 'ok';
+  const jobs = BOT.jobs || [], act = jobs.find(j => ['queued', 'running', 'cancel_requested'].includes(j.status));
+  const cnt = j => Object.entries(j.counts || {}).map(([a, b]) => `<span class="pill soft">${esc(tv(a))} ${nf(b)}</span>`).join('');
+  const bar = act ? `<div class="botjob"><div class="row" style="justify-content:space-between"><b>${esc(L(...BOT_KIND[act.kind]))} · ${esc(L(...BOT_JS[act.status]))}</b>${can('cfgTrack') && act.status !== 'cancel_requested' ? `<button class="btn sm ghost" data-botstop="${act.id}">⏹ ${L('Stop', 'وقّف')}</button>` : ''}</div>
+      <div class="bar ok"><i style="width:${act.progress_total ? Math.round(100 * act.progress_done / act.progress_total) : 0}%"></i></div><small class="note">${nf(act.progress_done)} / ${nf(act.progress_total)}${act.message ? ' · ' + esc(act.message) : ''}</small><div class="tags">${cnt(act)}</div></div>` : '';
+  const form = !can('cfgTrack') ? '' : `<form id="fBot" class="row botform"><label class="fld">${L('Run', 'التشغيل')}<select name="kind" id="botKind">${Object.entries(BOT_KIND).map(([k2, v]) => `<option value="${k2}" ${k2 === botKind ? 'selected' : ''}>${esc(L(...v))}</option>`).join('')}</select></label>
+      ${botKind === 'only' ? `<label class="fld grow">${L('Prescription numbers (one per line or comma)', 'أرقام الوصفات (سطر لكل وصفة أو بفاصلة)')}<textarea name="rx" rows="2" dir="ltr" required></textarea></label>` : ''}
+      <button class="btn" ${act ? 'disabled' : ''}>▶️ ${L('Run tracking', 'شغّل تراكينج')}</button>${act ? `<small class="note">${L('One job at a time.', 'طلب واحد بس في نفس الوقت.')}</small>` : ''}</form>`;
+  const hist = jobs.length ? `<details class="bothist"><summary>${L('Last jobs', 'آخر الطلبات')}</summary><table><tbody>${jobs.map(j => `<tr><td>${fmtDT(new Date(j.requested_at))}</td><td>${esc(L(...BOT_KIND[j.kind]))}</td><td>${esc(L(...(BOT_JS[j.status] || [j.status, j.status])))}</td><td class="num">${nf(j.progress_done)}/${nf(j.progress_total)}</td><td>${cnt(j)}</td></tr>`).join('')}</tbody></table></details>` : '';
+  return `<section class="card botcard" id="botcard"><h2><span>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</span><span class="when ${tone}">${esc(stTxt)}</span></h2>${bar}${form}${hist}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
+}
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
   if (!need(['trk_' + k, 'cfg_tracking']) || !needActs(k)) return waitBlock(title);
@@ -1065,7 +1088,6 @@ function trkPage(k) {
   const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
   const tools = `<div class="trktools"><input id="trkQ" type="search" value="${esc(trkSearch)}" placeholder="${L('🔎 Search all: ID, mobile, Rx / approval / invoice no., name', '🔎 دوّر في الكل: الهوية، الجوال، رقم الوصفة / الموافقة / الفاتورة، الاسم')}">
     ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All', 'الكل')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
-    ${k === 'was' && can('track') ? `<a class="btn sm autorun" href="p514track://run" title="${L('Runs the Wasfaty auto-tracking on this computer (it must be installed on it once)', 'بيشغّل تراكينج وصفتي الأوتوماتيك على الجهاز ده (لازم يكون متثبت عليه مرة)')}">🤖 ${L('Run auto-tracking', 'شغّل التراكينج الأوتوماتيك')}</a>` : ''}
     <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
     ${can('cfgTrack') ? `<button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
   const num = (n, v, lab, hint) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" style="width:110px">${hint ? `<small class="note">${esc(hint)}</small>` : ''}</label>`;
@@ -1087,7 +1109,8 @@ function trkPage(k) {
     <div class="scroll"><table class="tgt"><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Contacted', 'تواصل')}</th><th class="num">${L('Converted', 'نجح')}</th><th class="num">%</th><th class="num">${L('SAR', 'ريال')}</th></tr></thead><tbody>
     ${people_.map(([p, o]) => `<tr><td>${esc(p === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">${L('Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase / dispense on or after it. Rows that converted close themselves.', 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا أو صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
-  return heroBlock(title, asOfLine()) + warn + `<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${auto}${cfgForm}
+  if (k === 'was') botPoll(true);
+  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() : ''}<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${auto}${cfgForm}
     <section class="card trklist">${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
 }
 const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
@@ -1189,6 +1212,7 @@ document.addEventListener('change', e => {
   if (el.id === 'numWho') { numWho = el.value; return render(); }
   if (el.id === 'numMonth') { numMonth = el.value; return render(); }
   if (el.id === 'ordOut') { ordOnlyOut = el.checked; return render(); }
+  if (el.id === 'botKind') { botKind = el.value; const c_ = document.getElementById('botcard'); if (c_) c_.outerHTML = botCard(); return; }
   if (el.id === 'trFrom' || el.id === 'trTo') { if (el.id === 'trFrom') trFrom = el.value; else trTo = el.value; return render(); }
   if (el.id === 'ordCat') { ordCat = el.value; return render(); }
   if (el.id === 'ordSeason') { ordSeason = el.value; return render(); }
@@ -1255,6 +1279,7 @@ async function onClick(e) {
   if (b.id === 'cfgDefault') { try { await S.saveConfig('cfg_orders', {}); DS.cfg_orders = {}; } catch (x) { errBox(x); } return render(); }
   if (b.dataset.stk) { stkGroup = b.dataset.stk; return render(); }
   if (b.dataset.tf) { trkF[route()] = b.dataset.tf; return render(); }
+  if (b.dataset.botstop) { if (!confirm(L('Stop the running bot job?', 'توقف طلب البوت الحالي؟'))) return; await S.cancelBotJob(+b.dataset.botstop); return botLoad(); }
   if (b.id === 'trkQx') { trkSearch = ''; return render(); }
   if (b.id === 'trkHeld') { trkShowHeld = !trkShowHeld; return render(); }
   if (b.id === 'trkCfg') { trkCfgOpen = !trkCfgOpen; return render(); }
@@ -1291,6 +1316,10 @@ async function onSubmit(e) {
   const grab = () => { const o = {}; for (const p of pharm) { const s = v['s_' + p.id], en = v['e_' + p.id]; if (s !== '' && en !== '' && s !== undefined && en !== undefined) o[p.id] = [+s, +en]; } return o; };
   if (f.id === 'fTgt') { const n = {}; for (const k of Object.keys(KT0)) { const x = v[k]; n[k] = x === '' || x == null ? null : ['nc', 'pl', 'online'].includes(k) ? +x / 100 : +x; }
     await S.saveConfig('cfg_targets', n); DS.cfg_targets = n; tgtOpen = false; return render(); }
+  if (f.id === 'fBot') { const rx = String(v.rx || '').split(/[\s,،]+/).map(x => x.trim()).filter(Boolean);
+    if (v.kind === 'only' && !rx.length) return;
+    if (!confirm(L('This sends REAL authorization requests to Wasfaty and cancels them right away. Run it now?', 'ده بيبعت طلبات موافقة حقيقية لوصفتي وبيلغيها فورًا. تشغّله دلوقتي؟'))) return;
+    try { await S.addBotJob(v.kind, v.kind === 'only' ? { rx } : {}); } catch (e) { alert(e.message); } return botLoad(); }
   if (f.id === 'fPh') { const n = (v.newph || '').replace(/\D/g, ''); if (!/^05\d{8}$/.test(n)) return;
     const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: '', status: '', note: '📱' + n + ' · ' + 'رقم اتعدل يدوي', nid: '' };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); phEdit = null; return render(); }

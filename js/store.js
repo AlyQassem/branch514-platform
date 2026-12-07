@@ -141,6 +141,15 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       if (!cloud) { let x = []; try { x = JSON.parse(localStorage.getItem('p514_trk')) || []; } catch (e) {} x.push({ ...a, by_key: myKey || 'demo', at: new Date().toISOString() }); localStorage.setItem('p514_trk', JSON.stringify(x)); return; }
       chk(await sb.from('tracking_actions').insert({ ...a, by_key: myKey }));
     },
+    // Wasfaty bot control (db/11_bot_jobs.sql)
+    async botInfo() {
+      if (!cloud) return { status: null, jobs: [], missing: false };
+      const [st, jb] = await Promise.all([sb.from('bot_status').select('*').eq('key', 'wasbot').maybeSingle(), sb.from('bot_jobs').select('*').order('requested_at', { ascending: false }).limit(5)]);
+      if ((st.error && /bot_status/.test(st.error.message || '')) || (jb.error && /bot_jobs/.test(jb.error.message || ''))) return { status: null, jobs: [], missing: true };
+      return { status: chk(st), jobs: chk(jb), missing: false };
+    },
+    async addBotJob(kind, params) { chk(await sb.from('bot_jobs').insert({ kind, params: params || {}, requested_by: myKey })); },
+    async cancelBotJob(id) { chk(await sb.from('bot_jobs').update({ status: 'cancel_requested' }).eq('id', id)); },
     async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
     async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of').eq('name', name).maybeSingle()); return r; },
     async toggleDone(day, tid, by) { const k = day + '|' + tid;
