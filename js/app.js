@@ -851,7 +851,7 @@ const TR = { 'الكل': 'All', 'كل الأدوية المزمنة': 'All chron
   'اتصرف عندنا': 'Dispensed by us', 'هيصرف النهارده': 'Will collect today', 'هيصرف خلال الأسبوع': 'Will collect this week', 'لسه متصرفش': 'Not yet dispensed', 'صرف من صيدلية تانية': 'Dispensed elsewhere',
   'الدكتور وقف أو غيّر العلاج': 'Therapy stopped or changed by the physician', 'الوصفة منتهية': 'Prescription expired', 'التأمين انتهى': 'Insurance coverage ended',
   'رقم العميل على فاتورة الصرف': 'From the customer mobile on the dispensing invoice', 'نفس الهوية في وصفة تانية': 'Same national ID on another prescription', 'اتسجل من الفريق': 'Entered by the team',
-  'عميل كاش': 'Cash customer', 'وصفتي': 'Wasfaty', 'تأمين': 'Insurance', 'الاسم كامل': 'full name', 'الأول والأخير': 'first and last name', 'رد بـ 1 على الواتساب': 'Replied 1 on WhatsApp', 'رد بـ 2 على الواتساب': 'Replied 2 on WhatsApp', 'من مساعد الرقم': 'from the number finder',
+  'عميل كاش': 'Cash customer', 'وصفتي': 'Wasfaty', 'تأمين': 'Insurance', 'الاسم كامل': 'full name', 'الأول والأخير': 'first and last name', 'رد بـ 1 على الواتساب': 'Replied 1 on WhatsApp', 'رد بـ 2 على الواتساب': 'Replied 2 on WhatsApp', 'من مساعد الرقم': 'from the number finder', 'رقم اتعدل يدوي': 'mobile edited manually',
   'صرفة واحدة · شهري': 'Single dispense · monthly', 'الإجمالي': 'Total', 'كاش': 'Cash', 'تأمين': 'Insurance', 'سنسور (9 = 90 يوم)': 'CGM sensor (9 = 90 days)' };
 const tv = x => { if (AR() || x == null) return x; const t = String(x); if (TR[t] || TR[t.trim()]) return TR[t] || TR[t.trim()];
   if (t.includes(' · ')) return t.split(' · ').map(tv).join(' · '); const m = /^من (\d+) إعادة صرف$/.exec(t); return m ? `From ${m[1]} refills` : t; };
@@ -866,7 +866,7 @@ function phCands(r) {
   }
   return [...out.values()].slice(0, 5);
 }
-let phOpen = null;
+let phOpen = null, phEdit = null;
 // Wasfaty / insurance refill message: whose prescription, which medicines, reply 1 = prepare it, 2 = stop messages
 function rxMsg(k, r) {
   const items = String(r.items || '').split(/\s*[|+]\s*/).filter(Boolean).map(x => '• ' + x).join('\n');
@@ -1076,14 +1076,19 @@ function trkRow(k, r) {
     <ul class="note">${k === 'was' ? `<li>${L('Look the ID up on the Wasfaty platform: the patient’s mobile is usually there.', 'دوّر بالهوية على منصة وصفتي: رقم المريض غالبًا متسجل هناك.')} ${cpy(L('ID', 'الهوية'), r.pid)}</li>` : ''}
       <li>${L('When the customer comes, type the mobile on the invoice in the POS (Maksab): next update it appears here by itself.', 'لما العميل ييجي، اكتب رقمه على الفاتورة في الـ POS (مكسب): مع التحديث الجاي هيظهر هنا لوحده.')}</li>
       <li>${L('Got it another way? Save it from “Log result” → New number.', 'جبته بطريقة تانية؟ سجّله من «سجّل النتيجة» ← رقم جديد.')}</li></ul></div>` : '';
+  const phForm = phEdit === r.key ? `<form class="tform" id="fPh"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}">
+    <label class="fld">${L('Customer mobile', 'رقم جوال العميل')}<input name="newph" inputmode="tel" pattern="05\\d{8}" required dir="ltr" placeholder="05XXXXXXXX" value="${esc(ph)}" autofocus></label>
+    <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-phe="">${L('Cancel', 'إلغاء')}</button></div>
+    <p class="note">${L('Used for this card until the data brings a number by itself.', 'بيتستخدم للكارت ده لحد ما البيانات تجيب الرقم لوحدها.')}</p></form>` : '';
   const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''}`.toLowerCase();
   return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
     <div class="tact">${ph ? `${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
         : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
+      ${can('track') ? `<button class="btn sm ghost phedit" data-phe="${esc(r.key)}">✏️ ${ph ? L('Edit mobile', 'عدّل رقم الجوال') : L('Add mobile', 'أضف رقم الجوال')}</button>` : ''}
       ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
-      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${phPanel}${form}</article>`;
+      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${phPanel}${phForm}${form}</article>`;
 }
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
 
@@ -1170,6 +1175,7 @@ async function onClick(e) {
   if (b.dataset.msec) { mSheet = mSheet === b.dataset.msec ? null : b.dataset.msec; return shell(); }
   if (b.dataset.mclose) { mSheet = null; return shell(); }
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
+  if (b.dataset.phe !== undefined) { phEdit = b.dataset.phe || null; return render(); }
   if (b.dataset.phf) { phOpen = phOpen === b.dataset.phf ? null : b.dataset.phf; return render(); }
   if (b.dataset.phuse) { const a = { tracker: b.dataset.k, row_key: b.dataset.key, pkey: b.dataset.pk, contact: '', status: '', note: '📱' + b.dataset.phuse + ' · من مساعد الرقم', nid: '' };
     await S.addTrackAction(a); (TA[a.tracker] = TA[a.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); phOpen = null; return render(); }
@@ -1232,6 +1238,9 @@ async function onSubmit(e) {
   const grab = () => { const o = {}; for (const p of pharm) { const s = v['s_' + p.id], en = v['e_' + p.id]; if (s !== '' && en !== '' && s !== undefined && en !== undefined) o[p.id] = [+s, +en]; } return o; };
   if (f.id === 'fTgt') { const n = {}; for (const k of Object.keys(KT0)) { const x = v[k]; n[k] = x === '' || x == null ? null : ['nc', 'pl', 'online'].includes(k) ? +x / 100 : +x; }
     await S.saveConfig('cfg_targets', n); DS.cfg_targets = n; tgtOpen = false; return render(); }
+  if (f.id === 'fPh') { const n = (v.newph || '').replace(/\D/g, ''); if (!/^05\d{8}$/.test(n)) return;
+    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: '', status: '', note: '📱' + n + ' · ' + 'رقم اتعدل يدوي', nid: '' };
+    await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); phEdit = null; return render(); }
   if (f.id === 'fTrk') { if (!v.contact && !v.status && !v.note && !v.nid && !v.newph) return;
     const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
