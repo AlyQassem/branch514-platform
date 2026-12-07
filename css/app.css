@@ -599,3 +599,4 @@ table{font-size:14.5px}th{font-size:13.5px}
 .phf ul{margin:6px 0 0;padding-inline-start:18px}.phc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .tlast.auto{background:color-mix(in srgb,var(--good) 14%,transparent);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
 .phedit{font-size:13px}
+#refresh .tl2{display:none!important}#refresh{padding:0 11px}
