@@ -1,4 +1,8 @@
 // Data layer. Cloud mode (Supabase, real logins) when config.js has a url and the page can reach it;
+// styles added after the database check (slate, mint) are saved as their base style in the database and remembered on this device
+const PB = { slate: 'midnight', mint: 'ivory' };
+const dbPal = (key, pal) => { try { if (PB[pal]) localStorage.setItem('p514_tone_' + key, pal); else localStorage.removeItem('p514_tone_' + key); } catch (x) {} return PB[pal] || pal; };
+const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_' + key); if (t && PB[t] === pal) return t; } catch (x) {} return pal; };
 // demo mode (this browser only, seed data) otherwise, e.g. inside the claude.ai preview.
 // Pages read Store.get() synchronously; every write is async and reloads the cache.
 (function (root) {
@@ -48,7 +52,7 @@
       sb.from('tasks').select('*').eq('active', true).order('created_at'), sb.from('task_done').select('*').gte('day', since),
       sb.from('call_templates').select('*').order('sort')])).map(chk);
     db = {
-      people: pp.map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: p.pal, phone: p.phone || '', active: p.active, perms: p.perms || {} })),
+      people: pp.map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: toneOf(p.key, p.pal), phone: p.phone || '', active: p.active, perms: p.perms || {} })),
       roster: { rotation: rot ? { start: rot.start, week: rot.week, swap: rot.swap } : clone(SEED.roster.rotation),
         overrides: ov.map(o => ({ rid: o.id, from: o.d_from, to: o.d_to, shifts: o.shifts, note: o.note })),
         away: aw.map(a => ({ rid: a.id, id: a.person, from: a.d_from, to: a.d_to, why: a.why, where: a.place })) },
@@ -97,9 +101,9 @@
     },
     async upsertPerson(p, isNew) {
       if (!cloud) { const i = db.people.findIndex(x => x.id === p.id); i < 0 ? db.people.push(p) : (db.people[i] = p); return demoSave(); }
-      const row = { key: p.id, role: p.role, name_en: p.name.en, name_ar: p.name.ar, gender: p.g, pos_user: p.pos || null, lang: p.lang, pal: p.pal, phone: p.phone || null, active: p.active };
+      const row = { key: p.id, role: p.role, name_en: p.name.en, name_ar: p.name.ar, gender: p.g, pos_user: p.pos || null, lang: p.lang, pal: dbPal(p.id, p.pal), phone: p.phone || null, active: p.active };
       if (isNew) chk(await sb.from('people').insert(row));
-      else if (p.id === myKey) chk(await sb.rpc('set_my_prefs', { p_lang: p.lang, p_pal: p.pal }));
+      else if (p.id === myKey) chk(await sb.rpc('set_my_prefs', { p_lang: p.lang, p_pal: dbPal(p.id, p.pal) }));
       else if (isAdmin()) chk(await sb.from('people').update(row).eq('key', p.id));
       await cloudLoad();
     },

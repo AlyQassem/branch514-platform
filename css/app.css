@@ -698,3 +698,6 @@ table{font-size:14.5px}th{font-size:13.5px}
 .nav .ngrp .nh{padding:4px 8px!important;font-size:11.5px!important}
 @media(min-width:761px){.app:not(.mini){grid-template-columns:220px minmax(0,1fr)}}
 .app.mini .nav a[data-pg]{padding:5px!important}
+/* style picker always opens right under its button (also with the mini menu) */
+.topbar .palpop{position:absolute!important;top:calc(100% + 8px)!important;bottom:auto!important;inset-inline-start:auto!important;inset-inline-end:0!important;left:auto;right:auto}
+[dir=ltr] .topbar .palpop{right:0!important}[dir=rtl] .topbar .palpop{left:0!important}
