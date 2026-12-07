@@ -774,6 +774,19 @@ function branch() {
   const heat = `<svg viewBox="0 0 ${64 + 24 * CW} ${wdays.length * 26 + 26}" class="chart" role="img">${wdays.map(([o, wd], i) => `<text x="58" y="${i * 26 + 16}" class="ax" text-anchor="end">${esc(wd)}</text>` + [...Array(24)].map((_, hh) => { const r = hrs.find(z => z.order === o && z.hour === hh) || {}; const v = r.avg_net || 0;
       return `<rect x="${64 + hh * CW}" y="${i * 26}" width="${CW - 3}" height="23" rx="5" fill="#2DA8E3" fill-opacity="${v ? (0.08 + 0.92 * v / hMax).toFixed(2) : 0.03}"><title>${esc(wd)} ${hh}:00 · ${nf(v)}</title></rect>`; }).join('')).join('')}${[0, 6, 12, 18, 23].map(hh => `<text x="${64 + hh * CW + CW / 2}" y="${wdays.length * 26 + 16}" class="ax" text-anchor="middle">${hh}</text>`).join('')}</svg>`;
   const branchWide = one ? `<small>${L('whole branch', 'الفرع كله')}</small>` : '';
+  // RSP analysis (rule-based): RSP = cash net / units, so it moves with price mix; APT = RSP x BSU tells what drove the basket
+  const rspNote = (() => { const xs = mk.filter(x => x.k.rsp != null); if (xs.length < 2) return '';
+    const c = xs[xs.length - 1], p = xs[xs.length - 2], g = (k2) => c.k[k2] != null && p.k[k2] ? c.k[k2] / p.k[k2] - 1 : null;
+    const gr = g('rsp'), gb = g('bsu'), ga = g('apt'), mn = m => MON(m, ar), best = xs.reduce((a, x) => x.k.rsp > a.k.rsp ? x : a, xs[0]), avg = xs.reduce((a, x) => a + x.k.rsp, 0) / xs.length;
+    const arrow = v => v == null ? '—' : `${v >= 0 ? '▲' : '▼'} ${pf(Math.abs(v), 1)}`;
+    const why = gr == null || gb == null ? '' : gr >= 0 && gb >= 0 ? L('Customers bought pricier items AND more units: both lifted the basket.', 'العملا اشتروا أصناف أغلى وعدد وحدات أكتر، والاتنين رفعوا الفاتورة.')
+      : gr >= 0 ? L('Pricier items, but fewer units per invoice: push add-ons (cross-sell) to keep the basket growing.', 'الأصناف أغلى بس الوحدات في الفاتورة قلت: ركّزوا على الكروس سيل عشان الفاتورة تكبر.')
+      : gb >= 0 ? L('More units but cheaper items: the mix moved to low-price lines; suggest higher-value alternatives and PL where it fits.', 'وحدات أكتر بس أرخص: الميكس راح للأصناف الرخيصة؛ اقترحوا بدائل أعلى قيمة والـ PL لما يناسب.')
+      : L('Cheaper items and fewer units: the cash basket shrank on both sides.', 'أصناف أرخص ووحدات أقل: فاتورة الكاش قلت من الناحيتين.');
+    return `<div class="rspnote"><b>RSP</b> · ${esc(mn(c.m))} <bdi>${nf(c.k.rsp, 1)}</bdi> ${L('vs', 'مقابل')} ${esc(mn(p.m))} <bdi>${nf(p.k.rsp, 1)}</bdi> <bdi dir="ltr" class="${gr >= 0 ? 'up' : 'dn'}">${arrow(gr)}</bdi>
+      · <bdi dir="ltr">APT <span class="${ga >= 0 ? 'up' : 'dn'}">${arrow(ga)}</span></bdi> · <bdi dir="ltr">BSU <span class="${gb >= 0 ? 'up' : 'dn'}">${arrow(gb)}</span></bdi><br>
+      ${esc(why)} ${L('Best month', 'أعلى شهر')}: ${esc(mn(best.m))} <bdi>${nf(best.k.rsp, 1)}</bdi> · ${L('year average', 'متوسط السنة')} <bdi>${nf(avg, 1)}</bdi>.
+      <small class="note">${L('RSP = cash net ÷ units sold (returns included). APT = RSP × BSU.', 'RSP = صافي الكاش ÷ الوحدات المباعة (بالمرتجع). APT = RSP × BSU.')}</small></div>`; })();
   const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${trendChart(mk.map(x => ({ x: MON(x.m, ar).replace(/\s*\d+$/, ''), m: x.m, v: x.k[k] })), d)}</div>`;
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   ${tgtTable}
@@ -794,7 +807,7 @@ function branch() {
   <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span><small>${scopeLabel()}</small></h2>
     ${barChart(dates.slice(-31).map(d => ({ x: d.slice(8), label: d, vals: [byDate[d].cash, byDate[d].ins, byDate[d].was, byDate[d].online] })), chN, { xEvery: 3, W: 1100, h: 260 })}${legend(chN.map((n, i) => [n, SER[i]]))}</section>
   <section class="card"><h2><span>📈 Trend</span><small>${F.year}${one ? ' · ' + esc(pname(F.who)) : ''}</small></h2>
-    <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('bsu', 'BSU', 2)}</div></section>
+    <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('bsu', 'BSU', 2)}${trend('rsp', 'RSP', 1)}</div>${rspNote}</section>
   <section class="grid2">
     <div class="card"><h2><span>${L('Payment methods', 'طرق الدفع')}</span>${branchWide}</h2>
       ${(() => { const t = [0, 0, 0, 0]; for (const m in pay) pay[m].forEach((v, i) => t[i] += v || 0);

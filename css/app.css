@@ -702,3 +702,7 @@ table{font-size:14.5px}th{font-size:13.5px}
 .topbar .palpop{position:absolute!important;top:calc(100% + 8px)!important;bottom:auto!important;inset-inline-start:auto!important;inset-inline-end:0!important;left:auto;right:auto}
 [dir=ltr] .topbar .palpop{right:0!important}[dir=rtl] .topbar .palpop{left:0!important}
 .pk .per-qtd{background:color-mix(in srgb,#F39A1E 26%,transparent);color:var(--ink)}
+.trends{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))!important}
+.rspnote{margin-top:14px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid var(--line);font-size:14.5px;line-height:1.8}
+.rspnote .up{color:var(--good);font-weight:800}.rspnote .dn{color:var(--bad);font-weight:800}.rspnote small{display:block}
+.trends{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important}
