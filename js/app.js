@@ -947,12 +947,12 @@ function autoStats(k, days = 30) {
   return { n: keys.length, c: conv.length, v: conv.reduce((s_, x) => s_ + (byKey[x][TRK_VAL[k]] || 0), 0), by };
 }
 function trkState(k, rows) {
-  const acts = TA[k] || [], by = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {};
+  const acts = TA[k] || [], by = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {}, badNum = new Set();
   for (const a of acts) {
     (by[a.row_key] = by[a.row_key] || []).push(a);
     const pm = /📱\s*(05\d{8})/.exec(a.note || '');
     if (pm) { newPh[a.row_key] = pm[1]; delete badPh[a.row_key]; }
-    if (a.contact === 'الرقم غلط') { badPh[a.row_key] = true; delete newPh[a.row_key]; }
+    if (a.contact === 'الرقم غلط') { badPh[a.row_key] = true; delete newPh[a.row_key]; const bm = /📵\s*(05\d{8})/.exec(a.note || ''); if (bm) badNum.add((a.pkey || a.row_key) + ':' + bm[1]); }
     if (a.contact === 'مش عايز اتصالات' && a.pkey) opt.add(a.pkey);
     if (a.nid && a.pkey) nid[a.pkey] = a.nid;
     if (k === 'ins' && a.status === 'التأمين انتهى' && a.pkey) expired[a.pkey] = a.at.slice(0, 10) > (expired[a.pkey] || '') ? a.at.slice(0, 10) : expired[a.pkey];
@@ -969,7 +969,7 @@ function trkState(k, rows) {
     const until = w === Infinity ? Infinity : Date.parse(x.at) + w * dayMs;
     info[r.key] = { last: x, noAns, held: until > now, until };
   }
-  return { info, opt, nid, expired, newPh, badPh };
+  return { info, opt, nid, expired, newPh, badPh, badNum };
 }
 function trkRows(k, allR = false) {
   const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw), bo = k === 'was' ? botOpenMap() : {};
@@ -1006,6 +1006,7 @@ function trkRows(k, allR = false) {
     const inf = st.info[r.key];
     r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0; r.autoDone = inf && inf.done;
     if (st.newPh[r.key]) { r.phone = st.newPh[r.key]; r.ph_src = 'اتسجل من الفريق'; } else if (st.badPh[r.key]) { r.phone = ''; r.badPh = true; }
+    botPhone(k, r, st);
     r.held = !!(inf && inf.held) || st.opt.has(r.pk);
     r.heldTxt = st.opt.has(r.pk) ? L('Asked not to be called', 'مش عايز اتصالات') : inf && inf.held ? (inf.until === Infinity ? L('Closed', 'اتقفلت') : L(`Back on ${fmtD(new Date(inf.until))}`, `ترجع ${fmtD(new Date(inf.until))}`)) : '';
     rows.push(r);
@@ -1015,6 +1016,7 @@ function trkRows(k, allR = false) {
       const r = { key, ref: key, pid: a.pkey || '', name: x.name || '—', phone: x.phone || '', items: x.items || '', kind: x.kind || '', group: '', months: 0, anchor: x.last_dispense || '', cycle_value: +x.value || 0, invoices: '', short: '', fromFull: true, pk: a.pkey || key };
       const inf = st.info[key]; r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0;
       if (st.newPh[key]) r.phone = st.newPh[key]; else if (st.badPh[key]) { r.phone = ''; r.badPh = true; }
+      botPhone(k, r, st);
       r.held = st.opt.has(r.pk); r.heldTxt = r.held ? L('Asked not to be called', 'مش عايز اتصالات') : '';
       botMark(r, a); rows.push(r); } }
   const cmp = (a, b) => { for (let i = 0; i < a.sort.length; i++) if (a.sort[i] !== b.sort[i]) return a.sort[i] - b.sort[i]; return 0; };
@@ -1043,12 +1045,12 @@ const trkHit = (r, Q) => { const txt = `${r.name || ''} ${r.items || ''}`.toLowe
 let BOT = null, botKind = 'track', botTimer = null;
 const BOT_ST = { idle: ['Ready', 'فاضي ومستني'], running: ['Working', 'شغال دلوقتي'], needs_login: ['Needs Wasfaty login on the laptop', 'محتاج تسجيل دخول وصفتي على اللابتوب'], error: ['Error', 'فيه مشكلة'] };
 const BOT_JS = { queued: ['Waiting for the laptop', 'مستني اللابتوب'], running: ['Running', 'شغال'], done: ['Done', 'خلص'], failed: ['Failed', 'فشل'], cancel_requested: ['Stopping…', 'بيقف…'], cancelled: ['Stopped', 'اتوقف'] };
-const BOT_KIND = { track: ['Normal', 'عادي'], full: ['All branch prescriptions', 'كل وصفات الفرع'], only: ['Specific prescriptions', 'وصفات معينة'] };
+const BOT_KIND = { track: ['Normal', 'عادي'], full: ['All branch prescriptions', 'كل وصفات الفرع'], only: ['Specific prescriptions', 'وصفات معينة'], phones: ['Missing mobiles only (no authorization requests)', 'أرقام الجوال الناقصة بس (من غير طلبات موافقة)'] };
 let botSig = null;
 async function botLoad() { try { BOT = await S.botInfo(); } catch (e) { BOT = { status: null, jobs: [], missing: false, err: e.message }; }
   // while a job runs (or right after it ends) pull the bot's new results so the call list below updates by itself
   const j = (BOT.jobs || [])[0], sig = j ? `${j.id}:${j.status}:${j.progress_done}` : '';
-  if (botSig !== null && sig !== botSig && route() === 'was') { try { TA.was = await S.trackActions('was') || TA.was; } catch (e) { } botSig = sig;
+  if (botSig !== null && sig !== botSig && route() === 'was') { try { TA.was = await S.trackActions('was') || TA.was; BP = await S.botPhones() || BP; } catch (e) { } botSig = sig;
     const ae = document.activeElement; if (trkOpen == null && !(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) { render(); return; } }
   botSig = sig; const el = document.getElementById('botcard'); if (el) el.outerHTML = botCard(); }
 function botPoll(on) { clearInterval(botTimer); botTimer = on ? setInterval(() => { if (route() === 'was' && !document.hidden) botLoad(); else botPoll(false); }, 20000) : null; }
@@ -1068,8 +1070,15 @@ function botCard() {
       <button class="btn" ${act ? 'disabled' : ''}>▶️ ${L('Run tracking', 'شغّل تراكينج')}</button>${act ? `<small class="note">${L('One job at a time.', 'طلب واحد بس في نفس الوقت.')}</small>` : ''}</form>`;
   const hist = jobs.length ? `<details class="bothist"><summary>${L('Last jobs', 'آخر الطلبات')}</summary><table><tbody>${jobs.map(j => `<tr><td>${fmtDT(new Date(j.requested_at))}</td><td>${esc(L(...BOT_KIND[j.kind]))}</td><td>${esc(L(...(BOT_JS[j.status] || [j.status, j.status])))}</td><td class="num">${nf(j.progress_done)}/${nf(j.progress_total)}</td><td>${cnt(j)}</td></tr>`).join('')}</tbody></table></details>` : '';
   const nOpen = Object.keys(botOpenMap()).length, lastDone = jobs.find(j => j.status === 'done');
-  return `<section class="card botcard compact" id="botcard"><div class="botline"><b>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</b><span class="when ${tone}">${esc(stTxt)}</span>${lastDone ? `<small class="note">${L('last run', 'آخر تشغيل')} ${fmtDT(new Date(lastDone.finished_at || lastDone.requested_at))}</small>` : ''}<span class="pill ok">${L('Open on Wasfaty', 'مفتوحة على وصفتي')}: ${nf(nOpen)}</span></div>${bar}${form || hist ? `<details class="botmore"${act ? '' : ''}><summary>${can('cfgTrack') ? L('Run / last jobs', 'تشغيل / آخر الطلبات') : L('Last jobs', 'آخر الطلبات')}</summary>${form}${hist}</details>` : ''}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
+  return `<section class="card botcard compact" id="botcard"><div class="botline"><b>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</b><span class="when ${tone}">${esc(stTxt)}</span>${lastDone ? `<small class="note">${L('last run', 'آخر تشغيل')} ${fmtDT(new Date(lastDone.finished_at || lastDone.requested_at))}</small>` : ''}<span class="pill ok">${L('Open on Wasfaty', 'مفتوحة على وصفتي')}: ${nf(nOpen)}</span>${BP && Object.keys(BP).length ? `<span class="pill soft">📞 ${L('Mobiles from Wasfaty', 'أرقام اتجابت من وصفتي')}: ${nf(Object.keys(BP).length)}</span>` : ''}</div>${bar}${form || hist ? `<details class="botmore"${act ? '' : ''}><summary>${can('cfgTrack') ? L('Run / last jobs', 'تشغيل / آخر الطلبات') : L('Last jobs', 'آخر الطلبات')}</summary>${form}${hist}</details>` : ''}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
 }
+// correct mobiles the bot read from Wasfaty (db/13_bot_phones.sql), by patient ID
+let BP = null, bpBusy = false;
+function needBP() { if (BP || bpBusy || !S.isCloud()) return; bpBusy = true; S.botPhones().then(r => { BP = r || {}; }).catch(() => { BP = {}; }).finally(() => { bpBusy = false; if (/^(was|ins)$/.test(route())) render(); }); }
+function botPhone(k, r, st) { if (k === 'cash' || !BP) return; const id = k === 'ins' ? r.nid : (r.pid || r.pk), b = id && BP[id];
+  if (!b || (r.phone && /^05\d{8}$/.test(r.phone))) return;
+  if (st.badNum.has((r.pk || r.key) + ':' + b.phone) || st.badNum.has(r.key + ':' + b.phone)) return;
+  r.phone = b.phone; r.badPh = false; r.phBot = b.read_at; r.ph_src = ''; }
 // the bot's «open on Wasfaty» result: newest action per Rx is a wasbot row with empty status + open note (max 7 days old)
 const OPEN_NOTE = '🤖 مفتوحة على المنصة';
 function botOpenMap() { const last = {}, out = {}; for (const a of TA.was || []) if (!last[a.row_key] || a.at >= last[a.row_key].at) last[a.row_key] = a;
@@ -1080,6 +1089,7 @@ function botMark(r, a) { const old = Date.now() - Date.parse(a.at) > 3 * dayMs;
   r.sort = [old ? 0.5 : 0, -(r.cycle_value || 0)]; }
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
+  if (k !== 'cash') needBP();
   if (!need(['trk_' + k, 'cfg_tracking', ...(k === 'was' ? ['was_all'] : [])]) || !needActs(k)) return waitBlock(title);
   if (!DS['trk_' + k]) return heroBlock(title, '') + `<section class="card"><p class="note">${L('No list yet. Open Reports and press “Update numbers now” once; the follow-up lists are built with the numbers.', 'لسه مفيش قايمة. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ قوايم التراكينج بتتعمل مع الأرقام.')}</p></section>`;
   const c = tcfg(k), all = trkRows(k);
@@ -1165,7 +1175,7 @@ function trkRow(k, r) {
     : r.autoDone ? `<div class="tlast auto">🤖 ${k === 'cash' ? L('Purchased from us after the last contact (detected automatically)', 'اشترى عندنا بعد آخر تواصل (اتسجل تلقائي)') : L('Dispensed by us after the last contact (detected automatically)', 'اتصرف عندنا بعد آخر تواصل (اتسجل تلقائي)')} · ${fmtD(new Date(r.autoDone.at))}${r.autoDone.by_key ? ' · ' + esc(S.person(r.autoDone.by_key) ? nm(S.person(r.autoDone.by_key)) : r.autoDone.by_key) : ''}</div>` : '';
   const open = trkOpen === r.key;
   const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(tv(x))}</option>`).join('');
-  const form = open ? `<form class="tform" id="fTrk"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}">
+  const form = open ? `<form class="tform" id="fTrk"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}"><input type="hidden" name="curph" value="${esc(r.phone || '')}">
     <label class="fld">${L('Call', 'التواصل')}<select name="contact">${opt(CONTACT)}</select></label>
     <label class="fld">${L('Result', 'النتيجة')}<select name="status">${opt(RESULT[k])}</select></label>
     ${k === 'ins' ? `<label class="fld">${L('National ID', 'رقم الهوية')}<input name="nid" inputmode="numeric" pattern="[12]\\d{9}" value="${esc(r.nid || '')}" dir="ltr" placeholder="1xxxxxxxxx"></label>` : ''}
@@ -1187,7 +1197,7 @@ function trkRow(k, r) {
   return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
-    <div class="tact">${ph ? `${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
+    <div class="tact">${ph ? `${r.phBot ? `<span class="tag soft phsrc phbot" title="${esc(L('Read by the bot from the patient details on Wasfaty', 'البوت قراه من بيانات المريض على وصفتي'))} · ${fmtDT(new Date(r.phBot))}">📞 ${L('from Wasfaty', 'من وصفتي')}</span>` : ''}${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
         : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
       ${can('track') ? `<button class="btn sm ghost phedit" data-phe="${esc(r.key)}">✏️ ${ph ? L('Edit mobile', 'عدّل رقم الجوال') : L('Add mobile', 'أضف رقم الجوال')}</button>` : ''}
       ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
@@ -1346,13 +1356,14 @@ async function onSubmit(e) {
     await S.saveConfig('cfg_targets', n); DS.cfg_targets = n; tgtOpen = false; return render(); }
   if (f.id === 'fBot') { const rx = String(v.rx || '').split(/[\s,،]+/).map(x => x.trim()).filter(Boolean);
     if (v.kind === 'only' && !rx.length) return;
-    if (!confirm(L('This sends REAL authorization requests to Wasfaty and cancels them right away. Run it now?', 'ده بيبعت طلبات موافقة حقيقية لوصفتي وبيلغيها فورًا. تشغّله دلوقتي؟'))) return;
+    if (v.kind === 'phones' ? !confirm(L('The bot reads the missing mobiles from the patient details on Wasfaty (read only, no requests). It takes about 2 hours. Start?', 'البوت هيقرا الأرقام الناقصة من بيانات المريض على وصفتي (قراية بس، من غير طلبات). بياخد حوالي ساعتين. نبدأ؟')) :
+      !confirm(L('This sends REAL authorization requests to Wasfaty and cancels them right away. Run it now?', 'ده بيبعت طلبات موافقة حقيقية لوصفتي وبيلغيها فورًا. تشغّله دلوقتي؟'))) return;
     try { await S.addBotJob(v.kind, v.kind === 'only' ? { rx } : {}); } catch (e) { alert(e.message); } return botLoad(); }
   if (f.id === 'fPh') { const n = (v.newph || '').replace(/\D/g, ''); if (!/^05\d{8}$/.test(n)) return;
     const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: '', status: '', note: '📱' + n + ' · ' + 'رقم اتعدل يدوي', nid: '' };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); phEdit = null; return render(); }
   if (f.id === 'fTrk') { if (!v.contact && !v.status && !v.note && !v.nid && !v.newph) return;
-    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
+    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', v.contact === 'الرقم غلط' && /^05\d{8}$/.test(v.curph || '') ? '📵' + v.curph : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
   if (f.id === 'fTrkCfg') { const k = f.dataset.trk, n = {}; for (const [kk, val] of Object.entries(v)) if (val !== '' && +val >= 0) n[kk] = +val;
     const all = { ...(DS.cfg_tracking || {}), [k]: n }; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; return render(); }

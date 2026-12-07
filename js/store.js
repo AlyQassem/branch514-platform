@@ -149,6 +149,12 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       return { status: chk(st), jobs: chk(jb), missing: false };
     },
     async addBotJob(kind, params) { chk(await sb.from('bot_jobs').insert({ kind, params: params || {}, requested_by: myKey })); },
+    async botPhones() {   // {pkey: {phone, read_at}}; {} until db/13_bot_phones.sql is run
+      if (!cloud) return {};
+      const out = {}; for (let from = 0; ; from += 1000) { const r = await sb.from('bot_phones').select('pkey,phone,read_at').range(from, from + 999);
+        if (r.error) return out; for (const x of r.data) out[x.pkey] = x; if (r.data.length < 1000) break; }
+      return out;
+    },
     async cancelBotJob(id) { chk(await sb.from('bot_jobs').update({ status: 'cancel_requested' }).eq('id', id)); },
     async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
     async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of').eq('name', name).maybeSingle()); return r; },
