@@ -890,6 +890,19 @@ const fmtD = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 const fmtDT = d => `${fmtD(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const waLink = (ph, msg) => ph ? `https://wa.me/966${ph.slice(1)}?text=${encodeURIComponent(msg)}` : '';
 // team results → {last action per row, hidden until, opted-out patients, IDs typed by the team}
+// auto-tracking: the latest purchase / dispense the data shows for a row (cash = day, Wasfaty / insurance = date-time)
+const TRK_DF = { cash: 'last', was: 'anchor', ins: 'first' }, TRK_VAL = { cash: 'value_last', was: 'cycle_value', ins: 'value' };
+const rowT = (k, r) => { const v = r[TRK_DF[k]]; if (!v) return 0; const d = pDate(v); return k === 'cash' ? d.getTime() : d.getTime(); };
+// an action counts as "converted" when the data later shows a purchase / dispense on or after it
+const actDone = (k, r, a) => { const t = rowT(k, r); if (!t) return false; const at = new Date(a.at); return k === 'cash' ? t >= new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() : t > at.getTime(); };
+function autoStats(k, days = 30) {
+  const raw = DS['trk_' + k] || [], byKey = {}; for (const r of raw) byKey[r.key] = r;
+  const since = Date.now() - days * dayMs, first = {}, lastBy = {};
+  for (const a of TA[k] || []) { if (Date.parse(a.at) < since || !byKey[a.row_key]) continue; if (!first[a.row_key] || a.at < first[a.row_key].at) first[a.row_key] = a; lastBy[a.row_key] = a.by_key; }
+  const keys = Object.keys(first), conv = keys.filter(x => actDone(k, byKey[x], first[x]));
+  const by = {}; for (const x of keys) { const p = lastBy[x] || '—', o = by[p] = by[p] || { n: 0, c: 0, v: 0 }; o.n++; if (conv.includes(x)) { o.c++; o.v += byKey[x][TRK_VAL[k]] || 0; } }
+  return { n: keys.length, c: conv.length, v: conv.reduce((s_, x) => s_ + (byKey[x][TRK_VAL[k]] || 0), 0), by };
+}
 function trkState(k, rows) {
   const acts = TA[k] || [], by = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {};
   for (const a of acts) {
@@ -903,7 +916,9 @@ function trkState(k, rows) {
   }
   const now = Date.now(), info = {};
   for (const r of rows) {
-    const list = by[r.key]; if (!list || !list.length) continue;
+    const all_ = by[r.key]; if (!all_ || !all_.length) continue;
+    const list = all_.filter(a => !actDone(k, r, a) || a.contact === 'مش عايز اتصالات');   // the data shows a new purchase / dispense after these: they are done
+    if (!list.length) { info[r.key] = { last: null, done: all_[all_.length - 1], noAns: 0, held: false, until: 0 }; continue; }
     const x = list[list.length - 1], noAns = list.filter(a => (a.contact || '').startsWith('مردش')).length;
     let w = x.status in WAIT[k] ? WAIT[k][x.status] : (x.contact in WAIT[k] ? WAIT[k][x.contact] : 0);
     if (w === null) w = r.cover || 30;
@@ -945,7 +960,7 @@ function trkRows(k) {
       r.pk = r.pkey; if (st.nid[r.pkey]) r.nid = st.nid[r.pkey];
     }
     const inf = st.info[r.key];
-    r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0;
+    r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0; r.autoDone = inf && inf.done;
     if (st.newPh[r.key]) { r.phone = st.newPh[r.key]; r.ph_src = 'اتسجل من الفريق'; } else if (st.badPh[r.key]) { r.phone = ''; r.badPh = true; }
     r.held = !!(inf && inf.held) || st.opt.has(r.pk);
     r.heldTxt = st.opt.has(r.pk) ? L('Asked not to be called', 'مش عايز اتصالات') : inf && inf.held ? (inf.until === Infinity ? L('Closed', 'اتقفلت') : L(`Back on ${fmtD(new Date(inf.until))}`, `ترجع ${fmtD(new Date(inf.until))}`)) : '';
@@ -1013,7 +1028,14 @@ function trkPage(k) {
   const rule = k === 'cash' ? L(`Cash customers whose next purchase is due from ${c.ahead} days ahead to ${c.late} days late (own buying rhythm, or pack size × quantity). Sexual-health and contraception items are never listed.`, `عملاء الكاش اللي ميعاد شرايهم الجاي من ${c.ahead} يوم قدام لحد ${c.late} يوم متأخر (من عادة شرايهم أو حجم العبوة × الكمية). أصناف الصحة الجنسية ومنع الحمل مش بتظهر أبدًا.`)
     : k === 'was' ? L(`A prescription reopens ${c.o1} / ${c.o2} / ${c.o3} days after the cycle’s first dispense (1 / 2 / 3 months), at the same time. A dispense within 15 days is a completion of the same cycle.`, `الوصفة بتفتح بعد ${c.o1} / ${c.o2} / ${c.o3} يوم من أول صرفة في الدورة (شهر / شهرين / 3 شهور) بنفس الساعة. الصرف خلال 15 يوم تكملة لنفس الدورة.`)
     : L(`Chronic medicines on insurance come back after ${c.c1} / ${c.c2} / ${c.c3} days (from the quantity dispensed). Shown from ${c.ahead} days before to ${c.late} days after. Returns cancel the sale.`, `الأدوية المزمنة على التأمين بترجع بعد ${c.c1} / ${c.c2} / ${c.c3} يوم (حسب الكمية المصروفة). بتظهر من ${c.ahead} أيام قبل لحد ${c.late} يوم بعد. المرتجع بيلغي الصرفة.`);
-  return heroBlock(title, asOfLine()) + warn + `<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${cfgForm}
+  const as = autoStats(k), people_ = Object.entries(as.by).sort((a, b) => b[1].c - a[1].c || b[1].n - a[1].n);
+  const auto = as.n ? `<section class="card autocard"><h2><span>🤖 ${L('Follow-up results · detected automatically', 'نتايج المتابعة · بتتحسب تلقائي')}</span><small>${L('last 30 days', 'آخر ٣٠ يوم')}</small></h2>
+    <div class="kpis"><div class="kpi"><span>${L('Contacted', 'اتواصلنا معاهم')}</span><b>${nf(as.n)}</b></div><div class="kpi ok"><span>${k === 'cash' ? L('Purchased from us after', 'اشتروا عندنا بعدها') : L('Dispensed by us after', 'صرفوا عندنا بعدها')}</span><b>${nf(as.c)}</b></div>
+      <div class="kpi ${as.c / as.n >= 0.5 ? 'ok' : 'warn'}"><span>${L('Conversion', 'نسبة النجاح')}</span><b>${pf(as.c / as.n, 0)}</b></div><div class="kpi"><span>${L('Sales recovered (SAR)', 'مبيعات رجعت (ريال)')}</span><b>${nf(as.v)}</b></div></div>
+    <div class="scroll"><table class="tgt"><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Contacted', 'تواصل')}</th><th class="num">${L('Converted', 'نجح')}</th><th class="num">%</th><th class="num">${L('SAR', 'ريال')}</th></tr></thead><tbody>
+    ${people_.map(([p, o]) => `<tr><td>${esc(S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">${L('Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase / dispense on or after it. Rows that converted close themselves.', 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا أو صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
+  return heroBlock(title, asOfLine()) + warn + `<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${auto}${cfgForm}
     <section class="card trklist">${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
 }
 const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
@@ -1036,7 +1058,8 @@ function trkRow(k, r) {
     meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('ins', r);
   }
-  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).map(tv).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(tv(A.note)) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>` : '';
+  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).map(tv).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(tv(A.note)) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>`
+    : r.autoDone ? `<div class="tlast auto">🤖 ${k === 'cash' ? L('Purchased from us after the last contact (detected automatically)', 'اشترى عندنا بعد آخر تواصل (اتسجل تلقائي)') : L('Dispensed by us after the last contact (detected automatically)', 'اتصرف عندنا بعد آخر تواصل (اتسجل تلقائي)')} · ${fmtD(new Date(r.autoDone.at))}${r.autoDone.by_key ? ' · ' + esc(S.person(r.autoDone.by_key) ? nm(S.person(r.autoDone.by_key)) : r.autoDone.by_key) : ''}</div>` : '';
   const open = trkOpen === r.key;
   const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(tv(x))}</option>`).join('');
   const form = open ? `<form class="tform" id="fTrk"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}">
