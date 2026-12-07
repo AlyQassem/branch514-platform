@@ -98,8 +98,15 @@
 os.chdir('/py')
 if '/py' not in sys.path: sys.path.insert(0, '/py')
 sys.argv = ${JSON.stringify([script, ...args])}
+import builtins, pandas as _pd
+# the model is handed over in memory: reading model.pkl back fails in the browser's pandas (NotImplementedError on datetime blocks)
+if not hasattr(builtins, '_p514_rp'):
+    builtins._p514_rp = _pd.read_pickle
+    _pd.read_pickle = lambda p, *a, **k: builtins._p514_model if str(p).endswith('model.pkl') and getattr(builtins, '_p514_model', None) is not None else builtins._p514_rp(p, *a, **k)
 try:
-    runpy.run_path('/py/${script}', run_name='__main__')
+    if '${script}' == 'build_model.py': builtins._p514_model = None
+    _g = runpy.run_path('/py/${script}', run_name='__main__')
+    if '${script}' == 'build_model.py': builtins._p514_model = _g.get('model')
 except SystemExit:
     pass
 except Exception as e:
