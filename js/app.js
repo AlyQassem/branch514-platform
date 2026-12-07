@@ -231,7 +231,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f));
   if (f.id === 'fLogin') { try { await S.signIn(v.u, v.p); me = S.me(); document.querySelector('.app').innerHTML = APP_HTML; render(); }
-    catch (x) { loginView(I18N[loginLang][x.message === 'not-linked' ? 'notLinked' : 'bad']); } return; }
+    catch (x) { const m = String(x.message || x); loginView(m === 'not-linked' ? I18N[loginLang].notLinked : /invalid login/i.test(m) ? I18N[loginLang].bad : /not confirmed/i.test(m) ? (loginLang === 'ar' ? 'الحساب مش متأكد: من Supabase ← Users افتح اليوزر وأكّده (Confirm).' : 'Account not confirmed: confirm it in Supabase → Users.') : m); } return; }
   try {
   const pharm = S.get().people.filter(p => p.active && (p.role === 'pharmacist' || p.role === 'admin'));
   const grab = () => { const o = {}; for (const p of pharm) { const s = v['s_' + p.id], en = v['e_' + p.id]; if (s !== '' && en !== '' && s !== undefined && en !== undefined) o[p.id] = [+s, +en]; } return o; };
