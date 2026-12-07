@@ -940,7 +940,8 @@ const actDone = (k, r, a) => { const t = rowT(k, r); if (!t) return false; const
 function autoStats(k, days = 30) {
   const raw = DS['trk_' + k] || [], byKey = {}; for (const r of raw) byKey[r.key] = r;
   const since = Date.now() - days * dayMs, first = {}, lastBy = {};
-  for (const a of TA[k] || []) { if (Date.parse(a.at) < since || !byKey[a.row_key]) continue; if (!first[a.row_key] || a.at < first[a.row_key].at) first[a.row_key] = a; lastBy[a.row_key] = a.by_key; }
+  for (const a of TA[k] || []) { if (Date.parse(a.at) < since || !byKey[a.row_key] || a.by_key === 'wasbot') continue;   // bot checks are not team contacts
+    if (!first[a.row_key] || a.at < first[a.row_key].at) first[a.row_key] = a; lastBy[a.row_key] = a.by_key; }
   const keys = Object.keys(first), conv = keys.filter(x => actDone(k, byKey[x], first[x]));
   const by = {}; for (const x of keys) { const p = lastBy[x] || '—', o = by[p] = by[p] || { n: 0, c: 0, v: 0 }; o.n++; if (conv.includes(x)) { o.c++; o.v += byKey[x][TRK_VAL[k]] || 0; } }
   return { n: keys.length, c: conv.length, v: conv.reduce((s_, x) => s_ + (byKey[x][TRK_VAL[k]] || 0), 0), by };
