@@ -9,7 +9,7 @@ let me = 'ali', wk = R.weekStart(todayStr());
 try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 
 const ICON = {
-  home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
+  home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -25,7 +25,7 @@ const nm = p => (user().lang === 'ar' ? p.name.ar : p.name.en) || p.name.en;
 const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
-function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'shifts', 'tasks', 'settings']; }
+function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'reports', 'shifts', 'tasks', 'settings']; }
 
 function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
@@ -123,7 +123,63 @@ function settings() {
   <p class="note">${esc(t('demo'))} <button class="btn sm ghost" id="reset">${esc(t('reset'))}</button></p>`;
 }
 
-const VIEWS = { home, shifts, tasks, settings };
+
+// ---------- Reports Center ----------
+const AR = () => user().lang === 'ar';
+const L = (en, ar) => AR() ? ar : en;
+let pending = [], repList = null, dsInfo = null, runLog = [], busy = false;
+const thisMonth = () => todayStr().slice(0, 7);
+function folderSel(i, v) { return `<select data-pf="${i}"><option value="">${L('Pick report type', 'اختار نوع التقرير')}</option>${Reports.FOLDERS.map(f => `<option value="${esc(f.id)}" ${f.id === v ? 'selected' : ''}>${esc(L(f.en, f.ar))}</option>`).join('')}</select>`; }
+function reports() {
+  if (!S.isCloud()) return heroBlock(L('Reports center', 'مركز التقارير'), '') + `<section class="card"><p class="note">${L('Uploading works on the live site after signing in.', 'رفع التقارير بيشتغل على الموقع الحقيقي بعد الدخول.')}</p></section>`;
+  if (repList === null) { S.listReports().then(r => { repList = r; return S.datasetInfo(); }).then(d => { dsInfo = d; render(); }).catch(e => { repList = []; render(); errBox(e); }); }
+  const last = (dsInfo || []).reduce((a, d) => (!a || d.updated_at > a.updated_at ? d : a), null);
+  const byFolder = {}; for (const r of repList || []) (byFolder[r.kind] = byFolder[r.kind] || []).push(r);
+  return heroBlock(L('Reports center', 'مركز التقارير'), last ? L(`Numbers updated ${last.updated_at.slice(0, 16).replace('T', ' ')} by ${last.updated_by} · data to ${last.as_of || '—'}`, `آخر تحديث للأرقام ${last.updated_at.slice(0, 16).replace('T', ' ')} بواسطة ${last.updated_by} · البيانات لحد ${last.as_of || '—'}`) : L('No numbers computed yet', 'لسه مفيش أرقام اتحسبت')) + `
+  <section class="grid2">
+    <div class="card"><h2>${L('1 · Upload today’s reports', '١ · ارفع تقارير النهارده')}</h2>
+      <label class="btn ghost" style="cursor:pointer">${L('Choose files', 'اختار الملفات')}<input type="file" id="pick" multiple accept=".xlsx,.xls" hidden></label>
+      <div class="list" style="margin-top:12px">${pending.map((p, i) => `<div class="item"><div class="grow"><b>${esc(p.file.name)}</b><span>${(p.file.size / 1024).toFixed(0)} KB${p.status ? ' · ' + esc(p.status) : ''}</span></div>${folderSel(i, p.folder)}${Reports.byId[p.folder]?.mode === 'month' ? `<input type="month" data-pm="${i}" value="${p.period}">` : ''}</div>`).join('')}</div>
+      ${pending.length ? `<div class="row" style="margin-top:12px"><button class="btn" id="up" ${busy ? 'disabled' : ''}>${L('Upload', 'ارفع')} (${pending.length})</button><button class="btn ghost" id="clr">${L('Clear', 'امسح')}</button></div>` : ''}
+      <p class="note">${L('Monthly reports replace the same month’s file; stock, targets, list and Wasfaty replace the current file.', 'التقارير الشهرية بتستبدل ملف نفس الشهر، والمخزون والتارجت والليست ووصفتي بيستبدلوا الملف الحالي.')}</p>
+      <details><summary class="note">${L('First time: upload the whole «514 Analysis» folder', 'أول مرة: ارفع فولدر «514 Analysis» كله')}</summary>
+      <label class="btn ghost" style="cursor:pointer;margin-top:8px">${L('Choose folder', 'اختار الفولدر')}<input type="file" id="pickdir" webkitdirectory hidden></label></details></div>
+    <div class="card"><h2>${L('2 · Update the numbers', '٢ · حدّث الأرقام')}</h2>
+      <p class="note">${L('Runs the same calculations as today’s platform, inside this browser. Best on the branch PC; takes a few minutes.', 'بيشغّل نفس حسابات المنصة الحالية جوه المتصفح ده. الأفضل من كمبيوتر الفرع، وبياخد كام دقيقة.')}</p>
+      <button class="btn" id="runPy" ${busy || !(repList || []).length ? 'disabled' : ''}>${L('Update numbers now', 'حدّث الأرقام دلوقتي')}</button>
+      <pre class="note" style="white-space:pre-wrap;margin-top:12px">${esc(runLog.slice(-8).join('\n'))}</pre></div>
+  </section>
+  <section class="card"><h2><span>${L('Files on the platform', 'الملفات اللي على المنصة')}</span><small>${(repList || []).length}</small></h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>${L('Report', 'التقرير')}</th><th>${L('Files', 'ملفات')}</th><th>${L('Latest month', 'آخر شهر')}</th><th>${L('Last upload', 'آخر رفع')}</th></tr></thead><tbody>
+    ${Reports.FOLDERS.map(f => { const r = byFolder[f.id] || []; const lu = r.reduce((a, x) => (!a || x.uploaded_at > a.uploaded_at ? x : a), null); const lm = r.map(x => x.period).filter(Boolean).sort().pop();
+      return `<tr><td>${esc(L(f.en, f.ar))}</td><td>${r.length || '—'}</td><td>${lm || (r.length ? '✓' : '—')}</td><td>${lu ? esc(lu.uploaded_at.slice(0, 16).replace('T', ' ') + ' · ' + lu.uploaded_by) : '—'}</td></tr>`; }).join('')}
+    </tbody></table></div></section>`;
+}
+async function doUpload() {
+  busy = true; render();
+  for (const p of pending) {
+    if (!p.folder) { p.status = L('pick a type', 'اختار النوع'); continue; }
+    try { p.status = L('uploading…', 'بيترفع…'); render();
+      const path = p.path || Reports.pathFor(p.folder, p.period, p.file.name);
+      await S.uploadReport(p.file, p.folder, Reports.byId[p.folder].mode === 'month' ? p.period : null, path); p.status = '✓'; p.done = true;
+    } catch (e) { p.status = '✗ ' + e.message; }
+  }
+  pending = pending.filter(p => !p.done); busy = false; repList = null; render();
+}
+async function doRun() {
+  busy = true; runLog = []; const log = m => { runLog.push(m); render(); };
+  try {
+    const files = await S.listReports();
+    const out = await Reports.run(files, S.downloadReport, log);
+    const asOf = (out.about && out.about[0] && (out.about[0].as_of || out.about[0].to)) || null;
+    log(L('Saving results…', 'بيحفظ النتايج…'));
+    await S.saveDatasets(out, asOf);
+    log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
+  } catch (e) { log('✗ ' + String(e.message || e).split('\n').filter(Boolean).slice(-3).join(' | ')); }
+  busy = false; dsInfo = null; repList = null; render();
+}
+
+const VIEWS = { home, reports, shifts, tasks, settings };
 function render() { shell(); M().innerHTML = VIEWS[route()](); }
 let loginLang = 'en';
 function loginView(err) {
@@ -141,12 +197,22 @@ const APP_HTML = document.querySelector('.app').innerHTML;
 
 // ---------- events ----------
 document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'pick') { for (const f of el.files) pending.push({ file: f, folder: Reports.guess(f.name), period: thisMonth() }); return render(); }
+  if (el.id === 'pickdir') { const fs = [...el.files].sort((a, b) => a.lastModified - b.lastModified); const seen = {};
+    for (const f of fs) { const m = Reports.fromFolderPath(f.webkitRelativePath || f.name); if (m) seen[m.path] = { file: f, folder: m.folder, period: m.period || thisMonth(), path: m.path }; }
+    pending = Object.values(seen); return render(); }
+  if (el.dataset.pf !== undefined) { const p = pending[+el.dataset.pf]; p.folder = el.value; p.path = null; return render(); }
+  if (el.dataset.pm !== undefined) { const p = pending[+el.dataset.pm]; p.period = el.value; p.path = null; return; }
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; return loginView(); }
   if (b.id === 'out') { await S.signOut(); return loginView(); }
+  if (b.id === 'up') return doUpload();
+  if (b.id === 'clr') { pending = []; return render(); }
+  if (b.id === 'runPy') return doRun();
   if (b.form && b.type !== 'button' && !b.dataset.delaway && !b.dataset.delov) return;   // submit buttons go to the submit handler
   const u = user();
   try {

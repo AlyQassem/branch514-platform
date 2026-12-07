@@ -1,0 +1,98 @@
+// Reports Center: where report files go in the private bucket, and the in-browser run of the existing Python pipeline.
+// Same folder layout as the Drive folder «514 Analysis», so py/*.py run unchanged.
+(function (root) {
+  // mode: month = one file per month (newest wins) · single = one current file · keep = keep every file (the scripts merge them)
+  const FOLDERS = [
+    { id: '1 Sales & Return Report', mode: 'month', en: 'Sales & returns (lines)', ar: 'المبيعات والمرتجع (تفصيلي)', kw: ['sales & return', 'sales and return', 'salesreturn'] },
+    { id: '2 Summary Sales & Return Report', mode: 'month', en: 'Sales & returns (summary)', ar: 'ملخص المبيعات والمرتجع', kw: ['summary sales & return', 'summary sales and return', 'summary'] },
+    { id: '3 Items Movement', mode: 'month', en: 'Items movement', ar: 'حركة الأصناف', kw: ['movement'] },
+    { id: '4 Invoices With Customers', mode: 'keep', en: 'Invoices with customers', ar: 'الفواتير بالعملاء', kw: ['customer', 'consumer'] },
+    { id: '5 Stock', mode: 'single', en: 'Stock', ar: 'المخزون', kw: ['stock'] },
+    { id: '6 Targets', mode: 'single', en: 'Targets', ar: 'التارجت', kw: ['target'] },
+    { id: '7 Items Master File', mode: 'single', en: 'Items master file', ar: 'ملف الأصناف', kw: ['master'] },
+    { id: '8 List', mode: 'single', en: 'Product list (this month)', ar: 'الليست (الشهر الحالي)', kw: ['list', 'product mix'] },
+    { id: '9 Wasfaty Authorizations', mode: 'single', en: 'Wasfaty authorizations', ar: 'تصاريح وصفتي', kw: ['wasfaty', 'authoriz'] },
+    { id: '10 Shift Details', mode: 'keep', en: 'Shift details', ar: 'تفاصيل الشيفت', kw: ['shift detail'] },
+    { id: '11 Shift Summary Report', mode: 'month', en: 'Shift summary', ar: 'ملخص الشيفت', kw: ['shift summary'] },
+    { id: '12 Invoice Types Report', mode: 'keep', en: 'Invoice types', ar: 'أنواع الفواتير', kw: ['invoice type'] },
+    { id: "13 Item's Types Report", mode: 'keep', en: 'Item types', ar: 'أنواع الأصناف', kw: ["item's type", 'item type', 'items type'] },
+    { id: '14 Sales Payment Type Report', mode: 'keep', en: 'Payment types', ar: 'طرق الدفع', kw: ['payment'] },
+    { id: '15 POS Report-Cash Balance Report', mode: 'keep', en: 'Cash balance (POS)', ar: 'رصيد الكاش (POS)', kw: ['cash balance', 'pos report'] }
+  ];
+  const byId = Object.fromEntries(FOLDERS.map(f => [f.id, f]));
+  const ext = n => (n.match(/\.[^.]+$/) || ['.xlsx'])[0].toLowerCase();
+
+  // guess the folder from a file name (the pharmacist can change it before upload)
+  function guess(name) {
+    const n = name.toLowerCase();
+    let best = null;
+    for (const f of FOLDERS) for (const k of f.kw) if (n.includes(k) && (!best || k.length > best.k.length)) best = { f, k };
+    return best ? best.f.id : '';
+  }
+  // storage path for a file, given its folder and (for monthly folders) 'YYYY-MM'
+  function pathFor(folder, period, name) {
+    const f = byId[folder]; if (!f) throw new Error('unknown folder ' + folder);
+    if (f.mode === 'month') { const [y, m] = period.split('-'); return `${folder}/${y}/${+m}-${y}/report${ext(name)}`; }
+    if (f.mode === 'single') return `${folder}/current${ext(name)}`;
+    return `${folder}/${name.replace(/[^\w.\- ()]/g, '_')}`;
+  }
+  // first-time upload of the whole «514 Analysis» folder: map each relative path into the same layout
+  function fromFolderPath(rel) {
+    const parts = rel.split('/'); if (parts.length < 2) return null;
+    const i = parts.findIndex(p => byId[p]); if (i < 0) return null;
+    const folder = parts[i], f = byId[folder], name = parts[parts.length - 1];
+    if (!/\.xls/i.test(name)) return null;
+    let period = null;
+    if (f.mode === 'month') {
+      const mm = parts.slice(i + 1).join('/').match(/(\d{1,2})-(\d{4})/);
+      if (!mm) return null;
+      period = `${mm[2]}-${String(+mm[1]).padStart(2, '0')}`;
+    }
+    return { folder, period, path: pathFor(folder, period, name) };
+  }
+
+  // ---------- run the Python pipeline in the browser ----------
+  const PYO = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+  let py = null;
+  async function loadPy(log) {
+    if (py) return py;
+    if (!root.loadPyodide) {
+      log('Loading Python engine (first time only, about 30 MB)…');
+      await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = PYO + 'pyodide.js'; s.onload = ok; s.onerror = () => bad(new Error('Could not load the Python engine')); document.head.appendChild(s); });
+    }
+    py = await root.loadPyodide({ indexURL: PYO });
+    log('Loading pandas, numpy, openpyxl…');
+    try { await py.loadPackage(['pandas', 'numpy', 'openpyxl']); }
+    catch (e) { await py.loadPackage(['pandas', 'numpy', 'micropip']); await py.runPythonAsync("import micropip\nawait micropip.install('openpyxl')"); }
+    return py;
+  }
+  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py'];
+
+  // files: [{path}] from report_files; fetchFile(path) -> ArrayBuffer; returns {name: rows}
+  async function run(files, fetchFile, log) {
+    const P = await loadPy(log), FS = P.FS, ROOT = '/data/514 Analysis';
+    const mk = d => { let cur = ''; for (const part of d.split('/').filter(Boolean)) { cur += '/' + part; try { FS.mkdir(cur); } catch (e) {} } };
+    try { P.runPython("import shutil, os\nfor d in ['/data','/out','/py']:\n    shutil.rmtree(d, ignore_errors=True)"); } catch (e) {}
+    mk('/py'); mk('/out/platform'); mk(ROOT);
+    for (const s of SCRIPTS) FS.writeFile('/py/' + s, await (await fetch('py/' + s, { cache: 'no-cache' })).text());
+    let i = 0;
+    for (const f of files) {
+      log(`Reading files ${++i}/${files.length}: ${f.path.split('/')[0]}`);
+      const buf = new Uint8Array(await fetchFile(f.path));
+      mk(ROOT + '/' + f.path.split('/').slice(0, -1).join('/'));
+      FS.writeFile(ROOT + '/' + f.path, buf);
+    }
+    const step = async (title, script, args) => {
+      log(title);
+      await P.runPythonAsync(`import sys, runpy, os\nos.chdir('/py')\nsys.path.insert(0, '/py')\nsys.argv = ${JSON.stringify([script, ...args])}\nrunpy.run_path('/py/${script}', run_name='__main__')`);
+    };
+    await step('Building the branch model (1/3)…', 'build_model.py', [ROOT, '/out']);
+    await step('Computing the platform numbers (2/3)…', 'build_platform_data.py', [ROOT, '/out/model.pkl', '/out/platform']);
+    try { await step('Computing the supervisor view (3/3)…', 'build_supervisor_data.py', [ROOT, '/out/platform']); } catch (e) { log('Supervisor view skipped: ' + String(e.message || e).split('\n').pop()); }
+    const out = {};
+    for (const n of FS.readdir('/out/platform')) if (n.endsWith('.json')) out[n.slice(0, -5)] = JSON.parse(FS.readFile('/out/platform/' + n, { encoding: 'utf8' }));
+    return out;
+  }
+
+  root.Reports = { FOLDERS, byId, guess, pathFor, fromFolderPath, run };
+})(window);

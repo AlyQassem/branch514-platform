@@ -105,6 +105,18 @@
       chk(await sb.from('roster_overrides').delete().eq('id', db.roster.overrides[i].rid)); await cloudLoad(); },
     async setWeek(week, swap) { if (!cloud) { db.roster.rotation.week = week; if (swap && swap.length) db.roster.rotation.swap = swap; return demoSave(); }
       chk(await sb.from('roster_rotation').update({ week, swap: swap && swap.length ? swap : db.roster.rotation.swap }).eq('id', 1)); await cloudLoad(); },
+    async listReports() { if (!cloud) return []; return chk(await sb.from('report_files').select('*').order('path')); },
+    async uploadReport(file, folder, period, path) {
+      chk(await sb.storage.from('reports').upload(path, file, { upsert: true, contentType: file.type || 'application/octet-stream' }));
+      chk(await sb.from('report_files').upsert({ path, kind: folder, period, size_bytes: file.size, uploaded_by: myKey, uploaded_at: new Date().toISOString() }));
+    },
+    async downloadReport(path) { const blob = chk(await sb.storage.from('reports').download(path)); return blob.arrayBuffer(); },
+    async saveDatasets(out, asOf, audience = 'admin') {
+      for (const [name, data] of Object.entries(out))
+        chk(await sb.from('datasets').upsert({ name, audience, data, as_of: asOf || null, updated_by: myKey, updated_at: new Date().toISOString() }));
+    },
+    async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
+    async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of').eq('name', name).maybeSingle()); return r; },
     async toggleDone(day, tid, by) { const k = day + '|' + tid;
       if (!cloud) { db.done[k] ? delete db.done[k] : (db.done[k] = { by, at: new Date().toISOString() }); return demoSave(); }
       if (db.done[k]) chk(await sb.from('task_done').delete().eq('task', tid).eq('day', day));
