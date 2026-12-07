@@ -542,3 +542,8 @@ main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
 @media(min-width:761px){.ggrid.sales .gcard:not(.big){flex-direction:column;align-items:center;text-align:center;gap:8px}.ggrid.sales .gcard:not(.big) .ginfo{justify-items:center}}
 .glab bdi,.glab{unicode-bidi:plaintext}
 .gcard .per{font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;margin-inline-start:4px;background:color-mix(in srgb,#2DA8E3 22%,transparent);color:var(--ink)}.gcard .gchips{margin-top:4px}
+/* Trend charts */
+.trend .tbar{fill:color-mix(in srgb,#2DA8E3 45%,transparent)}
+.trend .tline{fill:none;stroke:#F39A1E;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.trend .tdot{fill:#F39A1E;stroke:var(--card2,#0B1A55);stroke-width:2}
+.trend .tgr{font:800 14px system-ui,sans-serif}.trend .ax{font-size:13px}.trend .tgr.up{fill:var(--good)}.trend .tgr.dn{fill:var(--bad)}

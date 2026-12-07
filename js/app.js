@@ -498,6 +498,24 @@ const SER = ['#2DA8E3', '#F39A1E', '#27B9AF', '#C2569B'];    // fixed order, val
 const kfmt = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1) + 'k' : nf(v);
 function legend(items) { return `<div class="legend">${items.map(([lab, c, dash]) => `<span><i style="background:${dash ? 'none' : c};${dash ? `border-top:2px dashed ${c};height:0;` : ''}"></i>${esc(lab)}</span>`).join('')}</div>`; }
 // stacked (or single) vertical bars. rows: [{x, label, vals:[..]}]; pct = 100% stacks
+// Trend: monthly bars + a growth line through the bar tops, with month-over-month growth % above each month
+function trendChart(pts, d = 0, { W = 340, h = 200 } = {}) {
+  if (!pts.length) return `<p class="note">—</p>`;
+  const P = { l: 40, r: 10, t: 26, b: 24 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
+  const max = Math.max(1e-9, ...pts.map(p => p.v || 0)) * 1.12, bw = iw / pts.length, gap = Math.min(10, bw * 0.3);
+  const y = v => P.t + ih - ((v || 0) / max) * ih, cx = i => P.l + i * bw + bw / 2;
+  const tick = v => d > 0 && max < 10 ? v.toFixed(1) : kfmt(v);
+  let g = [0, .5, 1].map(f => f * max / 1.12).map(t => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${P.l - 6}" y="${y(t) + 4}" class="ax" text-anchor="end">${tick(t)}</text>`).join('');
+  pts.forEach((p, i) => { const x = P.l + i * bw + gap / 2, w = Math.max(2, bw - gap);
+    g += `<rect x="${x}" y="${y(p.v)}" width="${w}" height="${Math.max(0, P.t + ih - y(p.v))}" rx="4" class="tbar"><title>${esc(p.m)}: ${nf(p.v, d)}</title></rect>`;
+    g += `<text x="${cx(i)}" y="${h - 6}" class="ax" text-anchor="middle">${esc(p.x)}</text>`; });
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${cx(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  g += `<path d="${line}" class="tline"/>`;
+  pts.forEach((p, i) => { const pr = i ? pts[i - 1].v : null, gr = pr ? p.v / pr - 1 : null;
+    g += `<circle cx="${cx(i)}" cy="${y(p.v)}" r="4" class="tdot ${gr == null ? '' : gr >= 0 ? 'up' : 'dn'}"><title>${esc(p.m)}: ${nf(p.v, d)}${gr == null ? '' : ` (${gr >= 0 ? '+' : ''}${pf(gr, 1)})`}</title></circle>`;
+    if (gr != null) g += `<text x="${cx(i)}" y="${y(p.v) - 9}" text-anchor="middle" class="tgr ${gr >= 0 ? 'up' : 'dn'}">${gr >= 0 ? '▲' : '▼'}${Math.abs(Math.round(gr * 100))}%</text>`; });
+  return `<svg viewBox="0 0 ${W} ${h}" class="chart trend" role="img" dir="ltr">${g}</svg>`;
+}
 function barChart(rows, names, { pct = false, h = 220, xEvery = 1, W = 640 } = {}) {
   if (!rows.length) return `<p class="note">—</p>`;
   const P = { l: 44, r: 8, t: 10, b: 26 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
@@ -724,7 +742,7 @@ function branch() {
   const heat = `<svg viewBox="0 0 ${64 + 24 * CW} ${wdays.length * 26 + 26}" class="chart" role="img">${wdays.map(([o, wd], i) => `<text x="58" y="${i * 26 + 16}" class="ax" text-anchor="end">${esc(wd)}</text>` + [...Array(24)].map((_, hh) => { const r = hrs.find(z => z.order === o && z.hour === hh) || {}; const v = r.avg_net || 0;
       return `<rect x="${64 + hh * CW}" y="${i * 26}" width="${CW - 3}" height="23" rx="5" fill="#2DA8E3" fill-opacity="${v ? (0.08 + 0.92 * v / hMax).toFixed(2) : 0.03}"><title>${esc(wd)} ${hh}:00 · ${nf(v)}</title></rect>`; }).join('')).join('')}${[0, 6, 12, 18, 23].map(hh => `<text x="${64 + hh * CW + CW / 2}" y="${wdays.length * 26 + 16}" class="ax" text-anchor="middle">${hh}</text>`).join('')}</svg>`;
   const branchWide = one ? `<small>${L('whole branch', 'الفرع كله')}</small>` : '';
-  const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${barChart(mk.map(x => ({ x: MON(x.m, ar), label: `${x.m}: ${nf(x.k[k], d)}`, vals: [x.k[k]] })), [lab], { h: 170, W: 340 })}</div>`;
+  const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${trendChart(mk.map(x => ({ x: MON(x.m, ar).replace(/\s*\d+$/, ''), m: x.m, v: x.k[k] })), d)}</div>`;
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   ${tgtTable}
   ${perCard || `<section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>`}
@@ -743,12 +761,12 @@ function branch() {
   </section>` : ''}
   <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span><small>${scopeLabel()}</small></h2>
     ${barChart(dates.slice(-31).map(d => ({ x: d.slice(8), label: d, vals: [byDate[d].cash, byDate[d].ins, byDate[d].was, byDate[d].online] })), chN, { xEvery: 3, W: 1100, h: 260 })}${legend(chN.map((n, i) => [n, SER[i]]))}</section>
-  <section class="card"><h2><span>${L('Month by month', 'شهر بشهر')}</span><small>${F.year}${one ? ' · ' + esc(F.who) : ''}</small></h2>
+  <section class="card"><h2><span>📈 Trend</span><small>${F.year}${one ? ' · ' + esc(F.who) : ''}</small></h2>
     <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('bsu', 'BSU', 2)}</div></section>
   <section class="grid2">
     <div class="card"><h2><span>${L('Payment methods', 'طرق الدفع')}</span>${branchWide}</h2>
-      ${barChart(Object.keys(pay).sort().map(m => ({ x: MON(m, ar), label: m, vals: pay[m] })), [L('Cash', 'كاش'), L('Cards', 'شبكة'), L('Online', 'أونلاين'), L('On account', 'على الحساب')], { pct: true })}
-      ${legend([[L('Cash', 'كاش'), SER[0]], [L('Cards', 'شبكة'), SER[1]], [L('Online', 'أونلاين'), SER[2]], [L('On account', 'على الحساب'), SER[3]]])}</div>
+      ${(() => { const t = [0, 0, 0, 0]; for (const m in pay) pay[m].forEach((v, i) => t[i] += v || 0);
+        return t.some(Boolean) ? donut([{ n: L('Cash', 'كاش'), v: t[0] }, { n: L('Cards (mada / Visa)', 'شبكة (مدى / فيزا)'), v: t[1] }, { n: L('Online', 'أونلاين'), v: t[2] }, { n: L('On account', 'على الحساب'), v: t[3] }], pf(t[1] / (t.reduce((a, b) => a + b, 0) || 1), 0), L('by card', 'بالشبكة')) : `<p class="note">—</p>`; })()}</div>
     <div class="card"><h2><span>${L('Average invoice by month', 'متوسط الفاتورة شهر بشهر')}</span><small>APT · RSP</small></h2>
       ${lineChart([{ name: 'APT', color: SER[0], pts: mk.map((x, i) => [i + 1, x.k.apt || 0]) }, { name: 'RSP', color: SER[1], pts: mk.map((x, i) => [i + 1, x.k.rsp || 0]) }], { xMax: Math.max(2, mk.length), xLab: i => mk[i - 1] ? MON(mk[i - 1].m, ar) : '' })}
       ${legend([['APT', SER[0]], ['RSP', SER[1]]])}</div>
