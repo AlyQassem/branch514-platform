@@ -831,6 +831,14 @@ const CASH_MSG = {
   'بيوتي بريميوم': 'هلا ✨ نتمنى بشرتك مبسوطة بروتينها!\n{p} حسب آخر زيارة قرّب يخلص. نجهزه لك؟',
   'سنسور كاش': 'هلا 🌿 نتمنى إنك بخير وسكّرك منضبط.\nعشان قراءاتك ما تنقطع: {p} حسب آخر شراء قرّب يخلص. نجهز لك الجديد؟'
 };
+// Wasfaty / insurance refill message: whose prescription, which medicines, reply 1 = prepare it, 2 = stop messages
+function rxMsg(k, r) {
+  const items = String(r.items || '').split(/\s*[|+]\s*/).filter(Boolean).map(x => '• ' + x).join('\n');
+  const when = k === 'was' ? (r.prio === 0 ? `وصفتك على «وصفتي» بتفتح ${fmtDT(r.opens)} إن شاء الله` : 'وصفتك على «وصفتي» فتحت وجاهزة للصرف')
+    : (r.late > 0 ? `ميعاد صرف علاجك الشهري على تأمين ${r.company} جه` : `ميعاد صرف علاجك الشهري على تأمين ${r.company} يوم ${fmtD(r.next)}`);
+  const stock = (k === 'was' ? !r.short : true) ? (k === 'was' ? '✔️ العلاج متوفر عندنا الحين.' : '✔️ نرفع الموافقة للتأمين ونجهز العلاج قبل وصولك، بدون انتظار.') : '';
+  return `السلام عليكم ورحمة الله 🌿\nمعك صيدليات المتحدة · فرع حي المطار بجازان.\n\n${when}.\n👤 صاحب الوصفة: ${r.name || '—'}\n💊 الأدوية:\n${items}\n${stock ? '\n' + stock + '\n' : ''}\n✅ للصرف من عندنا: ردّ بـ *1* ونجهزها لك قبل ما توصل.\n🚫 لإيقاف رسائل المتابعة: ردّ بـ *2*.\n\nنتمنى لك دوام الصحة 🤍`;
+}
 const TA = {}, taBusy = {};
 let trkF = { cash: 'all', was: 'all', ins: 'all' }, trkCo = '', trkOpen = null, trkCfgOpen = false, trkShowHeld = false;
 function needActs(k) {
@@ -981,12 +989,12 @@ function trkRow(k, r) {
     tags = `<span class="pill">${esc(r.kind)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
     sub = esc(r.items) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
     meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), cpy(L('Invoice', 'الفاتورة'), r.invoices), L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].join(' · ');
-    msg = `هلا ${String(r.name).split(' ')[0]} 🌿 نتمنى إنك بخير.\nنذكّرك إن وصفتك على وصفتي ${r.prio === 0 ? `بتفتح ${fmtDT(r.opens)}` : 'فتحت'} وتقدر تصرفها من عندنا. تحب نجهز لك العلاج قبل ما توصل؟` + SIGN;
+    msg = rxMsg('was', r);
   } else {
     tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
     sub = esc(r.items);
     meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), cpy(L('Invoice', 'الفاتورة'), r.invoices), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
-    msg = `هلا ${String(r.name).split(' ')[0]} 🌿 نتمنى إنك بخير.\nميعاد صرف علاجك الشهري على التأمين (${r.company}) ${r.late > 0 ? 'جه' : `يوم ${fmtD(r.next)}`}. تحب نجهزه لك ونرفعه للتأمين قبل ما توصل؟` + SIGN;
+    msg = rxMsg('ins', r);
   }
   const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(A.note) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>` : '';
   const open = trkOpen === r.key;
@@ -1002,6 +1010,7 @@ function trkRow(k, r) {
     <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
     <div class="tact">${ph ? `<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>` : `<span class="tag warn">${L('No valid phone', 'مفيش جوال صالح')}</span>`}
+      ${can('track') && ph && k !== 'cash' ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
       ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${form}</article>`;
 }
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
@@ -1089,6 +1098,10 @@ async function onClick(e) {
   if (b.dataset.msec) { mSheet = mSheet === b.dataset.msec ? null : b.dataset.msec; return shell(); }
   if (b.dataset.mclose) { mSheet = null; return shell(); }
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
+  if (b.dataset.qr) { const one = b.dataset.qr === '1';
+    if (!one && !confirm(L('Stop all follow-up messages to this customer?', 'نوقف كل رسايل المتابعة للعميل ده؟'))) return;
+    const a = { tracker: b.dataset.k, row_key: b.dataset.key, pkey: b.dataset.pk, contact: one ? 'رد' : 'مش عايز اتصالات', status: one ? 'هيصرف النهارده' : '', note: one ? 'رد بـ 1 على الواتساب' : 'رد بـ 2 على الواتساب', nid: '' };
+    await S.addTrackAction(a); (TA[a.tracker] = TA[a.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); return render(); }
   if (b.dataset.copy !== undefined) { const v = b.dataset.copy; try { await navigator.clipboard.writeText(v); } catch (x) { const t_ = document.createElement('textarea'); t_.value = v; document.body.appendChild(t_); t_.select(); document.execCommand('copy'); t_.remove(); }
     setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = '📋'; b.classList.remove('ok'); }, 1400); }, 260); return; }
   if (b.id === 'tgtEdit') { tgtOpen = !tgtOpen; return render(); }

@@ -568,3 +568,6 @@ table{font-size:14.5px}th{font-size:13.5px}
 [data-pal=ocean] .gcard{background:#04293A8c}
 @media(max-width:760px){#palOpen{display:none}}
 #modeTgl .tl2,#palOpen .tl2{display:none}#modeTgl,#palOpen{padding:0 11px}.tbtools{flex-wrap:nowrap}
+.qrep{display:flex;gap:6px;width:100%}.qrep .btn{flex:1;white-space:nowrap}
+.qr1{background:color-mix(in srgb,var(--good) 18%,transparent)!important;color:var(--ink)!important;border:1px solid color-mix(in srgb,var(--good) 55%,transparent)!important}
+.qr2{background:color-mix(in srgb,var(--bad) 14%,transparent)!important;color:var(--ink)!important;border:1px solid color-mix(in srgb,var(--bad) 50%,transparent)!important}
