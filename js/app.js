@@ -39,11 +39,12 @@ function shell() {
   document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
   const cur = route();
   const link = p => `<a href="#${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
-  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'team']], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins']],
-    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock']], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks', 'settings']]];
+  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins'], 'fu'],
+    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks', 'settings'], 'ad']];
+  H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
-  document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
-    return `<div class="ngrp ${open ? 'open' : ''}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join('');
+  document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
+    return `<div class="ngrp ${open ? 'open' : ''}" data-sec="${sk}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join('');
   const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button><button class="btn sm ghost" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}">🔄<span class="lbl"> ${AR() ? 'تحديث' : 'Refresh'}</span></button>${installBtn()}</div>
     ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}`;
   document.getElementById('meBox').innerHTML = S.isCloud()

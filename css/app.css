@@ -330,3 +330,38 @@ html.busy .busyMark{opacity:1;transform:none;transition-delay:.25s}
 .chips button:hover{box-shadow:0 0 14px -2px color-mix(in srgb,var(--acc2) 60%,transparent);border-color:var(--acc2)}
 @keyframes rip{to{transform:scale(1);opacity:0}}
 @media (hover:none){.nav a:active{background:color-mix(in srgb,var(--acc2) 22%,transparent);box-shadow:0 0 18px -2px color-mix(in srgb,var(--acc2) 60%,transparent)}}
+
+/* ---- one colour per menu section, tuned to each style (7 Dec): Overview blue · Follow-up teal · Stock & orders orange · Admin violet ---- */
+[data-sec=ov]{--sec:#2DA8E3;--onsec:#04213A}[data-sec=fu]{--sec:#2FCFC2;--onsec:#032E2B}[data-sec=st]{--sec:#F7A93B;--onsec:#2B1700}[data-sec=ad]{--sec:#A99BFF;--onsec:#1A1240}
+[data-pal=ivory] [data-sec=ov],[data-pal=ivory][data-sec=ov],[data-pal=saffron][data-sec=ov]{--sec:#1670A6;--onsec:#fff}
+[data-pal=ivory] [data-sec=fu],[data-pal=ivory][data-sec=fu],[data-pal=saffron][data-sec=fu]{--sec:#0F7F77;--onsec:#fff}
+[data-pal=ivory] [data-sec=st],[data-pal=ivory][data-sec=st],[data-pal=saffron][data-sec=st]{--sec:#B45F00;--onsec:#fff}
+[data-pal=ivory] [data-sec=ad],[data-pal=ivory][data-sec=ad],[data-pal=saffron][data-sec=ad]{--sec:#6A4FD8;--onsec:#fff}
+/* saffron's sidebar is navy: its menu uses the bright set */
+[data-pal=saffron] .ngrp[data-sec=ov]{--sec:#2DA8E3;--onsec:#04213A}[data-pal=saffron] .ngrp[data-sec=fu]{--sec:#2FCFC2;--onsec:#032E2B}
+[data-pal=saffron] .ngrp[data-sec=st]{--sec:#F7A93B;--onsec:#2B1700}[data-pal=saffron] .ngrp[data-sec=ad]{--sec:#A99BFF;--onsec:#1A1240}
+/* menu */
+.ngrp .nh::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sec);box-shadow:0 0 8px var(--sec);margin-inline-end:8px;flex:none}
+.ngrp .nh{justify-content:flex-start}.ngrp .nh i{margin-inline-start:auto}
+.ngrp .nh .lbl{color:var(--sec)}
+.ngrp .nav a svg,.ngrp a svg{color:var(--sec)}
+.ngrp a:hover,.ngrp a:focus-visible{background:linear-gradient(90deg,color-mix(in srgb,var(--sec) 24%,transparent),color-mix(in srgb,var(--sec) 8%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sec) 60%,transparent),0 0 18px -2px color-mix(in srgb,var(--sec) 60%,transparent)}
+.ngrp a:hover svg,.ngrp a:focus-visible svg{filter:drop-shadow(0 0 6px var(--sec)) drop-shadow(0 0 2px #fff8)}
+.ngrp a.on{background:color-mix(in srgb,var(--sec) 20%,transparent);text-shadow:0 0 12px color-mix(in srgb,var(--sec) 70%,transparent);box-shadow:0 0 22px -4px color-mix(in srgb,var(--sec) 75%,transparent)}
+.ngrp a.on svg{filter:drop-shadow(0 0 6px var(--sec))}
+.ngrp a.on::before{background:conic-gradient(from var(--a,0deg),var(--sec),#ffffff,var(--sec),color-mix(in srgb,var(--sec) 30%,transparent),var(--sec))}
+[data-pal=saffron] .ngrp a.on{background:var(--sec);color:var(--onsec);box-shadow:0 0 22px -2px var(--sec)}[data-pal=saffron] .ngrp a.on svg{color:var(--onsec)}
+[data-pal=ivory] .ngrp a.on{color:var(--sec)}
+.ngrp .rip{background:radial-gradient(circle,color-mix(in srgb,var(--sec) 60%,transparent),transparent 60%)}
+/* the page takes its section's colour */
+main .hero{border-inline-start:4px solid var(--sec)}
+main .kpi::before{background:linear-gradient(180deg,var(--sec),color-mix(in srgb,var(--sec) 55%,#fff))}
+main .kpi.warn::before{background:linear-gradient(180deg,#FFC04D,#F39A1E)}
+main .chips button[aria-pressed=true],main .pal button[aria-pressed=true]{background:var(--sec);color:var(--onsec);border-color:transparent;outline:0}
+main .chips button[aria-pressed=true] small{background:color-mix(in srgb,var(--onsec) 18%,transparent);color:var(--onsec)}
+main .chips button:hover{box-shadow:0 0 14px -2px color-mix(in srgb,var(--sec) 65%,transparent);border-color:var(--sec)}
+main h2::before{content:"";display:inline-block;width:4px;height:1em;border-radius:3px;background:var(--sec);margin-inline-end:8px;vertical-align:-2px}
+main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
+.heroMark .mk::after{background:radial-gradient(circle,color-mix(in srgb,var(--sec) 28%,transparent),transparent 62%)}
+.trow{border-inline-start-color:var(--sec)}
