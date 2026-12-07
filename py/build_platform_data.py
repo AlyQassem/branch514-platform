@@ -278,6 +278,31 @@ try:
     oi = oi[(oi.qty_last60.fillna(0) > 0) | (oi.uni & oi.stock.notna())]
     dump("order_items", [{"code": f"{int(x.material):06d}", "item": x.item_name, "stock": x.stock, "q30": x.qty_last30, "q60": x.qty_last60,
                           "price": x.avg_net_price, "abc": x.abc, "uni": bool(x.uni), "category": x.category} for _, x in oi.iterrows()])
+
+    # one row per day × pharmacist with every KPI ingredient (the browser sums any year / month / pharmacist filter).
+    # Definitions = the daily KPI cards (7 Dec 2026): ADS = all net ÷ days, ADT = sales invoices ÷ days,
+    # APT / RSP / BSU on cash INCLUDING cash returns (supervisor), PL ÷ total sales, Near Care = invoices with «Near Care».
+    CASH_R = ["Normal", "Online", "CashCustomer", "Return", "ReturnOnline", "ReturnCashCustomer"]
+    Ii, Ll = M["invoices"], M["lines"]
+    key = ["date", "user"]
+    nr_ = Ii[~Ii.is_return]
+    kd = Ii.groupby(key).net_before_vat.sum().rename("net").to_frame()
+    kd["inv"] = nr_.groupby(key).invoice.size()
+    for nm_, mask in [("cash", Ii.channel.eq("Cash") & ~Ii.inv_type.isin(["Online", "ReturnOnline"])), ("online", Ii.inv_type.isin(["Online", "ReturnOnline"])),
+                      ("ins", Ii.channel.eq("Insurance")), ("was", Ii.channel.eq("Wasfaty"))]:
+        kd[nm_] = Ii[mask].groupby(key).net_before_vat.sum()
+    cr_ = Ii[Ii.inv_type.isin(CASH_R)]
+    kd["cr_net"] = cr_.groupby(key).net_before_vat.sum(); kd["cr_inv"] = cr_.groupby(key).invoice.nunique()
+    kd["cr_units"] = Ll[Ll.inv_type.isin(CASH_R)].groupby(key).qty.sum()
+    kd["nc"] = nr_[nr_.customer.fillna("").str.contains("Near Care")].groupby(key).invoice.size()
+    kd["pl"] = Ll[Ll.private_label.fillna(False).astype(bool)].groupby(key).net_before_vat.sum()
+    dv = Ll.assign(d=Ll.material.astype(str).str.strip().str[0].map({"1": "med", "2": "cos", "3": "mlk", "4": "dpr"}).fillna("oth"))
+    kd = kd.join(dv.groupby(key + ["d"]).net_before_vat.sum().unstack(fill_value=0)).fillna(0).reset_index()
+    for c_ in ["med", "cos", "mlk", "dpr"]:
+        if c_ not in kd.columns:
+            kd[c_] = 0.0
+    dump("kpi_daily", [{"date": x.date, "pharmacist": x.user, **{c_: round(float(x[c_]), 2) for c_ in
+                        ["net", "inv", "cash", "online", "ins", "was", "cr_net", "cr_inv", "cr_units", "nc", "pl", "med", "cos", "mlk", "dpr"]}} for _, x in kd.iterrows()])
 except Exception as _e:
     print("WARNING dashboard/order extras skipped:", type(_e).__name__, _e)
 dump("about", [{"as_of": AS_OF.strftime("%Y-%m-%d"), "current_month": CUR, "mix_period": per,
