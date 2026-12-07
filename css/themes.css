@@ -1,0 +1,18 @@
+/* Four palettes from the United Pharmacy logo: navy #040F45, teal #27B9AF, sky #2DA8E3, orange #F39A1E.
+   Each palette changes ground, type and shape, not only colour. Chosen per user, saved with their profile. */
+:root{--r:14px}
+[data-pal=midnight]{color-scheme:dark;--page:#030B33;--side:#040F45;--card:#0A1A5C;--card2:#0E2270;--ink:#EEF2FF;--mut:#9AA6D6;--line:#1C2E7A;
+ --acc:#2DA8E3;--acc2:#27B9AF;--hot:#F39A1E;--good:#3DD6C4;--bad:#FF8A7A;--onacc:#040F45;--fb:Manrope,sans-serif;--fn:'Playfair Display',serif;--fa:'El Messiri',Cairo,sans-serif;
+ --r:18px;--sh:0 18px 40px -20px #000c;--bd:1px solid var(--line);--hero:linear-gradient(120deg,#0B1C66,#040F45 60%);--logoBg:transparent;--sideInk:var(--ink);--sideMut:var(--mut)}
+[data-pal=ivory]{color-scheme:light;--page:#FFFFFF;--side:#F6F8FB;--card:#FFFFFF;--card2:#F6F8FB;--ink:#040F45;--mut:#5B6485;--line:#E2E6F0;
+ --acc:#14958C;--acc2:#2DA8E3;--hot:#D97F06;--good:#14958C;--bad:#C8443A;--onacc:#fff;--fb:Manrope,sans-serif;--fn:'Cormorant Garamond',serif;--fa:'IBM Plex Sans Arabic',sans-serif;
+ --r:4px;--sh:none;--bd:1px solid var(--line);--hero:#FFFFFF;--logoBg:#040F45;--sideInk:var(--ink);--sideMut:var(--mut)}
+[data-pal=ocean]{color-scheme:dark;--page:linear-gradient(150deg,#0B6E8A 0%,#1590C4 45%,#27B9AF 100%) fixed;--side:#ffffff1f;--card:#ffffff26;--card2:#ffffff1a;--ink:#FFFFFF;--mut:#E0F4FA;--line:#ffffff40;
+ --acc:#FFFFFF;--acc2:#B9F3EC;--hot:#FFC46B;--good:#B9F3EC;--bad:#FFD0C7;--onacc:#0B6E8A;--fb:'Space Grotesk',sans-serif;--fn:'Space Grotesk',sans-serif;--fa:Tajawal,sans-serif;
+ --r:24px;--sh:0 10px 30px -12px #0435;--bd:1px solid var(--line);--hero:#ffffff14;--logoBg:#040F45;--sideInk:var(--ink);--sideMut:var(--mut)}
+[data-pal=saffron]{color-scheme:light;--page:#FFF8EF;--side:#040F45;--card:#FFFFFF;--card2:#FFF1DE;--ink:#1D1A33;--mut:#77708A;--line:#F3E2CB;
+ --acc:#F39A1E;--acc2:#27B9AF;--hot:#E8590C;--good:#17A398;--bad:#D9480F;--onacc:#1D1A33;--fb:Nunito,sans-serif;--fn:Nunito,sans-serif;--fa:Cairo,sans-serif;
+ --r:28px;--sh:0 14px 30px -18px #b8680f66;--bd:0;--hero:linear-gradient(110deg,#FFE3BC,#FFF8EF);--logoBg:transparent;--sideInk:#EEF2FF;--sideMut:#B8C0E6}
+/* Bengali / Hindi scripts for the worker screens */
+[lang=bn] body{font-family:'Noto Sans Bengali',var(--fb)}
+[lang=hi] body{font-family:'Noto Sans Devanagari',var(--fb)}

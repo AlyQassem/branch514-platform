@@ -1,0 +1,114 @@
+// Data layer. Cloud mode (Supabase, real logins) when config.js has a url and the page can reach it;
+// demo mode (this browser only, seed data) otherwise, e.g. inside the claude.ai preview.
+// Pages read Store.get() synchronously; every write is async and reloads the cache.
+(function (root) {
+  const KEY = 'p514_v1', DOMAIN = '@branch514.app';
+  const SEED = {
+    people: [
+      { id: 'ali', role: 'admin', name: { en: 'Dr Ali Qassem', ar: 'د. على قاسم' }, g: 'm', pos: 'على قاسم', lang: 'ar', pal: 'midnight', active: true },
+      { id: 'ahmed', role: 'pharmacist', name: { en: 'Dr Ahmed Ezzat', ar: 'د. أحمد عزت' }, g: 'm', pos: 'احمد عزت', lang: 'ar', pal: 'midnight', active: true },
+      { id: 'laila', role: 'pharmacist', name: { en: 'Dr Laila Yahya', ar: 'د. ليلى يحيى' }, g: 'f', pos: 'ليلى يحيى', lang: 'ar', pal: 'ivory', active: true },
+      { id: 'morouj', role: 'pharmacist', name: { en: 'Dr Morouj Omar', ar: 'د. مروج عمر' }, g: 'f', pos: 'مروج عمر', lang: 'ar', pal: 'saffron', active: true },
+      { id: 'waheed', role: 'assistant', name: { en: 'Waheed Al-Sheikh', ar: 'وحيد الشيخ' }, g: 'm', lang: 'hi', pal: 'ocean', phone: '', active: true },
+      { id: 'saeed', role: 'worker', name: { en: 'Saeed Al-Rahman', ar: 'سعيد الرحمن' }, g: 'm', lang: 'bn', pal: 'saffron', phone: '', active: true }
+    ],
+    roster: {
+      rotation: { start: '2026-10-25', week: { ali: [6, 18], laila: [6, 14], morouj: [14, 22], ahmed: [18, 6] }, swap: [['ali', 'ahmed'], ['laila', 'morouj']] },
+      overrides: [{ from: '2026-11-21', to: '2026-11-21', shifts: { ali: [6, 18], laila: [6, 14], morouj: [14, 22], ahmed: [18, 6] }, note: 'New week started a day early' }],
+      away: [{ id: 'laila', from: '2026-12-07', to: '2026-12-31', why: 'cover', where: '295' }]
+    },
+    tasks: [
+      { id: 't1', icon: 'clean', title: { en: 'Clean and sanitize the counter', ar: 'تنظيف وتعقيم الكاونتر', bn: 'কাউন্টার পরিষ্কার ও জীবাণুমুক্ত করুন', hi: 'काउंटर साफ़ और कीटाणुरहित करें' }, who: 'saeed', every: 'daily' },
+      { id: 't2', icon: 'shelf', title: { en: 'Arrange the baby milk shelf', ar: 'ترتيب رف الحليب', bn: 'শিশুর দুধের তাক গুছিয়ে রাখুন', hi: 'बेबी मिल्क की शेल्फ़ व्यवस्थित करें' }, who: 'saeed', every: 'daily' },
+      { id: 't3', icon: 'tag', title: { en: 'Change price labels (list from today’s price report)', ar: 'تغيير الـ Price label (من تقرير الأسعار)', bn: 'দামের লেবেল পরিবর্তন করুন', hi: 'प्राइस लेबल बदलें' }, who: 'waheed', every: 'daily' },
+      { id: 't4', icon: 'cal', title: { en: 'Expiry check: vitamins bay', ar: 'مراجعة الصلاحية: رف الفيتامينات', bn: 'মেয়াদ পরীক্ষা: ভিটামিন তাক', hi: 'एक्सपायरी जांच: विटामिन शेल्फ़' }, who: 'waheed', every: 'weekly' },
+      { id: 't5', icon: 'snow', title: { en: 'Clean fridge and log temperature', ar: 'تنظيف التلاجة وتسجيل الحرارة', bn: 'ফ্রিজ পরিষ্কার করুন ও তাপমাত্রা লিখুন', hi: 'फ्रिज साफ़ करें और तापमान लिखें' }, who: 'saeed', every: 'weekly' }
+    ],
+    calls: [
+      { id: 'c1', label: { en: 'Come to the counter', ar: 'تعال الكاونتر' }, msg: { en: 'Please come to the counter now.', hi: 'कृपया अभी काउंटर पर आइए।', bn: 'অনুগ্রহ করে এখনই কাউন্টারে আসুন।' } },
+      { id: 'c2', label: { en: 'Delivery arrived', ar: 'الطلبية وصلت' }, msg: { en: 'The delivery has arrived. Please come to receive and arrange it.', hi: 'डिलीवरी आ गई है। कृपया आकर सामान लें और लगाएँ।', bn: 'ডেলিভারি এসেছে। অনুগ্রহ করে এসে মাল গ্রহণ করে গুছিয়ে রাখুন।' } },
+      { id: 'c3', label: { en: 'Help with a customer', ar: 'مساعدة مع عميل' }, msg: { en: 'Please come and help with a customer.', hi: 'कृपया आकर एक ग्राहक की मदद करें।', bn: 'অনুগ্রহ করে এসে একজন গ্রাহককে সাহায্য করুন।' } },
+      { id: 'c4', label: { en: 'Clean an area', ar: 'تنظيف مكان' }, msg: { en: 'Please come and clean the area near the counter.', hi: 'कृपया आकर काउंटर के पास की जगह साफ़ करें।', bn: 'অনুগ্রহ করে এসে কাউন্টারের কাছের জায়গা পরিষ্কার করুন।' } }
+    ],
+    done: {}   // 'YYYY-MM-DD|taskId' -> {by, at}
+  };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const C = root.P514_CONFIG || {};
+  let sb = null, cloud = false, myKey = null, db;
+
+  const demoLoad = () => { try { db = JSON.parse(localStorage.getItem(KEY)) || clone(SEED); } catch (e) { db = clone(SEED); } };
+  const demoSave = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+
+  const chk = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  async function cloudLoad() {
+    const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    const [pp, rot, ov, aw, tk, dn, cl] = (await Promise.all([
+      sb.from('people').select('*').order('created_at'), sb.from('roster_rotation').select('*').maybeSingle(),
+      sb.from('roster_overrides').select('*').order('d_from'), sb.from('roster_away').select('*').order('d_from'),
+      sb.from('tasks').select('*').eq('active', true).order('created_at'), sb.from('task_done').select('*').gte('day', since),
+      sb.from('call_templates').select('*').order('sort')])).map(chk);
+    db = {
+      people: pp.map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: p.pal, phone: p.phone || '', active: p.active })),
+      roster: { rotation: rot ? { start: rot.start, week: rot.week, swap: rot.swap } : clone(SEED.roster.rotation),
+        overrides: ov.map(o => ({ rid: o.id, from: o.d_from, to: o.d_to, shifts: o.shifts, note: o.note })),
+        away: aw.map(a => ({ rid: a.id, id: a.person, from: a.d_from, to: a.d_to, why: a.why, where: a.place })) },
+      tasks: tk.map(x => ({ id: x.id, icon: x.icon, title: x.title, who: x.assignee, every: x.every })),
+      calls: cl.map(c => ({ id: c.id, label: c.label, msg: c.msg })),
+      done: Object.fromEntries(dn.map(d => [d.day + '|' + d.task, { by: d.by_key, at: d.at }]))
+    };
+  }
+  async function whoAmI() { myKey = chk(await sb.rpc('my_key')) || null; return myKey; }
+  const isAdmin = () => db && db.people.find(p => p.id === myKey)?.role === 'admin';
+
+  const Store = root.Store = {
+    get: () => db,
+    isCloud: () => cloud,
+    me: () => myKey,
+    person: id => db.people.find(p => p.id === id),
+    // returns 'demo' | 'login' | 'ready'
+    async init() {
+      if (C.url && C.key && root.supabase) {
+        try {
+          sb = root.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true } });
+          const { data } = await sb.auth.getSession();
+          cloud = true;
+          if (!data.session) return 'login';
+          if (!(await whoAmI())) { await sb.auth.signOut(); return 'login'; }
+          await cloudLoad(); return 'ready';
+        } catch (e) { console.warn('cloud unavailable, demo mode', e); cloud = false; }
+      }
+      demoLoad(); return 'demo';
+    },
+    async signIn(user, pass) {
+      const u = user.trim().toLowerCase(), email = u.includes('@') ? u : u + DOMAIN;
+      chk(await sb.auth.signInWithPassword({ email, password: pass }));
+      if (!(await whoAmI())) { await sb.auth.signOut(); throw new Error('not-linked'); }
+      await cloudLoad();
+    },
+    async signOut() { if (sb) await sb.auth.signOut(); myKey = null; },
+    async reset() { if (!cloud) { db = clone(SEED); demoSave(); } },
+    async upsertPerson(p, isNew) {
+      if (!cloud) { const i = db.people.findIndex(x => x.id === p.id); i < 0 ? db.people.push(p) : (db.people[i] = p); return demoSave(); }
+      const row = { key: p.id, role: p.role, name_en: p.name.en, name_ar: p.name.ar, gender: p.g, pos_user: p.pos || null, lang: p.lang, pal: p.pal, phone: p.phone || null, active: p.active };
+      if (isNew) chk(await sb.from('people').insert(row));
+      else if (p.id === myKey) chk(await sb.rpc('set_my_prefs', { p_lang: p.lang, p_pal: p.pal }));
+      else if (isAdmin()) chk(await sb.from('people').update(row).eq('key', p.id));
+      await cloudLoad();
+    },
+    async addAway(a) { if (!cloud) { db.roster.away.push(a); return demoSave(); }
+      chk(await sb.from('roster_away').insert({ person: a.id, d_from: a.from, d_to: a.to, why: a.why, place: a.where || null })); await cloudLoad(); },
+    async removeAway(i) { if (!cloud) { db.roster.away.splice(i, 1); return demoSave(); }
+      chk(await sb.from('roster_away').delete().eq('id', db.roster.away[i].rid)); await cloudLoad(); },
+    async addOverride(o) { if (!cloud) { db.roster.overrides.push(o); return demoSave(); }
+      chk(await sb.from('roster_overrides').insert({ d_from: o.from, d_to: o.to, shifts: o.shifts, note: o.note || null })); await cloudLoad(); },
+    async removeOverride(i) { if (!cloud) { db.roster.overrides.splice(i, 1); return demoSave(); }
+      chk(await sb.from('roster_overrides').delete().eq('id', db.roster.overrides[i].rid)); await cloudLoad(); },
+    async setWeek(week, swap) { if (!cloud) { db.roster.rotation.week = week; if (swap && swap.length) db.roster.rotation.swap = swap; return demoSave(); }
+      chk(await sb.from('roster_rotation').update({ week, swap: swap && swap.length ? swap : db.roster.rotation.swap }).eq('id', 1)); await cloudLoad(); },
+    async toggleDone(day, tid, by) { const k = day + '|' + tid;
+      if (!cloud) { db.done[k] ? delete db.done[k] : (db.done[k] = { by, at: new Date().toISOString() }); return demoSave(); }
+      if (db.done[k]) chk(await sb.from('task_done').delete().eq('task', tid).eq('day', day));
+      else chk(await sb.from('task_done').insert({ task: tid, day, by_key: by }));
+      await cloudLoad(); }
+  };
+})(window);
