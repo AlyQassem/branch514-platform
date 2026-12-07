@@ -37,6 +37,11 @@ const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقار
 const ROLE_DEF = { pharmacist: new Set([...PG_ALL, 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
 const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
 function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
+let mSheet = null;
+const PDESC = { home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'),
+  cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
+  orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
+  reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
 function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
 // "Last update": when the numbers were last recalculated (newest data set, settings excluded)
 let lastUpd = null, lastUpdBusy = false;
@@ -65,6 +70,20 @@ function shell() {
   const pg = pages();
   document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
     return `<div class="ngrp ${open ? 'open' : ''}" data-sec="${sk}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join('');
+  // phone: big bottom tab bar (one button per menu section) + a sheet with that section's pages as large tiles
+  let mb = document.getElementById('mbar'); if (!mb) { mb = document.createElement('nav'); mb.id = 'mbar'; mb.className = 'mbar'; document.body.appendChild(mb); }
+  const SEC_IC = { ov: 'branch', fu: 'cash', st: 'orders', ad: 'reports' };
+  let slots;
+  if (pg.length <= 5) slots = pg.map(p => ({ href: p, ic: p, lab: tn(p), on: p === cur, sec: (NAVG.find(g => g[1].includes(p)) || [, , 'ad'])[2] }));
+  else { slots = pg.includes('home') ? [{ href: 'home', ic: 'home', lab: tn('home'), on: cur === 'home', sec: 'ov' }] : [];
+    for (const [h, ps, sk] of NAVG) { const xs = ps.filter(p => pg.includes(p) && p !== 'home'); if (!xs.length) continue;
+      slots.push(xs.length === 1 ? { href: xs[0], ic: xs[0], lab: tn(xs[0]), on: cur === xs[0], sec: sk } : { sheet: sk, ic: SEC_IC[sk], lab: ({ st: AR() ? 'المخزون' : 'Stock' })[sk] || h, on: xs.includes(cur), sec: sk, xs }); } }
+  const sh = mSheet && slots.find(x => x.sheet === mSheet);
+  mb.innerHTML = (sh ? `<div class="msheet-bg" data-mclose="1"></div><div class="msheet" data-sec="${sh.sec}" role="dialog"><div class="msh-h"><b>${esc(sh.lab)}</b><button class="msh-x" data-mclose="1" aria-label="close">✕</button></div>
+      <div class="msh-g">${sh.xs.map(p => `<a class="mtile ${p === cur ? 'on' : ''}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b>${PDESC[p] ? `<small>${esc(PDESC[p]())}</small>` : ''}</a>`).join('')}</div></div>` : '')
+    + `<div class="mtabs" style="--n:${slots.length}">${slots.map(x => x.sheet
+      ? `<button class="mtab ${x.on ? 'on' : ''} ${mSheet === x.sheet ? 'open' : ''}" data-msec="${x.sheet}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></button>`
+      : `<a class="mtab ${x.on ? 'on' : ''}" href="#${x.href}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></a>`).join('')}</div>`;
   // quick controls live in a bar at the top of every page (easy to reach), not at the bottom of the menu
   const pgA = document.querySelector('#nav a.on'), here = pgA ? pgA.textContent.trim() : tn(cur);
   const tb = document.getElementById('topbar'); if (!tb) return;
@@ -526,15 +545,17 @@ function kpiAgg(rows) {
     bsu: div(s.cr_units, s.cr_inv), plShare: div(s.pl, s.net), ncRate: div(s.nc, phDays), ncDayRate: div(ncDays.size, d), onlineShare: div(s.online, s.net) };
 }
 // shared filter bar: year · month · pharmacist (or all together)
-const F = { year: null, month: 'all', who: 'all' };
+const F = { year: null, month: null, who: 'all' };   // month null = not chosen yet → opens on the current month
 function filterRows(rows, { who = F.who } = {}) {
   return rows.filter(r => { const d = dstr(r); return d.startsWith(F.year) && (F.month === 'all' || d.slice(5, 7) === F.month) && (who === 'all' || r.pharmacist === who); });
 }
 function filterBar(kd, { whoAll = true } = {}) {
   const years = [...new Set(kd.map(r => dstr(r).slice(0, 4)))].sort();
+  const lastYm = kd.reduce((a, r) => dstr(r) > a ? dstr(r) : a, '').slice(0, 7), nowYm = todayStr().slice(0, 7), openYm = kd.some(r => dstr(r).startsWith(nowYm)) ? nowYm : lastYm;
+  if (F.month === null) { F.year = openYm.slice(0, 4); F.month = openYm.slice(5, 7); }
   if (!years.includes(F.year)) F.year = years[years.length - 1];
   const months = [...new Set(kd.filter(r => dstr(r).startsWith(F.year)).map(r => dstr(r).slice(5, 7)))].sort();
-  if (F.month !== 'all' && !months.includes(F.month)) F.month = 'all';
+  if (F.month !== 'all' && !months.includes(F.month)) F.month = months.includes(openYm.slice(5, 7)) && F.year === openYm.slice(0, 4) ? openYm.slice(5, 7) : 'all';
   const people = [...new Set(kd.map(r => r.pharmacist))].sort();
   if (F.who !== 'all' && !people.includes(F.who)) F.who = 'all';
   const ar = AR(), MN = m => MON(`${F.year}-${m}`, ar);
@@ -597,27 +618,38 @@ function branch() {
   const TGL = [['net', L('Total sales', 'إجمالي المبيعات'), K.net, v => nf(v)], ['cash', L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), K.cash + K.online, v => nf(v)], ['ins', L('Insurance', 'التأمين'), K.ins, v => nf(v)], ['was', L('Wasfaty', 'وصفتي'), K.was, v => nf(v)],
     ['ads', 'ADS', K.ads, v => nf(v)], ['adt', 'ADT', K.adt, v => nf(v)], ['apt', 'APT', K.apt, v => nf(v, 1)], ['rsp', 'RSP', K.rsp, v => nf(v, 1)], ['bsu', 'BSU', K.bsu, v => nf(v, 2)],
     ['nc', L('Near Care (Rx per pharmacist-day)', 'نير كير (روشتة لكل يوم صيدلي)'), K.ncRate, v => pf(v, 0)], ['pl', L('Private label share', 'نسبة البراند الخاص'), K.plShare, v => pf(v, 1)], ['online', L('Online share', 'نسبة الأونلاين'), K.online / (K.net || 1), v => pf(v, 1)]];
-  const tgtTable = `<section class="card"><h2><span>🎯 ${L('Targets and achievement', 'التارجت والتحقيق')}</span><small>${scopeLabel()}</small></h2>
-    <div class="scroll"><table class="tgt"><thead><tr><th>KPI</th><th class="num">${L('Target', 'التارجت')}</th><th class="num">${L('Actual', 'الفعلي')}</th><th class="num">${L('Achievement', 'التحقيق')}</th><th style="width:30%"></th></tr></thead><tbody>
-    ${TGL.map(([k, lab, act, fmt]) => { const x = TG[k]; return `<tr><td><b>${esc(lab)}</b></td><td class="num">${x ? x.fmt(x.t) : '<span class="note">—</span>'}</td><td class="num">${fmt(act)}</td>
-      <td class="num">${x ? `<b class="${x.a >= 1 ? 'up' : 'dn'}">${pf(x.a, 0)}</b>` : '—'}</td><td>${x ? `<div class="bar ${x.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, x.a * 100)}%"></i></div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+  // targets first: one gauge card per KPI (ring = achievement, colour = on track / close / behind)
+  const ring = a => { const R = 40, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, a || 0));
+    return `<svg viewBox="0 0 100 100" class="gring"><circle cx="50" cy="50" r="${R}" class="gtrack"/><circle cx="50" cy="50" r="${R}" class="gval" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle">${pf(a, 0)}</text></svg>`; };
+  const SUMK = { net: tTot, cash: tCash, ins: tIns, was: tWas };
+  const gcard = ([k, lab, act, fmt], big) => { const x = TG[k]; if (!x) return `<div class="gcard none"><span class="glab">${esc(lab)}</span><b class="gact">${fmt(act)}</b><small>${L('No target set', 'مفيش تارجت متحدد')}</small></div>`;
+    const tone = x.a >= 1 ? 'ok' : x.a >= 0.9 ? 'mid' : 'bad', diff = act - x.t, full = SUMK[k];
+    return `<div class="gcard ${tone} ${big ? 'big' : ''}">${ring(x.a)}<div class="ginfo"><span class="glab">${esc(lab)}</span><b class="gact">${fmt(act)}</b>
+      <small>🎯 ${x.fmt(x.t)}${full ? ` · ${L('to date', 'لحد النهارده')}` : ''}</small>
+      <small class="gdiff ${diff >= 0 ? 'up' : 'dn'}">${diff >= 0 ? '▲' : '▼'} ${x.fmt(Math.abs(diff))} ${diff >= 0 ? L('above', 'فوق التارجت') : L('below', 'تحت التارجت')}</small>
+      ${full && full.target_full ? `<small>${L('Month', 'الشهر')} <bdi>${nf(full.target_full)}</bdi> · <bdi>${pf(act / full.target_full, 0)}</bdi></small>` : ''}</div></div>`; };
+  const tgtTable = `<section class="card tgtcard"><h2><span>🎯 ${L('Targets and achievement', 'التارجت والتحقيق')}</span><small>${scopeLabel()}</small></h2>
+    ${ym ? '' : `<p class="note">⚠️ ${L('Pick a month to compare with the sales targets.', 'اختار شهر عشان المقارنة بتارجت المبيعات.')}</p>`}
+    <div class="ggrid sales">${TGL.slice(0, 4).map((r, i) => gcard(r, i === 0)).join('')}</div>
+    <div class="ggrid">${TGL.slice(4).map(r => gcard(r)).join('')}</div>
+    <div class="glegend"><span class="ok">● ${L('on target', 'محقق')}</span><span class="mid">● ${L('90–99%', '٩٠–٩٩٪')}</span><span class="bad">● ${L('below 90%', 'أقل من ٩٠٪')}</span></div>
     <p class="note">${L('Sales targets come from the target file and are compared with the target to date (target × days passed ÷ days in month); ADS target = month target ÷ days in month. The other targets are set by the team below.', 'تارجت المبيعات من ملف التارجت ومقارن بتارجت لحد النهارده (التارجت × الأيام اللي عدت ÷ أيام الشهر)، وتارجت ADS = تارجت الشهر ÷ أيام الشهر. باقي التارجتات بيحطها الفريق من الزرار تحت.')}${one ? ' ' + L('Sales targets are branch-wide, so they are hidden for one pharmacist.', 'تارجت المبيعات للفرع كله، فمش بيظهر لصيدلي لوحده.') : ''}${!ym ? ' ' + L('Pick a month to see sales targets.', 'اختار شهر عشان يظهر تارجت المبيعات.') : ''}</p>
     ${can('cfgTargets') ? `<div class="row"><button class="btn ghost sm" id="tgtEdit">✏️ ${L('Set KPI targets', 'حدد تارجت الـ KPIs')}</button></div>` : ''}
     ${tgtOpen ? `<form id="fTgt" class="row" style="margin-top:12px">${[['adt', 'ADT', 1], ['apt', 'APT', 0.1], ['rsp', 'RSP', 0.1], ['bsu', 'BSU', 0.01], ['nc', L('Near Care %', 'نير كير %'), 1, true], ['pl', L('Private label %', 'البراند الخاص %'), 0.1, true], ['online', L('Online %', 'الأونلاين %'), 0.1, true]].map(([k, lab, st, pc]) =>
       `<label class="fld">${esc(lab)}<input type="number" name="${k}" step="${st}" min="0" value="${kt[k] == null ? '' : pc ? +(kt[k] * 100).toFixed(2) : kt[k]}" style="width:110px"></label>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}</section>`;
   const tiles = `<div class="kpis big">
-    ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Month target', 'تارجت الشهر')} ${nf(tTot.target_full)} · ${L('to date', 'لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`, '', TG.net)}
-    ${TG.cash ? kpiTile(L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), nf(K.cash + K.online), `${L('Month target', 'تارجت الشهر')} ${nf(tCash.target_full)}`, '', TG.cash) : ''}
-    ${TG.ins ? kpiTile(L('Insurance', 'التأمين'), nf(K.ins), `${L('Month target', 'تارجت الشهر')} ${nf(tIns.target_full)}`, '', TG.ins) : ''}
-    ${TG.was ? kpiTile(L('Wasfaty', 'وصفتي'), nf(K.was), `${L('Month target', 'تارجت الشهر')} ${nf(tWas.target_full)}`, '', TG.was) : ''}
-    ${kpiTile('ADS', nf(K.ads) + gr('ads'), L('Average daily sales', 'متوسط المبيعات اليومي'), '', TG.ads)}
-    ${kpiTile('ADT', nf(K.adt, 0) + gr('adt'), L('Average daily transactions', 'متوسط الفواتير اليومي'), '', TG.adt)}
-    ${kpiTile('APT', nf(K.apt, 1) + gr('apt'), L('Cash, returns included', 'كاش، بالمرتجع'), '', TG.apt)}
-    ${kpiTile('RSP', nf(K.rsp, 1) + gr('rsp'), L('Cash net ÷ units', 'صافي الكاش ÷ الوحدات'), '', TG.rsp)}
-    ${kpiTile('BSU', nf(K.bsu, 2) + gr('bsu'), L('Units per cash invoice', 'وحدات في فاتورة الكاش'), '', TG.bsu)}
-    ${kpiTile('Near Care', nf(K.nc) + gr('nc'), `${pf(K.ncRate, 0)} ${L('of pharmacist-days', 'من أيام الصيادلة')}`, K.ncRate >= 1 ? 'ok' : 'warn', TG.nc)}
-    ${kpiTile(L('Private label', 'البراند الخاص PL'), pf(K.plShare, 1) + gr('plShare'), `${nf(K.pl)} ${L('SAR', 'ريال')}`, '', TG.pl)}
-    ${kpiTile(L('Online', 'أونلاين'), nf(K.online) + gr('online'), `${pf(K.onlineShare, 1)} ${L('of sales', 'من المبيعات')}`, '', TG.online)}
+    ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Month target', 'تارجت الشهر')} ${nf(tTot.target_full)} · ${L('to date', 'لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`)}
+    ${kpiTile(L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), nf(K.cash + K.online), tCash ? `${L('Month target', 'تارجت الشهر')} ${nf(tCash.target_full)}` : '')}
+    ${kpiTile(L('Insurance', 'التأمين'), nf(K.ins), tIns ? `${L('Month target', 'تارجت الشهر')} ${nf(tIns.target_full)}` : '')}
+    ${kpiTile(L('Wasfaty', 'وصفتي'), nf(K.was), tWas ? `${L('Month target', 'تارجت الشهر')} ${nf(tWas.target_full)}` : '')}
+    ${kpiTile('ADS', nf(K.ads) + gr('ads'), L('Average daily sales', 'متوسط المبيعات اليومي'))}
+    ${kpiTile('ADT', nf(K.adt, 0) + gr('adt'), L('Average daily transactions', 'متوسط الفواتير اليومي'))}
+    ${kpiTile('APT', nf(K.apt, 1) + gr('apt'), L('Cash, returns included', 'كاش، بالمرتجع'))}
+    ${kpiTile('RSP', nf(K.rsp, 1) + gr('rsp'), L('Cash net ÷ units', 'صافي الكاش ÷ الوحدات'))}
+    ${kpiTile('BSU', nf(K.bsu, 2) + gr('bsu'), L('Units per cash invoice', 'وحدات في فاتورة الكاش'))}
+    ${kpiTile('Near Care', nf(K.nc) + gr('nc'), `${pf(K.ncRate, 0)} ${L('of pharmacist-days', 'من أيام الصيادلة')}`, K.ncRate >= 1 ? 'ok' : 'warn')}
+    ${kpiTile(L('Private label', 'البراند الخاص PL'), pf(K.plShare, 1) + gr('plShare'), `${nf(K.pl)} ${L('SAR', 'ريال')}`)}
+    ${kpiTile(L('Online', 'أونلاين'), nf(K.online) + gr('online'), `${pf(K.onlineShare, 1)} ${L('of sales', 'من المبيعات')}`)}
   </div>${vsLM}`;
   // analysis sentences (rule-based, like the supervisor's daily message)
   const types = [{ n: L('Cash', 'كاش'), v: K.cash }, { n: L('Insurance', 'تأمين'), v: K.ins }, { n: L('Wasfaty', 'وصفتي'), v: K.was }, { n: L('Online', 'أونلاين'), v: K.online }];
@@ -648,8 +680,8 @@ function branch() {
   const branchWide = one ? `<small>${L('whole branch', 'الفرع كله')}</small>` : '';
   const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${barChart(mk.map(x => ({ x: MON(x.m, ar), label: `${x.m}: ${nf(x.k[k], d)}`, vals: [x.k[k]] })), [lab], { h: 170, W: 340 })}</div>`;
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
-  <section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>
   ${tgtTable}
+  <section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>
   <section class="card insight"><h2><span>🧭 ${L('Performance analysis', 'تحليل الأداء')}</span><small>${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>
   <section class="grid2">
     <div class="card"><h2>${L('Sales types share', 'نسبة أنواع البيع')}</h2>${donut(types, kfmt(K.net), L('total', 'الإجمالي'))}</div>
@@ -918,9 +950,11 @@ let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
 const VIEWS = { home, branch, team, numbers, cash, was, ins, orders, stock, reports, shifts, tasks, settings };
-function render() { shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div>`); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
+function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
+function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div>`); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
 function loginView(err) {
+  hideSplash();
   const L = I18N[loginLang]; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight';
   document.querySelector('.app').innerHTML = `<main class="loginpage">
     <form class="card loginbox" id="fLogin"><div class="brand login"><span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(L.br)}</b><span>${esc(L.loc)}</span></div></div>
@@ -986,11 +1020,15 @@ async function onClick(e) {
   if (b.id === 'clr') { pending = []; return render(); }
   if (b.id === 'runPy') return doRun();
   if (b.id === 'permsDef') { const f = b.closest('form'); for (const p of S.get().people) for (const i of f.querySelectorAll(`input[name^="${CSS.escape(p.id + '|')}"]`)) { i.checked = permDef(p.role, i.name.split('|')[1]); i.parentElement.classList.remove('chg'); } return; }
+  if (b.dataset.msec) { mSheet = mSheet === b.dataset.msec ? null : b.dataset.msec; return shell(); }
+  if (b.dataset.mclose) { mSheet = null; return shell(); }
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
   if (b.dataset.copy !== undefined) { const v = b.dataset.copy; try { await navigator.clipboard.writeText(v); } catch (x) { const t_ = document.createElement('textarea'); t_.value = v; document.body.appendChild(t_); t_.select(); document.execCommand('copy'); t_.remove(); }
     setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = '📋'; b.classList.remove('ok'); }, 1400); }, 260); return; }
   if (b.id === 'tgtEdit') { tgtOpen = !tgtOpen; return render(); }
   if (b.id === 'refresh') {   // newest app version + newest numbers: drop the offline copy and reload
+    let sp = document.getElementById('splash'); if (!sp) { document.body.insertAdjacentHTML('afterbegin', `<div id="splash" class="out"><div class="spl"><div class="splring"></div><div class="mk">${MARK}</div></div><b class="spltx">United Pharmacy · 514</b></div>`); sp = document.getElementById('splash'); }
+    sp.getBoundingClientRect(); sp.classList.remove('out'); await new Promise(r => setTimeout(r, 450));
     try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch (x) {}
     location.reload(); return new Promise(() => {}); }
   if (b.id === 'palOpen') { palOpen = !palOpen; return shell(); }
@@ -1068,6 +1106,6 @@ document.addEventListener('dragover', e => { if (e.target.closest && e.target.cl
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (!d) return; e.preventDefault();
   for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
-window.addEventListener('hashchange', () => { trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
+window.addEventListener('hashchange', () => { mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'ready') me = S.me(); render(); });
 }
