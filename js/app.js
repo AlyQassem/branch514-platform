@@ -144,9 +144,9 @@ function reports() {
         <b>${L('Drag report files here', 'اسحب ملفات التقارير هنا')}</b><span class="note">${L('or', 'أو')}</span>
         <div class="row" style="justify-content:center"><label class="btn" style="cursor:pointer">📄 ${L('Choose files', 'اختار ملفات')}<input type="file" id="pick" multiple accept=".xlsx,.xls" hidden></label>
         <label class="btn ghost" style="cursor:pointer">📁 ${L('Choose the whole 514 Analysis folder (first time)', 'اختار فولدر 514 Analysis كله (أول مرة)')}<input type="file" id="pickdir" webkitdirectory hidden></label></div></div>
-      ${pickMsg ? `<p class="note" style="color:var(--acc)">${esc(pickMsg)}</p>` : ''}
+      ${pickMsg ? `<p class="note" style="color:var(--acc);font-weight:700;font-size:1.05em">${esc(pickMsg)}</p>` : ''}
+      ${pending.length ? `<div class="row" style="margin-top:12px"><button class="btn" id="up" ${busy ? 'disabled' : ''}>${L('Upload', 'ارفع')} (${pending.length})</button><button class="btn ghost" id="clr" ${busy ? 'disabled' : ''}>${L('Clear', 'امسح')}</button></div>` : ''}
       <div class="list" style="margin-top:12px">${pending.map((p, i) => `<div class="item"><div class="grow"><b>${esc(p.file.name)}</b><span>${(p.file.size / 1024).toFixed(0)} KB${p.status ? ' · ' + esc(p.status) : ''}</span></div>${folderSel(i, p.folder)}${Reports.byId[p.folder]?.mode === 'month' ? `<input type="month" data-pm="${i}" value="${p.period}">` : ''}</div>`).join('')}</div>
-      ${pending.length ? `<div class="row" style="margin-top:12px"><button class="btn" id="up" ${busy ? 'disabled' : ''}>${L('Upload', 'ارفع')} (${pending.length})</button><button class="btn ghost" id="clr">${L('Clear', 'امسح')}</button></div>` : ''}
       <p class="note">${L('Monthly reports replace the same month’s file; stock, targets, list and Wasfaty replace the current file.', 'التقارير الشهرية بتستبدل ملف نفس الشهر، والمخزون والتارجت والليست ووصفتي بيستبدلوا الملف الحالي.')}</p>
 </div>
     <div class="card"><h2>${L('2 · Update the numbers', '٢ · حدّث الأرقام')}</h2>
@@ -161,15 +161,18 @@ function reports() {
     </tbody></table></div></section>`;
 }
 async function doUpload() {
-  busy = true; render();
+  busy = true; const todo = pending.filter(p => p.folder).length; let n = 0, bad = 0; render();
   for (const p of pending) {
+    pickMsg = L(`Uploading ${n + 1} of ${todo}… keep this page open.`, `بيرفع ${n + 1} من ${todo}… سيب الصفحة مفتوحة.`);
     if (!p.folder) { p.status = L('pick a type', 'اختار النوع'); continue; }
     try { p.status = L('uploading…', 'بيترفع…'); render();
       const path = p.path || Reports.pathFor(p.folder, p.period, p.file.name);
-      await S.uploadReport(p.file, p.folder, Reports.byId[p.folder].mode === 'month' ? p.period : null, path); p.status = '✓'; p.done = true;
-    } catch (e) { p.status = '✗ ' + e.message; }
+      await S.uploadReport(p.file, p.folder, Reports.byId[p.folder].mode === 'month' ? p.period : null, path); p.status = '✓'; p.done = true; n++;
+    } catch (e) { p.status = '✗ ' + e.message; n++; bad++; }
   }
-  pending = pending.filter(p => !p.done); busy = false; repList = null; render();
+  pending = pending.filter(p => !p.done); busy = false; repList = null;
+  pickMsg = bad ? L(`Finished: ${todo - bad} uploaded, ${bad} failed (see below).`, `خلص: اترفع ${todo - bad}، و${bad} فشلوا (شوفهم تحت).`) : L(`Done ✓ all ${todo} files uploaded. Now press “Update numbers now”.`, `تم ✓ اترفع ${todo} ملف كلهم. دلوقتي اضغط «حدّث الأرقام دلوقتي».`);
+  render();
 }
 async function doRun() {
   busy = true; runLog = []; const log = m => { runLog.push(m); render(); };
