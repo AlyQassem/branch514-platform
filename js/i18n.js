@@ -17,8 +17,8 @@ window.I18N = {
     baseT: 'Weekly rotation', baseS: 'Base week and who swaps with whom every week', save: 'Save', swapW: 'swaps with',
     tasksT: 'My tasks today', allT: 'Team tasks today', doneN: (a, b) => `${a} of ${b} done`, daily: 'Daily', weekly: 'Weekly',
     setT: 'My settings', setS: 'Saved on your account', demo: 'Demo data in this browser only. Real logins and shared data come with the database.', reset: 'Reset demo data',
-    adminOnly: 'Only the admin can change the roster.', user: 'User name', pass: 'Password', signin: 'Sign in', out: 'Sign out',
-    bad: 'Wrong user name or password.', notLinked: 'This login is not linked to a team member. Ask the admin.',
+    adminOnly: 'Only the admin can change the roster.', user: 'Employee (SAP) number', pass: 'Password', signin: 'Sign in', out: 'Sign out',
+    bad: 'Wrong number or password.', notLinked: 'This login is not linked to a team member. Ask the admin.',
     newLogin: e => `Added. Now create the login ${e} in Supabase → Authentication → Users (Auto Confirm).`
   },
   ar: {
@@ -37,8 +37,8 @@ window.I18N = {
     baseT: 'التبديل الأسبوعي', baseS: 'الأسبوع الأساسي ومين بيبدّل مع مين كل أسبوع', save: 'حفظ', swapW: 'بيبدّل مع',
     tasksT: 'مهامي النهارده', allT: 'مهام الفريق النهارده', doneN: (a, b) => `${a} من ${b} خلصت`, daily: 'يومي', weekly: 'أسبوعي',
     setT: 'إعداداتي', setS: 'بتتحفظ على حسابك', demo: 'بيانات تجريبية في المتصفح ده بس. اللوجين الحقيقي والبيانات المشتركة هييجوا مع قاعدة البيانات.', reset: 'رجّع البيانات التجريبية',
-    adminOnly: 'الأدمن بس اللي يقدر يعدّل الجدول.', user: 'اسم المستخدم', pass: 'الباسورد', signin: 'دخول', out: 'خروج',
-    bad: 'اسم المستخدم أو الباسورد غلط.', notLinked: 'الحساب ده مش مربوط بحد في الفريق. كلّم الأدمن.',
+    adminOnly: 'الأدمن بس اللي يقدر يعدّل الجدول.', user: 'الرقم الوظيفي (رقم الساب)', pass: 'الباسورد', signin: 'دخول', out: 'خروج',
+    bad: 'الرقم أو الباسورد غلط.', notLinked: 'الحساب ده مش مربوط بحد في الفريق. كلّم الأدمن.',
     newLogin: e => `اتضاف. اعمل له حساب ${e} من Supabase ← Authentication ← Users (Auto Confirm).`
   },
   bn: {

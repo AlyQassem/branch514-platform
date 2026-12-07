@@ -130,7 +130,7 @@ function loginView(err) {
   const L = I18N[loginLang]; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight';
   document.querySelector('.app').innerHTML = `<main style="margin:auto;max-width:420px;min-height:100vh;align-content:center">
     <form class="card" id="fLogin" style="display:grid;gap:14px"><div class="brand"><img src="assets/logo.jpg" alt="United Pharmacy"><div><b>${esc(L.br)}</b><span>${esc(L.loc)}</span></div></div>
-    <label class="fld">${esc(L.user)}<input name="u" autocomplete="username" required dir="ltr" placeholder="ali"></label>
+    <label class="fld">${esc(L.user)}<input name="u" autocomplete="username" required dir="ltr" inputmode="numeric" placeholder="123456"></label>
     <label class="fld">${esc(L.pass)}<input name="p" type="password" autocomplete="current-password" required dir="ltr"></label>
     ${err ? `<p class="note" style="color:var(--bad)">${esc(err)}</p>` : ''}
     <button class="btn">${esc(L.signin)}</button>
