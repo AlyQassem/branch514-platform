@@ -206,7 +206,7 @@ const APP_HTML = document.querySelector('.app').innerHTML;
 // ---------- events ----------
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.id === 'pick') { pickMsg = L(`${el.files.length} files chosen.`, `اخترت ${el.files.length} ملف.`); for (const f of el.files) pending.push({ file: f, folder: Reports.guess(f.name), period: thisMonth() }); return render(); }
+  if (el.id === 'pick') { pickMsg = L(`${el.files.length} files chosen.`, `اخترت ${el.files.length} ملف.`); for (const f of el.files) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); return render(); }
   if (el.id === 'pickdir') { const fs = [...el.files].sort((a, b) => a.lastModified - b.lastModified); const seen = {};
     for (const f of fs) { const m = Reports.fromFolderPath(f.webkitRelativePath || f.name); if (m) seen[m.path] = { file: f, folder: m.folder, period: m.period || thisMonth(), path: m.path }; }
     pending = Object.values(seen); pickMsg = L(`Found ${el.files.length} files in the folder, ${pending.length} recognised as reports.`, `لقيت ${el.files.length} ملف في الفولدر، منهم ${pending.length} اتعرفوا كتقارير.`); return render(); }
@@ -259,7 +259,7 @@ let newNote = null;
 document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('#drop')) { e.preventDefault(); e.target.closest('#drop').classList.add('over'); } });
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (!d) return; e.preventDefault();
-  for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: thisMonth() }); render(); });
+  for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
 window.addEventListener('hashchange', () => { if (S.get() && (!S.isCloud() || S.me())) render(); });
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'ready') me = S.me(); render(); });
 }

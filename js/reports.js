@@ -15,11 +15,19 @@
     { id: '10 Shift Details Report', mode: 'keep', en: 'Shift details', ar: 'تفاصيل الشيفت', kw: ['shift detail'] },
     { id: '11 Shift Summary Report', mode: 'month', en: 'Shift summary', ar: 'ملخص الشيفت', kw: ['shift summary'] },
     { id: '12 Invoice Types Report', mode: 'keep', en: 'Invoice types', ar: 'أنواع الفواتير', kw: ['invoice type'] },
-    { id: "13 Item's Types Report", mode: 'keep', en: 'Item types', ar: 'أنواع الأصناف', kw: ["item's type", 'item type', 'items type'] },
+    { id: "13 Item's Types Report", mode: 'keep', en: 'Item types', ar: 'أنواع الأصناف', kw: ["item's type", "items' type", 'item type', 'items type'] },
     { id: '14 Sales Payment Type Report', mode: 'keep', en: 'Payment types', ar: 'طرق الدفع', kw: ['payment'] },
     { id: '15 POS Report-Cash Balance Report', mode: 'keep', en: 'Cash balance (POS)', ar: 'رصيد الكاش (POS)', kw: ['cash balance', 'pos report'] }
   ];
   const byId = Object.fromEntries(FOLDERS.map(f => [f.id, f]));
+  // a folder on disk may be spelled a bit differently (e.g. «15 POS Repor-…», another apostrophe): match by its number
+  const byNum = Object.fromEntries(FOLDERS.map(f => [f.id.split(' ')[0], f]));
+  const folderOf = seg => byId[seg] || (/^\d{1,2}\s/.test(seg) ? byNum[seg.split(/\s/)[0]] : null);
+  // month from a company file name like «… 1-12 to 6-12 2026.xlsx» → '2026-12' (end date wins)
+  function fileMonth(name) {
+    const m = name.match(/(\d{1,2})-(\d{1,2})\s*to\s*(\d{1,2})-(\d{1,2})\s*(\d{4})/i);
+    return m && +m[4] >= 1 && +m[4] <= 12 ? `${m[5]}-${String(+m[4]).padStart(2, '0')}` : null;
+  }
   const ext = n => (n.match(/\.[^.]+$/) || ['.xlsx'])[0].toLowerCase();
 
   // guess the folder from a file name (the pharmacist can change it before upload)
@@ -39,14 +47,14 @@
   // first-time upload of the whole «514 Analysis» folder: map each relative path into the same layout
   function fromFolderPath(rel) {
     const parts = rel.split('/'); if (parts.length < 2) return null;
-    const i = parts.findIndex(p => byId[p]); if (i < 0) return null;
-    const folder = parts[i], f = byId[folder], name = parts[parts.length - 1];
+    const i = parts.findIndex(p => folderOf(p)); if (i < 0) return null;
+    const f = folderOf(parts[i]), folder = f.id, name = parts[parts.length - 1];
     if (!/\.xls/i.test(name)) return null;
     let period = null;
     if (f.mode === 'month') {
-      const mm = parts.slice(i + 1).join('/').match(/(\d{1,2})-(\d{4})/);
-      if (!mm) return null;
-      period = `${mm[2]}-${String(+mm[1]).padStart(2, '0')}`;
+      // the file name's own dates win over the sub-folder name (a sub-folder was once typed «12-2022»)
+      period = fileMonth(name);
+      if (!period) { const mm = parts.slice(i + 1, -1).join('/').match(/(\d{1,2})-(\d{4})/); if (!mm) return null; period = `${mm[2]}-${String(+mm[1]).padStart(2, '0')}`; }
     }
     return { folder, period, path: pathFor(folder, period, name) };
   }
@@ -94,5 +102,5 @@
     return out;
   }
 
-  root.Reports = { FOLDERS, byId, guess, pathFor, fromFolderPath, run };
+  root.Reports = { FOLDERS, byId, guess, fileMonth, pathFor, fromFolderPath, run };
 })(window);
