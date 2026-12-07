@@ -92,7 +92,22 @@
     }
     const step = async (title, script, args) => {
       log(title);
-      await P.runPythonAsync(`import sys, runpy, os\nos.chdir('/py')\nsys.path.insert(0, '/py')\nsys.argv = ${JSON.stringify([script, ...args])}\nrunpy.run_path('/py/${script}', run_name='__main__')`);
+      P.setStdout({ batched: t => { if (t.trim()) log('  ' + t.trim()); } });
+      // on error, say where in OUR scripts it broke (file:line + code) and the short message, not a long pandas repr
+      await P.runPythonAsync(`import sys, runpy, os, traceback
+os.chdir('/py')
+if '/py' not in sys.path: sys.path.insert(0, '/py')
+sys.argv = ${JSON.stringify([script, ...args])}
+try:
+    runpy.run_path('/py/${script}', run_name='__main__')
+except SystemExit:
+    pass
+except Exception as e:
+    fr = [f for f in traceback.extract_tb(e.__traceback__) if f.filename.startswith('/py/')] or traceback.extract_tb(e.__traceback__)
+    f = fr[-1]
+    msg = ' '.join(str(e).split())
+    msg = msg if len(msg) <= 300 else msg[:150] + ' … ' + msg[-120:]
+    raise RuntimeError(f"{type(e).__name__} in {os.path.basename(f.filename)} line {f.lineno}: {(f.line or '').strip()[:160]} → {msg}") from None`);
     };
     await step('Building the branch model (1/3)…', 'build_model.py', [ROOT, '/out']);
     await step('Computing the platform numbers (2/3)…', 'build_platform_data.py', [ROOT, '/out/model.pkl', '/out/platform']);

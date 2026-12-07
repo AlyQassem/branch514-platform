@@ -46,6 +46,8 @@ def cash_balance():
             if r and r[0] == "P514" and len(r) >= 12:
                 out.append({"time": r[1], "type": r[2], "user": r[3], "opening": num(r[4]), "cash_sales": num(r[5]), "cleared": num(r[6]),
                             "actual": num(r[7]), "expected": num(r[8]), "variance": num(r[9]), "pos": str(r[10]), "shift_no": str(r[11])})
+    if not out:      # folder not uploaded yet: an empty table, so the rest of the pages still build
+        return pd.DataFrame(columns=["time", "type", "user", "opening", "cash_sales", "cleared", "actual", "expected", "variance", "pos", "shift_no"]).astype({"time": "datetime64[ns]"})
     df = pd.DataFrame(out); df["time"] = pd.to_datetime(df["time"])
     # a closing exported before the drawer was counted shows actual / variance = "N/A": not a real closing yet, skip it
     df = df[df.actual.notna() & df.variance.notna()]
@@ -77,7 +79,10 @@ def _period_start(p):
 
 def _table(folder, first):
     # period totals can't be merged; use the export that starts earliest (the cumulative one)
-    p = min(_files(folder), key=_period_start); hdr = None; out = []; period = ""
+    fs = _files(folder)
+    if not fs:
+        return pd.DataFrame(), ""
+    p = min(fs, key=_period_start); hdr = None; out = []; period = ""
     for r in _rows(p):
         if r and str(r[0]).startswith("Branch"):
             period = " ".join(str(x) for x in r[1:])

@@ -152,7 +152,7 @@ function reports() {
     <div class="card"><h2>${L('2 · Update the numbers', '٢ · حدّث الأرقام')}</h2>
       <p class="note">${L('Runs the same calculations as today’s platform, inside this browser. Best on the branch PC; takes a few minutes.', 'بيشغّل نفس حسابات المنصة الحالية جوه المتصفح ده. الأفضل من كمبيوتر الفرع، وبياخد كام دقيقة.')}</p>
       <button class="btn" id="runPy" ${busy || !(repList || []).length ? 'disabled' : ''}>${L('Update numbers now', 'حدّث الأرقام دلوقتي')}</button>
-      <pre class="note" style="white-space:pre-wrap;margin-top:12px">${esc(runLog.slice(-8).join('\n'))}</pre></div>
+      <pre class="note" style="white-space:pre-wrap;margin-top:12px">${esc(runLog.slice(-14).join('\n'))}</pre></div>
   </section>
   <section class="card"><h2><span>${L('Files on the platform', 'الملفات اللي على المنصة')}</span><small>${(repList || []).length}</small></h2>
     <div class="scroll"><table class="stack"><thead><tr><th>${L('Report', 'التقرير')}</th><th>${L('Files', 'ملفات')}</th><th>${L('Latest month', 'آخر شهر')}</th><th>${L('Last upload', 'آخر رفع')}</th></tr></thead><tbody>
@@ -183,7 +183,7 @@ async function doRun() {
     log(L('Saving results…', 'بيحفظ النتايج…'));
     await S.saveDatasets(out, asOf);
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
-  } catch (e) { log('✗ ' + String(e.message || e).split('\n').filter(Boolean).slice(-3).join(' | ')); }
+  } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); log('✗ ' + (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, '')); }
   busy = false; dsInfo = null; repList = null; render();
 }
 
