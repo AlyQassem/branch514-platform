@@ -711,3 +711,10 @@ table{font-size:14.5px}th{font-size:13.5px}
 .trpick>button{justify-self:start}.tryr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tryr .yb{font-weight:800;min-width:64px}
 .trpick button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:transparent}
 .trpick{display:flex!important;flex-wrap:wrap;gap:12px;align-items:end;padding:0!important;border:0!important;background:none!important;margin:0 0 12px!important}.trpick select{min-width:130px}
+/* faster, calmer page switch (7 Dec) */
+@keyframes upq{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+main.enter>*{animation:upq .16s ease-out both!important;animation-delay:0s!important}
+.heroMark .pt{animation:mkInT .35s ease-out both,mkFloat 7s ease-in-out .4s infinite!important}
+.heroMark .pb{animation:mkInB .35s ease-out both,mkFloat 7s ease-in-out .6s infinite!important}
+.heroMark .po{animation:mkInO .35s ease-out both,mkFloat 7s ease-in-out .8s infinite!important}
+.fx .mk .pt,.fx .mk .pb,.fx .mk .po{animation-duration:.4s!important;animation-delay:0s!important}
