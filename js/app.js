@@ -3,7 +3,8 @@ const S = Store, R = Roster;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pad = n => String(n).padStart(2, '0');
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const H = document.documentElement, main = document.getElementById('main');
+const H = document.documentElement;
+const M = () => document.getElementById('main');   // re-read: the login screen replaces the layout
 let me = 'ali', wk = R.weekStart(todayStr());
 try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 
@@ -123,7 +124,7 @@ function settings() {
 }
 
 const VIEWS = { home, shifts, tasks, settings };
-function render() { shell(); main.innerHTML = VIEWS[route()](); }
+function render() { shell(); M().innerHTML = VIEWS[route()](); }
 let loginLang = 'en';
 function loginView(err) {
   const L = I18N[loginLang]; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight';
@@ -135,7 +136,7 @@ function loginView(err) {
     <button class="btn">${esc(L.signin)}</button>
     <div class="pal">${LANGS.slice(0, 2).map(([id, n]) => `<button type="button" data-llang="${id}" aria-pressed="${id === loginLang}">${n}</button>`).join('')}</div></form></main>`;
 }
-function errBox(e) { const n = document.createElement('p'); n.className = 'note'; n.style.color = 'var(--bad)'; n.textContent = (user().lang === 'ar' ? 'حصلت مشكلة: ' : 'Something went wrong: ') + (e.message || e); main.prepend(n); }
+function errBox(e) { const n = document.createElement('p'); n.className = 'note'; n.style.color = 'var(--bad)'; n.textContent = (user().lang === 'ar' ? 'حصلت مشكلة: ' : 'Something went wrong: ') + (e.message || e); M().prepend(n); }
 const APP_HTML = document.querySelector('.app').innerHTML;
 
 // ---------- events ----------
@@ -175,7 +176,7 @@ document.addEventListener('submit', async e => {
     newNote = id; }
   else if (f.id === 'fPhones') { for (const w of S.get().people.filter(isStaff)) if (v[w.id] !== undefined) { w.phone = v[w.id]; await S.upsertPerson(w); } }
   render();
-  if (newNote && S.isCloud()) { const n = document.createElement('p'); n.className = 'note'; n.textContent = t('newLogin')(newNote + '@branch514.app'); main.prepend(n); newNote = null; }
+  if (newNote && S.isCloud()) { const n = document.createElement('p'); n.className = 'note'; n.textContent = t('newLogin')(newNote + '@branch514.app'); M().prepend(n); newNote = null; }
   } catch (x) { render(); errBox(x); }
 });
 let newNote = null;
