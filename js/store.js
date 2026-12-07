@@ -121,6 +121,16 @@
     },
     // shared team settings (e.g. order rules) live in datasets too, readable by all pharmacists
     async saveConfig(name, data) { if (!cloud) return; chk(await sb.from('datasets').upsert({ name, audience: 'pharm', data, updated_by: myKey, updated_at: new Date().toISOString() })); },
+    // tracking results (db/08_tracking.sql); demo mode keeps them in this browser
+    async trackActions(tracker) {
+      if (!cloud) { try { return (JSON.parse(localStorage.getItem('p514_trk')) || []).filter(a => a.tracker === tracker); } catch (e) { return []; } }
+      const since = new Date(Date.now() - 200 * 864e5).toISOString();
+      return chk(await sb.from('tracking_actions').select('*').eq('tracker', tracker).gte('at', since).order('at').limit(5000));
+    },
+    async addTrackAction(a) {
+      if (!cloud) { let x = []; try { x = JSON.parse(localStorage.getItem('p514_trk')) || []; } catch (e) {} x.push({ ...a, by_key: myKey || 'demo', at: new Date().toISOString() }); localStorage.setItem('p514_trk', JSON.stringify(x)); return; }
+      chk(await sb.from('tracking_actions').insert({ ...a, by_key: myKey }));
+    },
     async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
     async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of').eq('name', name).maybeSingle()); return r; },
     async toggleDone(day, tid, by) { const k = day + '|' + tid;

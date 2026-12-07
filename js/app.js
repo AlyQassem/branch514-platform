@@ -13,6 +13,7 @@ const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
   numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
+  cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 10v4m12-4v4', was: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2', ins: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -28,7 +29,7 @@ const nm = p => (user().lang === 'ar' ? p.name.ar : p.name.en) || p.name.en;
 const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
-function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'branch', 'team', 'orders', 'stock', 'reports', 'shifts', 'tasks', 'settings']; }
+function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'branch', 'team', 'cash', 'was', 'ins', 'orders', 'stock', 'reports', 'shifts', 'tasks', 'settings']; }
 
 function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
@@ -36,7 +37,11 @@ function shell() {
   document.querySelector('.app').classList.toggle('mini', mini);
   document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
   const cur = route();
-  document.getElementById('nav').innerHTML = pages().map(p => `<a href="#${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`).join('');
+  const link = p => `<a href="#${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
+  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'team']], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins']],
+    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock']], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks', 'settings']]];
+  const pg = pages();
+  document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps]) => { const xs = ps.filter(p => pg.includes(p)); return xs.length ? `<div class="ngrp"><span class="nh lbl">${esc(h)}</span>${xs.map(link).join('')}</div>` : ''; }).join('');
   const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button>${installBtn()}</div>
     ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}`;
   document.getElementById('meBox').innerHTML = S.isCloud()
@@ -589,7 +594,209 @@ function team() {
     <p class="note">${L('Same definitions as the daily KPI cards: ADS = all sales ÷ working days, ADT = sales invoices ÷ days, APT / RSP / BSU on cash including cash returns, PL = private label ÷ total sales, Near Care = prescriptions (branch: per pharmacist-day).', 'نفس تعريفات الكارت اليومي: ADS = كل المبيعات ÷ أيام الشغل، ADT = فواتير البيع ÷ الأيام، APT وRSP وBSU على الكاش بالمرتجع، PL = البراند الخاص ÷ إجمالي المبيعات، نير كير = عدد الروشتات (للفرع: لكل يوم صيدلي).')}</p></section>`;
 }
 
-const VIEWS = { home, branch, team, numbers, orders, stock, reports, shifts, tasks, settings };
+// ---------- follow-up lists: cash repurchase, Wasfaty refills, insurance chronic refills ----------
+// Lists come from «Update numbers now» (datasets trk_cash / trk_was / trk_ins). The call window, the reopening days
+// and the team's results (table tracking_actions, db/08_tracking.sql) are applied here, live.
+const TRK0 = { cash: { ahead: 3, late: 3, max: 150 }, was: { o1: 23, o2: 47, o3: 72, ahead: 7, late: 30, max: 60 }, ins: { c1: 28, c2: 56, c3: 84, ahead: 7, late: 14 } };
+const tcfg = k => ({ ...TRK0[k], ...(((DS.cfg_tracking || {})[k]) || {}) });
+const CONTACT = ['رد', 'مردش - اتبعتله رسالة', 'مردش - مفيش واتساب', 'الرقم غلط', 'مش عايز اتصالات'];
+const RESULT = {
+  cash: ['اشترى عندنا', 'هيشتري النهارده', 'هيشتري خلال الأسبوع', 'لسه مش محتاج', 'اشترى من مكان تاني', 'محتاج صنف ناقص', 'وقف الاستخدام'],
+  was: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'الوصفة منتهية'],
+  ins: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'التأمين انتهى']
+};
+// days a row stays hidden after a result (same tables as the daily sheet); null = one full cycle, Infinity = never again
+const WAIT = {
+  cash: { 'اشترى عندنا': null, 'هيشتري النهارده': 1, 'هيشتري خلال الأسبوع': 4, 'لسه مش محتاج': 7, 'اشترى من مكان تاني': null, 'محتاج صنف ناقص': 3, 'وقف الاستخدام': Infinity, 'رد': 3, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
+  was: { 'اتصرف عندنا': 25, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': 25, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'الوصفة منتهية': Infinity, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
+  ins: { 'اتصرف عندنا': Infinity, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': Infinity, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 }
+};
+const SEG_W = { 'سنسور كاش': 0, 'تخسيس': 1, 'مزمن كاش': 2, 'حليب أطفال': 3, 'حفاضات': 4, 'فيتامينات ومكملات': 5, 'بيوتي بريميوم': 6 };
+const SIGN = '\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍\n(لو ما تحب توصلك رسائلنا ردّ بكلمة «لا» ونوقفها)';
+const CASH_MSG = {
+  'مزمن كاش': 'هلا والله 🌿 نتمنى إنك بخير وصحتك بأحسن حال.\nحبينا نطمّن عليك ونذكّرك إن {p} اللي أخذته آخر مرة قرّب يخلص. تحب نجهزه لك من الحين وتمرّ تستلمه على راحتك؟',
+  'تخسيس': 'هلا 🌿 كيف الحال؟ نتمنى إنك مستمر على خطتك!\n{p} حسب آخر مرة قرّب يخلص. تحب نتأكد من توفره ونحجزه لك؟',
+  'حليب أطفال': 'هلا 🍼 نتمنى صغيرك بخير!\n{p} حسب آخر مرة قرّب يخلص. نحجز لك نفس النوع ونجهزه؟',
+  'حفاضات': 'هلا 👶 الله يحفظ لك صغيرك!\n{p} حسب آخر شراء قرّب يخلص. نجهز لك نفسه؟ ولو كبر المقاس قول لنا ونرتب لك.',
+  'فيتامينات ومكملات': 'هلا 🌿 نتمنى إنك بصحة ونشاط!\n{p} حسب آخر شراء قرّب يخلص، والاستمرار هو سر الفايدة. تحب نجهزه لك؟',
+  'بيوتي بريميوم': 'هلا ✨ نتمنى بشرتك مبسوطة بروتينها!\n{p} حسب آخر زيارة قرّب يخلص. نجهزه لك؟',
+  'سنسور كاش': 'هلا 🌿 نتمنى إنك بخير وسكّرك منضبط.\nعشان قراءاتك ما تنقطع: {p} حسب آخر شراء قرّب يخلص. نجهز لك الجديد؟'
+};
+const TA = {}, taBusy = {};
+let trkF = { cash: 'all', was: 'all', ins: 'all' }, trkCo = '', trkOpen = null, trkCfgOpen = false, trkShowHeld = false;
+function needActs(k) {
+  if (k in TA) return true;
+  if (!taBusy[k]) { taBusy[k] = true; S.trackActions(k).then(r => { TA[k] = r || []; }).catch(e => { TA[k] = []; TA['err_' + k] = e.message || String(e); }).finally(() => { taBusy[k] = false; render(); }); }
+  return false;
+}
+const dayMs = 864e5;
+const pDate = s => { const [d, tm] = String(s).split(' '); const [y, m, dd] = d.split('-').map(Number); const [h, mi] = (tm || '0:0').split(':').map(Number); return new Date(y, m - 1, dd, h || 0, mi || 0); };
+const dDiff = (a, b) => Math.round((pDate(String(a).slice(0, 10)) - pDate(String(b).slice(0, 10))) / dayMs);
+const addD = (s, n) => { const d = pDate(s); d.setDate(d.getDate() + n); return d; };
+const fmtD = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+const fmtDT = d => `${fmtD(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const waLink = (ph, msg) => ph ? `https://wa.me/966${ph.slice(1)}?text=${encodeURIComponent(msg)}` : '';
+// team results → {last action per row, hidden until, opted-out patients, IDs typed by the team}
+function trkState(k, rows) {
+  const acts = TA[k] || [], by = {}, opt = new Set(), nid = {}, expired = {};
+  for (const a of acts) {
+    (by[a.row_key] = by[a.row_key] || []).push(a);
+    if (a.contact === 'مش عايز اتصالات' && a.pkey) opt.add(a.pkey);
+    if (a.nid && a.pkey) nid[a.pkey] = a.nid;
+    if (k === 'ins' && a.status === 'التأمين انتهى' && a.pkey) expired[a.pkey] = a.at.slice(0, 10) > (expired[a.pkey] || '') ? a.at.slice(0, 10) : expired[a.pkey];
+  }
+  const now = Date.now(), info = {};
+  for (const r of rows) {
+    const list = by[r.key]; if (!list || !list.length) continue;
+    const x = list[list.length - 1], noAns = list.filter(a => (a.contact || '').startsWith('مردش')).length;
+    let w = x.status in WAIT[k] ? WAIT[k][x.status] : (x.contact in WAIT[k] ? WAIT[k][x.contact] : 0);
+    if (w === null) w = r.cover || 30;
+    if ((x.contact || '').startsWith('مردش') && !x.status && noAns >= 3) w = 14;
+    const until = w === Infinity ? Infinity : Date.parse(x.at) + w * dayMs;
+    info[r.key] = { last: x, noAns, held: until > now, until };
+  }
+  return { info, opt, nid, expired };
+}
+function trkRows(k) {
+  const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw);
+  let rows = [];
+  for (const r0 of raw) {
+    const r = { ...r0 };
+    if (k === 'cash') {
+      r.late = dDiff(today, r.due); if (r.late < -c.ahead || r.late > c.late) continue;
+      r.when = r.late > 0 ? L(`${r.late} d overdue`, `فات ميعاده بـ ${r.late} يوم`) : r.late === 0 ? L('Due today', 'ميعاده النهارده') : L(`Due in ${-r.late} d`, `ميعاده بعد ${-r.late} يوم`);
+      r.cls = r.late > 0 ? 'bad' : r.late === 0 ? 'hot' : 'ok';
+      r.sort = [Math.abs(r.late) <= 3 ? 1 : 2, SEG_W[r.segment] ?? 9, -(r.value_last || 0)];
+      r.pk = r.phone;
+    } else if (k === 'was') {
+      const od = { 1: c.o1, 2: c.o2, 3: c.o3 }[r.months] || c.o1, opens = addD(r.anchor, od), due = addD(r.anchor, 30 * r.months);
+      const hOpen = (opens - now) / 36e5, dLate = (now - due) / dayMs;
+      if (hOpen > 24 * c.ahead || dLate > c.late) continue;
+      r.opens = opens; r.due = due;
+      r.prio = hOpen > 0 ? 0 : (now - opens) < dayMs ? 1 : dLate <= 0 ? 2 : 3;
+      r.when = r.prio === 0 ? L(`Opens ${fmtDT(opens)}`, `بتفتح ${fmtDT(opens)}`) : r.prio === 1 ? L('Opened today', 'فتحت النهارده') : r.prio === 2 ? L(`Open · due by ${fmtD(due)}`, `مفتوحة · لحد ${fmtD(due)}`) : L(`${Math.ceil(dLate)} d past due`, `فات ميعادها بـ ${Math.ceil(dLate)} يوم`);
+      r.cls = r.prio === 3 ? 'bad' : r.prio <= 1 ? 'hot' : r.prio === 2 ? 'hot' : 'ok';
+      r.sort = [r.prio === 0 ? 4 : r.prio, +opens];
+      r.pk = r.pid;
+    } else {
+      const cy = { 1: c.c1, 2: c.c2, 3: c.c3 }[r.months] || c.c1, next = addD(r.first, cy);
+      r.next = next; r.late = Math.round((pDate(today) - next) / dayMs);
+      if (r.late < -c.ahead || r.late > c.late) continue;
+      if (st.expired[r.pkey] && r.first <= st.expired[r.pkey]) continue;
+      r.when = r.late > 0 ? L(`${r.late} d overdue`, `فات ميعاده بـ ${r.late} يوم`) : r.late === 0 ? L('Due today', 'ميعاده النهارده') : r.late === -1 ? L('Tomorrow', 'بكره') : L(`In ${-r.late} d`, `بعد ${-r.late} يوم`);
+      r.cls = r.late > 0 ? 'bad' : r.late >= -1 ? 'hot' : 'ok';
+      r.sort = [r.late > 0 ? 1 : r.late === 0 ? 2 : r.late === -1 ? 3 : 4, -r.late, -(r.value || 0)];
+      r.pk = r.pkey; if (st.nid[r.pkey]) r.nid = st.nid[r.pkey];
+    }
+    const inf = st.info[r.key];
+    r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0;
+    r.held = !!(inf && inf.held) || st.opt.has(r.pk);
+    r.heldTxt = st.opt.has(r.pk) ? L('Asked not to be called', 'مش عايز اتصالات') : inf && inf.held ? (inf.until === Infinity ? L('Closed', 'اتقفلت') : L(`Back on ${fmtD(new Date(inf.until))}`, `ترجع ${fmtD(new Date(inf.until))}`)) : '';
+    rows.push(r);
+  }
+  const cmp = (a, b) => { for (let i = 0; i < a.sort.length; i++) if (a.sort[i] !== b.sort[i]) return a.sort[i] - b.sort[i]; return 0; };
+  rows.sort(cmp);
+  return rows;
+}
+const TRK_TITLE = { cash: ['Cash follow-up', 'تراكينج الكاش'], was: ['Wasfaty follow-up', 'تراكينج وصفتي'], ins: ['Insurance follow-up', 'تراكينج التأمين'] };
+function trkChips(k, rows) {
+  let defs;
+  if (k === 'cash') defs = [['all', 'الكل', () => true], ['online', 'أونلاين', r => r.online], ['حفاضات', 'حفاضات', r => r.segment === 'حفاضات'], ['حليب أطفال', 'حليب', r => r.segment === 'حليب أطفال'],
+    ['مزمن', 'أدوية مزمنة', r => r.segment === 'مزمن كاش' || r.segment === 'سنسور كاش'], ['سكر', 'سكر', r => (r.group || '').includes('سكر')], ['ضغط وقلب', 'ضغط وقلب', r => (r.group || '').includes('ضغط')],
+    ['دهون', 'دهون', r => (r.group || '').includes('دهون')], ['تخسيس', 'تخسيس', r => r.segment === 'تخسيس'], ['سنسور كاش', 'سنسور', r => r.segment === 'سنسور كاش'],
+    ['فيتامينات ومكملات', 'فيتامينات', r => r.segment === 'فيتامينات ومكملات'], ['بيوتي بريميوم', 'بيوتي', r => r.segment === 'بيوتي بريميوم']];
+  else {
+    const grp = [...new Set(rows.flatMap(r => (r.group || '').split(' · ').filter(Boolean)))].filter(g => !['سكر', 'ضغط وقلب', 'دهون'].includes(g)).sort();
+    defs = [['all', k === 'ins' ? 'كل الأدوية المزمنة' : 'الكل', () => true]];
+    if (k === 'was') defs.push(['إنسولين', 'إنسولين', r => r.kind === 'إنسولين'], ['سنسور', 'سنسور', r => r.kind === 'سنسور']);
+    defs.push(['سكر', 'سكر', r => (r.group || '').includes('سكر')], ['ضغط وقلب', 'ضغط', r => (r.group || '').includes('ضغط')], ['دهون', 'دهون', r => (r.group || '').includes('دهون')],
+      ...grp.map(g => [g, g, r => (r.group || '').includes(g)]));
+  }
+  return defs;
+}
+function trkPage(k) {
+  const title = L(...TRK_TITLE[k]);
+  if (!need(['trk_' + k, 'cfg_tracking']) || !needActs(k)) return waitBlock(title);
+  if (!DS['trk_' + k]) return heroBlock(title, '') + `<section class="card"><p class="note">${L('No list yet. Open Reports and press “Update numbers now” once; the follow-up lists are built with the numbers.', 'لسه مفيش قايمة. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ قوايم التراكينج بتتعمل مع الأرقام.')}</p></section>`;
+  const c = tcfg(k), all = trkRows(k);
+  let base = k === 'ins' && trkCo ? all.filter(r => r.company === trkCo) : all;
+  const defs = trkChips(k, base), f = defs.find(d => d[0] === trkF[k]) || defs[0];
+  const live = base.filter(r => !r.held), held = base.filter(r => r.held);
+  let list = (trkShowHeld ? held : live).filter(f[2]);
+  let capped = 0;
+  if (!trkShowHeld && c.max && list.length > c.max) {
+    if (k === 'was') {   // open-now prescriptions always stay; overdue ones fill the cap by value; «opens soon» is shown for planning
+      const keep = list.filter(r => r.prio === 1 || r.prio === 2), soon = list.filter(r => r.prio === 0);
+      const od = list.filter(r => r.prio === 3).sort((a, b) => (b.cycle_value || 0) - (a.cycle_value || 0));
+      const room = Math.max(0, c.max - keep.length); capped = Math.max(0, od.length - room);
+      const ok = new Set([...keep, ...od.slice(0, room), ...soon]); list = list.filter(r => ok.has(r));
+    } else { capped = list.length - c.max; list = list.slice(0, c.max); }
+  }
+  const err = TA['err_' + k];
+  const warn = err ? `<section class="card warnbox"><b>${L('Team results are not saved yet', 'نتايج الاتصال لسه مش بتتحفظ')}</b><p class="note">${/tracking_actions|relation|schema/i.test(err) ? L('Run db/08_tracking.sql once in Supabase → SQL Editor.', 'شغّل ملف db/08_tracking.sql مرة واحدة في Supabase ← SQL Editor.') : esc(err)}</p></section>` : '';
+  const cnt = (fn) => live.filter(fn).length;
+  const stat = (lab, v, cls = '') => `<div class="kpi ${cls}"><span>${esc(lab)}</span><b>${nf(v)}</b></div>`;
+  let kp;
+  if (k === 'cash') kp = stat(L('To call', 'محتاجين اتصال'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Due today', 'ميعادهم النهارده'), cnt(r => r.late === 0)) + stat(L('Value of last purchase (SAR)', 'قيمة آخر شراء (ريال)'), live.reduce((a, r) => a + (r.value_last || 0), 0));
+  else if (k === 'was') kp = stat(L('Prescriptions', 'وصفات'), live.length) + stat(L('Open now', 'مفتوحة دلوقتي'), cnt(r => r.prio === 1 || r.prio === 2)) + stat(L('Past due', 'فات ميعادها'), cnt(r => r.prio === 3), 'warn') + stat(L('Opening soon', 'بتفتح قريب'), cnt(r => r.prio === 0)) + stat(L('Missing phone', 'من غير جوال'), cnt(r => !r.phone));
+  else kp = stat(L('Patients', 'مرضى'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Today / tomorrow', 'النهارده / بكره'), cnt(r => r.late === 0 || r.late === -1)) + stat(L('Missing national ID', 'ناقص رقم هوية'), cnt(r => !r.nid));
+  const chips = `<div class="chips">${defs.map(([id, lab, fn]) => { const n = (trkShowHeld ? held : live).filter(fn).length; return (id === 'all' || n) ? `<button data-tf="${esc(id)}" aria-pressed="${id === f[0]}">${esc(lab)} <small>${n}</small></button>` : ''; }).join('')}</div>`;
+  const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
+  const tools = `<div class="trktools"><input id="trkQ" type="search" placeholder="${L('Search name, phone or item…', 'دوّر باسم أو جوال أو صنف…')}">
+    ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All insurance companies', 'كل شركات التأمين')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
+    <button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button></div>`;
+  const num = (n, v, lab, hint) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" style="width:110px">${hint ? `<small class="note">${esc(hint)}</small>` : ''}</label>`;
+  const cfgForm = !trkCfgOpen ? '' : `<form class="card" id="fTrkCfg" data-trk="${k}"><h2>${L('List settings (shared by the team)', 'إعدادات القايمة (للفريق كله)')}</h2><div class="row">${
+    k === 'cash' ? num('ahead', c.ahead, L('Days before due', 'كام يوم قبل الميعاد'), L('start calling this many days early', 'نبدأ نتصل قبل الميعاد بكام يوم')) + num('late', c.late, L('Days after due', 'كام يوم بعد الميعاد'), L('after this the customer drops off', 'بعدها العميل بيقع من القايمة')) + num('max', c.max, L('Max per day', 'أقصى عدد في اليوم'), '')
+    : k === 'was' ? num('o1', c.o1, L('1-month Rx opens after (days)', 'وصفة شهر بتفتح بعد (يوم)'), L('from the cycle’s first dispense, same time', 'من أول صرفة في الدورة بنفس الساعة')) + num('o2', c.o2, L('2-month Rx opens after', 'وصفة شهرين بتفتح بعد'), '') + num('o3', c.o3, L('3-month Rx opens after', 'وصفة 3 شهور بتفتح بعد'), L('sensors: 9 = 90 days', 'السنسور: 9 = 90 يوم')) + num('ahead', c.ahead, L('Show days before opening', 'تظهر قبل ما تفتح بكام يوم'), '') + num('late', c.late, L('Days after due', 'كام يوم بعد آخر ميعاد'), L('after this it counts as lapsed', 'بعدها تعتبر منقطعة')) + num('max', c.max, L('Max per day', 'أقصى عدد في اليوم'), L('all open now always stay; overdue by value', 'المفتوح دايمًا بيظهر، والمتأخر بالأعلى قيمة'))
+    : num('c1', c.c1, L('1-month cycle (days)', 'دورة شهر (يوم)'), '') + num('c2', c.c2, L('2-month cycle', 'دورة شهرين'), '') + num('c3', c.c3, L('3-month cycle', 'دورة 3 شهور'), '') + num('ahead', c.ahead, L('Days before due', 'كام يوم قبل الميعاد'), '') + num('late', c.late, L('Days after due', 'كام يوم بعد الميعاد'), '')
+  }</div><div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="trkCfgDef" data-trk="${k}">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>`;
+  const rowsHtml = list.length ? list.map(r => trkRow(k, r)).join('') : `<p class="empty">${trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today 👌', 'مفيش حد محتاج اتصال في الفلتر ده النهارده 👌')}</p>`;
+  const rule = k === 'cash' ? L(`Cash customers whose next purchase is due from ${c.ahead} days ahead to ${c.late} days late (own buying rhythm, or pack size × quantity). Sexual-health and contraception items are never listed.`, `عملاء الكاش اللي ميعاد شرايهم الجاي من ${c.ahead} يوم قدام لحد ${c.late} يوم متأخر (من عادة شرايهم أو حجم العبوة × الكمية). أصناف الصحة الجنسية ومنع الحمل مش بتظهر أبدًا.`)
+    : k === 'was' ? L(`A prescription reopens ${c.o1} / ${c.o2} / ${c.o3} days after the cycle’s first dispense (1 / 2 / 3 months), at the same time. A dispense within 15 days is a completion of the same cycle.`, `الوصفة بتفتح بعد ${c.o1} / ${c.o2} / ${c.o3} يوم من أول صرفة في الدورة (شهر / شهرين / 3 شهور) بنفس الساعة. الصرف خلال 15 يوم تكملة لنفس الدورة.`)
+    : L(`Chronic medicines on insurance come back after ${c.c1} / ${c.c2} / ${c.c3} days (from the quantity dispensed). Shown from ${c.ahead} days before to ${c.late} days after. Returns cancel the sale.`, `الأدوية المزمنة على التأمين بترجع بعد ${c.c1} / ${c.c2} / ${c.c3} يوم (حسب الكمية المصروفة). بتظهر من ${c.ahead} أيام قبل لحد ${c.late} يوم بعد. المرتجع بيلغي الصرفة.`);
+  return heroBlock(title, asOfLine()) + warn + `<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${cfgForm}
+    <section class="card trklist">${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
+}
+function trkRow(k, r) {
+  const ph = r.phone || '';
+  let tags = '', sub = '', meta = '', msg = '';
+  if (k === 'cash') {
+    tags = `<span class="pill">${esc(r.segment)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}${r.online ? `<span class="pill soft">أونلاين</span>` : ''}${r.offer ? `<span class="pill soft">${L('bought on discount', 'اشترى بخصم')}</span>` : ''}`;
+    sub = esc(r.items) + (r.out_of_stock ? ` <span class="tag bad">${L('out of stock: ', 'ناقص: ')}${esc(r.out_of_stock)}</span>` : '');
+    meta = [L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].join(' · ');
+    msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + SIGN;
+  } else if (k === 'was') {
+    tags = `<span class="pill">${esc(r.kind)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
+    sub = esc(r.items) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
+    meta = [`${L('Rx', 'وصفة')} <span dir="ltr">${esc(r.ref)}</span>`, `${L('ID', 'هوية')} <span dir="ltr">${esc(r.pid)}</span>`, L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].join(' · ');
+    msg = `هلا ${String(r.name).split(' ')[0]} 🌿 نتمنى إنك بخير.\nنذكّرك إن وصفتك على وصفتي ${r.prio === 0 ? `بتفتح ${fmtDT(r.opens)}` : 'فتحت'} وتقدر تصرفها من عندنا. تحب نجهز لك العلاج قبل ما توصل؟` + SIGN;
+  } else {
+    tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
+    sub = esc(r.items);
+    meta = [r.nid ? `${L('ID', 'هوية')} <span dir="ltr">${esc(r.nid)}</span>` : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, r.appr ? `${L('approval', 'موافقة')} <span dir="ltr">${esc(r.appr)}</span>` : '', L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
+    msg = `هلا ${String(r.name).split(' ')[0]} 🌿 نتمنى إنك بخير.\nميعاد صرف علاجك الشهري على التأمين (${r.company}) ${r.late > 0 ? 'جه' : `يوم ${fmtD(r.next)}`}. تحب نجهزه لك ونرفعه للتأمين قبل ما توصل؟` + SIGN;
+  }
+  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(A.note) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>` : '';
+  const open = trkOpen === r.key;
+  const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const form = open ? `<form class="tform" id="fTrk"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}">
+    <label class="fld">${L('Call', 'التواصل')}<select name="contact">${opt(CONTACT)}</select></label>
+    <label class="fld">${L('Result', 'النتيجة')}<select name="status">${opt(RESULT[k])}</select></label>
+    ${k === 'ins' ? `<label class="fld">${L('National ID', 'رقم الهوية')}<input name="nid" inputmode="numeric" pattern="[12]\\d{9}" value="${esc(r.nid || '')}" dir="ltr" placeholder="1xxxxxxxxx"></label>` : ''}
+    <label class="fld grow">${L('Note', 'ملاحظة')}<input name="note" maxlength="200"></label>
+    <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-tres="">${L('Cancel', 'إلغاء')}</button></div></form>` : '';
+  const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''}`.toLowerCase();
+  return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
+    <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
+    <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
+    <div class="tact">${ph ? `<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>` : `<span class="tag warn">${L('No valid phone', 'مفيش جوال صالح')}</span>`}
+      <button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button></div>${form}</article>`;
+}
+const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
+
+const VIEWS = { home, branch, team, numbers, cash, was, ins, orders, stock, reports, shifts, tasks, settings };
 function render() { shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', '<div class="fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
 let loginLang = 'en';
 function loginView(err) {
@@ -614,6 +821,7 @@ document.addEventListener('change', e => {
     pending = Object.values(seen); pickMsg = L(`Found ${el.files.length} files in the folder, ${pending.length} recognised as reports.`, `لقيت ${el.files.length} ملف في الفولدر، منهم ${pending.length} اتعرفوا كتقارير.`); return render(); }
   if (el.dataset.pf !== undefined) { const p = pending[+el.dataset.pf]; p.folder = el.value; p.path = null; return render(); }
   if (el.dataset.pm !== undefined) { const p = pending[+el.dataset.pm]; p.period = el.value; p.path = null; return; }
+  if (el.id === 'trkCo') { trkCo = el.value; return render(); }
   if (el.dataset.f) { F[el.dataset.f] = el.value; return render(); }
   if (el.id === 'dashWho') { dashWho = el.value; return render(); }
   if (el.id === 'dashYear') { dashYear = el.value; return render(); }
@@ -625,6 +833,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'trkQ') { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('.trow').forEach(r => { r.hidden = !!q && !r.dataset.s.includes(q); }); return; }
   const el = e.target, uni = el.dataset.uqty !== undefined; if (el.dataset.qty === undefined && !uni) return;
   const code = uni ? el.dataset.uqty : el.dataset.qty, r = (uni ? uniRows().rows : urgentRows()).find(x => x.code === code); if (!r) return;
   const q = Math.max(0, Math.round(+el.value || 0)), ed = uni ? uniEdit : qtyEdit; if (q === r.qty) delete ed[code]; else ed[code] = q;
@@ -658,6 +867,11 @@ async function onClick(e) {
   if (b.id === 'cfgToggle') { cfgOpen = !cfgOpen; return render(); }
   if (b.id === 'cfgDefault') { try { await S.saveConfig('cfg_orders', {}); DS.cfg_orders = {}; } catch (x) { errBox(x); } return render(); }
   if (b.dataset.stk) { stkGroup = b.dataset.stk; return render(); }
+  if (b.dataset.tf) { trkF[route()] = b.dataset.tf; return render(); }
+  if (b.id === 'trkHeld') { trkShowHeld = !trkShowHeld; return render(); }
+  if (b.id === 'trkCfg') { trkCfgOpen = !trkCfgOpen; return render(); }
+  if (b.dataset.tres !== undefined) { trkOpen = b.dataset.tres && trkOpen !== b.dataset.tres ? b.dataset.tres : null; render(); const f = document.getElementById('fTrk'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (b.id === 'trkCfgDef') { try { const all = { ...(DS.cfg_tracking || {}) }; delete all[b.dataset.trk]; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; } catch (x) { errBox(x); } return render(); }
   if (b.id === 'copyOrd' && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
   if (b.id === 'copyOrd') { const txt = orderLines().map(r => r.code + ',' + r.q).join('\n'); const n = document.getElementById('copyNote');
     try { await navigator.clipboard.writeText(txt); n.textContent = L(`Copied ✓ ${orderLines().length} lines. Paste them into OPEX.`, `اتنسخ ✓ ${orderLines().length} سطر. الصقهم في OPEX.`); }
@@ -685,6 +899,11 @@ async function onSubmit(e) {
   try {
   const pharm = S.get().people.filter(p => p.active && (p.role === 'pharmacist' || p.role === 'admin'));
   const grab = () => { const o = {}; for (const p of pharm) { const s = v['s_' + p.id], en = v['e_' + p.id]; if (s !== '' && en !== '' && s !== undefined && en !== undefined) o[p.id] = [+s, +en]; } return o; };
+  if (f.id === 'fTrk') { if (!v.contact && !v.status && !v.note && !v.nid) return;
+    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: (v.note || '').trim(), nid: (v.nid || '').replace(/\D/g, '') };
+    await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
+  if (f.id === 'fTrkCfg') { const k = f.dataset.trk, n = {}; for (const [kk, val] of Object.entries(v)) if (val !== '' && +val >= 0) n[kk] = +val;
+    const all = { ...(DS.cfg_tracking || {}), [k]: n }; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; return render(); }
   if (f.id === 'fCfg') { const c = cfg(), packs = { ...c.packs };
     for (const [k, val] of Object.entries(v)) if (k.startsWith('pack_') && +val > 0) packs[k.slice(5)] = +val;
     if (/^\d{6}$/.test(v.newCode || '') && +v.newPack > 0) packs[v.newCode] = +v.newPack;
@@ -709,6 +928,6 @@ document.addEventListener('dragover', e => { if (e.target.closest && e.target.cl
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (!d) return; e.preventDefault();
   for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
-window.addEventListener('hashchange', () => { if (S.get() && (!S.isCloud() || S.me())) render(); });
+window.addEventListener('hashchange', () => { trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'ready') me = S.me(); render(); });
 }

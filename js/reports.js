@@ -74,7 +74,7 @@
     catch (e) { await py.loadPackage(['pandas', 'numpy', 'micropip']); await py.runPythonAsync("import micropip\nawait micropip.install('openpyxl')"); }
     return py;
   }
-  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py'];
+  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py'];
 
   // files: [{path}] from report_files; fetchFile(path) -> ArrayBuffer; returns {name: rows}
   async function run(files, fetchFile, log) {
@@ -116,9 +116,10 @@ except Exception as e:
     msg = msg if len(msg) <= 300 else msg[:150] + ' … ' + msg[-120:]
     raise RuntimeError(f"{type(e).__name__} in {os.path.basename(f.filename)} line {f.lineno}: {(f.line or '').strip()[:160]} → {msg}") from None`);
     };
-    await step('Building the branch model (1/3)…', 'build_model.py', [ROOT, '/out']);
-    await step('Computing the platform numbers (2/3)…', 'build_platform_data.py', [ROOT, '/out/model.pkl', '/out/platform']);
-    try { await step('Computing the supervisor view (3/3)…', 'build_supervisor_data.py', [ROOT, '/out/platform']); } catch (e) { log('Supervisor view skipped: ' + String(e.message || e).split('\n').pop()); }
+    await step('Building the branch model (1/4)…', 'build_model.py', [ROOT, '/out']);
+    await step('Computing the platform numbers (2/4)…', 'build_platform_data.py', [ROOT, '/out/model.pkl', '/out/platform']);
+    try { await step('Computing the supervisor view (3/4)…', 'build_supervisor_data.py', [ROOT, '/out/platform']); } catch (e) { log('Supervisor view skipped: ' + String(e.message || e).split('\n').pop()); }
+    try { await step('Building the follow-up lists (4/4)…', 'build_tracking.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Follow-up lists skipped: ' + String(e.message || e).split('\n').pop()); }
     const out = {};
     for (const n of FS.readdir('/out/platform')) if (n.endsWith('.json')) out[n.slice(0, -5)] = JSON.parse(FS.readFile('/out/platform/' + n, { encoding: 'utf8' }));
     return out;
