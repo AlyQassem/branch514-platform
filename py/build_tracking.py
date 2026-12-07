@@ -175,6 +175,17 @@ try:
     chr_lines = chr_lines[~chr_lines.item_name.fillna("").str.lower().str.contains(SENSITIVE, regex=True)]
     chr_inv = set(chr_lines.invoice)
     pat = M["patients"].set_index("PatientId")
+    # phone finder: when the prescription carries no mobile, look for the same patient elsewhere in our own data
+    W2 = W.copy(); W2["ph"] = ph_clean(W2.PatientContactNumber)
+    pid_ph = W2[W2.ph != ""].sort_values("ActionDateTime").groupby(W2.PatientId.astype(str)).ph.last().to_dict()   # same ID, another Wasfaty Rx
+    inv_ph = IC.set_index("InvoiceBarcode").ph.to_dict() if IC is not None else {}                                 # mobile typed on the invoice (folder 4)
+    def find_phone(pid, invs):
+        for i in invs:
+            if inv_ph.get(i):
+                return "0" + inv_ph[i], "رقم العميل على فاتورة الصرف"
+        if pid_ph.get(pid):
+            return "0" + pid_ph[pid], "نفس الهوية في وصفة تانية"
+        return "", ""
     rows = []
     for ref, s in ok.groupby("Reference"):
         invs = set(s.invoice.dropna().astype(str))
@@ -207,7 +218,11 @@ try:
         agg = cl.groupby(["material", "item_name"]).qty.sum().reset_index()
         pid = str(s.PatientId.iloc[-1])
         phone = ph_clean(pd.Series([s.PatientContactNumber.dropna().astype(str).iloc[-1] if s.PatientContactNumber.notna().any() else ""])).iloc[0]
-        rows.append(dict(key=str(ref), ref=str(ref), pid=pid, name=str(s.PatientFullName.dropna().iloc[-1]).strip() if s.PatientFullName.notna().any() else "—",
+        ph_src = ""
+        if not phone:
+            fp, ph_src = find_phone(pid, list(dict.fromkeys(s.invoice.dropna().astype(str)))[::-1])
+            phone = fp[1:] if fp else ""
+        rows.append(dict(key=str(ref), ref=str(ref), pid=pid, ph_src=ph_src, name=str(s.PatientFullName.dropna().iloc[-1]).strip() if s.PatientFullName.notna().any() else "—",
                          phone="0" + phone if phone else "", kind=kind, group=groups(cl), months=months, basis=basis,
                          anchor=anchor, cycles=len(anchors), completions=len(visits) - len(anchors),
                          invoices=" / ".join(dict.fromkeys(cyc.invoice.dropna().astype(str))),

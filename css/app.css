@@ -594,3 +594,6 @@ table{font-size:14.5px}th{font-size:13.5px}
 .tbb.mode .ic svg{color:var(--hot)}
 .tbb.out .ic svg{color:var(--bad)}
 @media(min-width:761px){.kpis:not(.big){grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+.phsrc{font-size:12px;text-align:center}
+.phf{grid-column:1/-1;margin-top:10px;padding:12px 14px;border-radius:12px;border:1px dashed var(--line);background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.phf ul{margin:6px 0 0;padding-inline-start:18px}.phc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}

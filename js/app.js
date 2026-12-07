@@ -838,6 +838,18 @@ const CASH_MSG = {
   'بيوتي بريميوم': 'هلا ✨ نتمنى بشرتك مبسوطة بروتينها!\n{p} حسب آخر زيارة قرّب يخلص. نجهزه لك؟',
   'سنسور كاش': 'هلا 🌿 نتمنى إنك بخير وسكّرك منضبط.\nعشان قراءاتك ما تنقطع: {p} حسب آخر شراء قرّب يخلص. نجهز لك الجديد؟'
 };
+// phone finder: same name (first + last) with a mobile in the other follow-up lists
+const normN = n => String(n || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\s]/gu, ' ').toLowerCase().split(/\s+/).filter(Boolean);
+function phCands(r) {
+  const t = normN(r.name); if (t.length < 2) return [];
+  const out = new Map(), SRC = { cash: 'عميل كاش', was: 'وصفتي', ins: 'تأمين' };
+  for (const k of ['was', 'ins', 'cash']) for (const x of DS['trk_' + k] || []) {
+    if (!x.phone || x.key === r.key) continue; const u = normN(x.name);
+    if (u.length >= 2 && u[0] === t[0] && u[u.length - 1] === t[t.length - 1] && !out.has(x.phone)) out.set(x.phone, { ph: x.phone, name: x.name, src: SRC[k] + (u.length === t.length && u.every((w, i) => w === t[i]) ? ' · الاسم كامل' : ' · الأول والأخير') });
+  }
+  return [...out.values()].slice(0, 5);
+}
+let phOpen = null;
 // Wasfaty / insurance refill message: whose prescription, which medicines, reply 1 = prepare it, 2 = stop messages
 function rxMsg(k, r) {
   const items = String(r.items || '').split(/\s*[|+]\s*/).filter(Boolean).map(x => '• ' + x).join('\n');
@@ -862,9 +874,12 @@ const fmtDT = d => `${fmtD(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const waLink = (ph, msg) => ph ? `https://wa.me/966${ph.slice(1)}?text=${encodeURIComponent(msg)}` : '';
 // team results → {last action per row, hidden until, opted-out patients, IDs typed by the team}
 function trkState(k, rows) {
-  const acts = TA[k] || [], by = {}, opt = new Set(), nid = {}, expired = {};
+  const acts = TA[k] || [], by = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {};
   for (const a of acts) {
     (by[a.row_key] = by[a.row_key] || []).push(a);
+    const pm = /📱\s*(05\d{8})/.exec(a.note || '');
+    if (pm) { newPh[a.row_key] = pm[1]; delete badPh[a.row_key]; }
+    if (a.contact === 'الرقم غلط') { badPh[a.row_key] = true; delete newPh[a.row_key]; }
     if (a.contact === 'مش عايز اتصالات' && a.pkey) opt.add(a.pkey);
     if (a.nid && a.pkey) nid[a.pkey] = a.nid;
     if (k === 'ins' && a.status === 'التأمين انتهى' && a.pkey) expired[a.pkey] = a.at.slice(0, 10) > (expired[a.pkey] || '') ? a.at.slice(0, 10) : expired[a.pkey];
@@ -879,7 +894,7 @@ function trkState(k, rows) {
     const until = w === Infinity ? Infinity : Date.parse(x.at) + w * dayMs;
     info[r.key] = { last: x, noAns, held: until > now, until };
   }
-  return { info, opt, nid, expired };
+  return { info, opt, nid, expired, newPh, badPh };
 }
 function trkRows(k) {
   const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw);
@@ -914,6 +929,7 @@ function trkRows(k) {
     }
     const inf = st.info[r.key];
     r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0;
+    if (st.newPh[r.key]) { r.phone = st.newPh[r.key]; r.ph_src = 'اتسجل من الفريق'; } else if (st.badPh[r.key]) { r.phone = ''; r.badPh = true; }
     r.held = !!(inf && inf.held) || st.opt.has(r.pk);
     r.heldTxt = st.opt.has(r.pk) ? L('Asked not to be called', 'مش عايز اتصالات') : inf && inf.held ? (inf.until === Infinity ? L('Closed', 'اتقفلت') : L(`Back on ${fmtD(new Date(inf.until))}`, `ترجع ${fmtD(new Date(inf.until))}`)) : '';
     rows.push(r);
@@ -990,17 +1006,17 @@ function trkRow(k, r) {
   if (k === 'cash') {
     tags = `<span class="pill">${esc(r.segment)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}${r.online ? `<span class="pill soft">أونلاين</span>` : ''}${r.offer ? `<span class="pill soft">${L('bought on discount', 'اشترى بخصم')}</span>` : ''}`;
     sub = esc(r.items) + (r.out_of_stock ? ` <span class="tag bad">${L('out of stock: ', 'ناقص: ')}${esc(r.out_of_stock)}</span>` : '');
-    meta = [cpy(L('Invoice', 'فاتورة'), r.invoices), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].join(' · ');
-    msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + SIGN;
+    meta = [(r.invoices ? cpy(L('Invoice', 'فاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].filter(Boolean).join(' · ');
+    msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + '\n\n✅ نجهزه لك؟ ردّ بـ *1*.\n🚫 لإيقاف رسائلنا: ردّ بـ *2*.\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍';
   } else if (k === 'was') {
     tags = `<span class="pill">${esc(r.kind)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
     sub = esc(r.items) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
-    meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), cpy(L('Invoice', 'الفاتورة'), r.invoices), L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].join(' · ');
+    meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('was', r);
   } else {
     tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(r.group)}</span>` : ''}<span class="pill soft">${esc({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months])}</span>`;
     sub = esc(r.items);
-    meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), cpy(L('Invoice', 'الفاتورة'), r.invoices), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
+    meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('ins', r);
   }
   const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc((S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key)) : ''})${A.note ? ' · ' + esc(A.note) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>` : '';
@@ -1010,15 +1026,24 @@ function trkRow(k, r) {
     <label class="fld">${L('Call', 'التواصل')}<select name="contact">${opt(CONTACT)}</select></label>
     <label class="fld">${L('Result', 'النتيجة')}<select name="status">${opt(RESULT[k])}</select></label>
     ${k === 'ins' ? `<label class="fld">${L('National ID', 'رقم الهوية')}<input name="nid" inputmode="numeric" pattern="[12]\\d{9}" value="${esc(r.nid || '')}" dir="ltr" placeholder="1xxxxxxxxx"></label>` : ''}
+    <label class="fld">${L('New / correct mobile', 'رقم جديد / صحيح')}<input name="newph" inputmode="tel" pattern="05\\d{8}" dir="ltr" placeholder="05XXXXXXXX"></label>
     <label class="fld grow">${L('Note', 'ملاحظة')}<input name="note" maxlength="200"></label>
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-tres="">${L('Cancel', 'إلغاء')}</button></div></form>` : '';
+  const phReady = !ph && phOpen === r.key ? need(['trk_cash', 'trk_ins', 'trk_was']) : false, cands = !ph && phOpen === r.key ? (phReady ? phCands(r) : 'wait') : null;
+  const phPanel = cands ? `<div class="phf"><b>🔎 ${L('Find the number', 'مساعد إيجاد الرقم')}</b>
+    ${cands === 'wait' ? `<p class="note">${L('Searching…', 'بيدوّر…')}</p>` : cands.length ? `<p class="note">${L('Same name with a mobile in our other lists. Confirm it is the same person before you message.', 'نفس الاسم وعنده جوال في قوايمنا التانية. اتأكد إنه نفس الشخص قبل ما تبعت.')}</p>${cands.map(c => `<div class="phc"><span><b dir="ltr">${esc(c.ph)}</b> · ${esc(c.name)} <small>(${esc(c.src)})</small></span>${can('track') ? `<button class="btn sm" data-phuse="${esc(c.ph)}" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}">${L('Use this number', 'استخدم الرقم ده')}</button>` : ''}</div>`).join('')}`
+      : `<p class="note">${L('No match by name in our data.', 'مفيش تطابق بالاسم في بياناتنا.')}</p>`}
+    <ul class="note">${k === 'was' ? `<li>${L('Look the ID up on the Wasfaty platform: the patient’s mobile is usually there.', 'دوّر بالهوية على منصة وصفتي: رقم المريض غالبًا متسجل هناك.')} ${cpy(L('ID', 'الهوية'), r.pid)}</li>` : ''}
+      <li>${L('When the customer comes, type the mobile on the invoice in the POS (Maksab): next update it appears here by itself.', 'لما العميل ييجي، اكتب رقمه على الفاتورة في الـ POS (مكسب): مع التحديث الجاي هيظهر هنا لوحده.')}</li>
+      <li>${L('Got it another way? Save it from “Log result” → New number.', 'جبته بطريقة تانية؟ سجّله من «سجّل النتيجة» ← رقم جديد.')}</li></ul></div>` : '';
   const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''}`.toLowerCase();
   return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
-    <div class="tact">${ph ? `<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>` : `<span class="tag warn">${L('No valid phone', 'مفيش جوال صالح')}</span>`}
-      ${can('track') && ph && k !== 'cash' ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
-      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${form}</article>`;
+    <div class="tact">${ph ? `${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(r.ph_src)}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
+        : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
+      ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
+      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${phPanel}${form}</article>`;
 }
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
 
@@ -1105,9 +1130,12 @@ async function onClick(e) {
   if (b.dataset.msec) { mSheet = mSheet === b.dataset.msec ? null : b.dataset.msec; return shell(); }
   if (b.dataset.mclose) { mSheet = null; return shell(); }
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
+  if (b.dataset.phf) { phOpen = phOpen === b.dataset.phf ? null : b.dataset.phf; return render(); }
+  if (b.dataset.phuse) { const a = { tracker: b.dataset.k, row_key: b.dataset.key, pkey: b.dataset.pk, contact: '', status: '', note: '📱' + b.dataset.phuse + ' · من مساعد الرقم', nid: '' };
+    await S.addTrackAction(a); (TA[a.tracker] = TA[a.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); phOpen = null; return render(); }
   if (b.dataset.qr) { const one = b.dataset.qr === '1';
     if (!one && !confirm(L('Stop all follow-up messages to this customer?', 'نوقف كل رسايل المتابعة للعميل ده؟'))) return;
-    const a = { tracker: b.dataset.k, row_key: b.dataset.key, pkey: b.dataset.pk, contact: one ? 'رد' : 'مش عايز اتصالات', status: one ? 'هيصرف النهارده' : '', note: one ? 'رد بـ 1 على الواتساب' : 'رد بـ 2 على الواتساب', nid: '' };
+    const a = { tracker: b.dataset.k, row_key: b.dataset.key, pkey: b.dataset.pk, contact: one ? 'رد' : 'مش عايز اتصالات', status: one ? (b.dataset.k === 'cash' ? 'هيشتري النهارده' : 'هيصرف النهارده') : '', note: one ? 'رد بـ 1 على الواتساب' : 'رد بـ 2 على الواتساب', nid: '' };
     await S.addTrackAction(a); (TA[a.tracker] = TA[a.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); return render(); }
   if (b.dataset.copy !== undefined) { const v = b.dataset.copy; try { await navigator.clipboard.writeText(v); } catch (x) { const t_ = document.createElement('textarea'); t_.value = v; document.body.appendChild(t_); t_.select(); document.execCommand('copy'); t_.remove(); }
     setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = '📋'; b.classList.remove('ok'); }, 1400); }, 260); return; }
@@ -1164,8 +1192,8 @@ async function onSubmit(e) {
   const grab = () => { const o = {}; for (const p of pharm) { const s = v['s_' + p.id], en = v['e_' + p.id]; if (s !== '' && en !== '' && s !== undefined && en !== undefined) o[p.id] = [+s, +en]; } return o; };
   if (f.id === 'fTgt') { const n = {}; for (const k of Object.keys(KT0)) { const x = v[k]; n[k] = x === '' || x == null ? null : ['nc', 'pl', 'online'].includes(k) ? +x / 100 : +x; }
     await S.saveConfig('cfg_targets', n); DS.cfg_targets = n; tgtOpen = false; return render(); }
-  if (f.id === 'fTrk') { if (!v.contact && !v.status && !v.note && !v.nid) return;
-    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: (v.note || '').trim(), nid: (v.nid || '').replace(/\D/g, '') };
+  if (f.id === 'fTrk') { if (!v.contact && !v.status && !v.note && !v.nid && !v.newph) return;
+    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
   if (f.id === 'fTrkCfg') { const k = f.dataset.trk, n = {}; for (const [kk, val] of Object.entries(v)) if (val !== '' && +val >= 0) n[kk] = +val;
     const all = { ...(DS.cfg_tracking || {}), [k]: n }; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; return render(); }
