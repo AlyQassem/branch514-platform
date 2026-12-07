@@ -678,3 +678,14 @@ table{font-size:14.5px}th{font-size:13.5px}
 .gcard.tonly .tval small{font-size:12.5px;color:var(--mut)}.gcard.tonly .tval b{font:800 clamp(17px,1.5vw,23px)/1.2 var(--fb);color:var(--ink)}
 .gcard.tonly .tval.mtd{background:color-mix(in srgb,var(--sec) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sec) 40%,transparent)}
 .pk small .up{color:var(--good)}.pk small .dn{color:var(--bad)}
+/* style picker: small swatches, no names (7 Dec); name shows on hover */
+.topbar .palpop{width:max-content!important;min-width:0;padding:10px!important;display:grid;gap:8px}
+.swrow{display:flex;align-items:center;gap:8px}
+.swic svg{width:16px;height:16px;display:block;color:var(--mut)}
+.topbar .palpop button{width:34px;min-height:34px!important;height:34px;padding:0!important;border-radius:50%!important;display:grid;place-items:center;border:2px solid transparent!important;background:transparent!important}
+.topbar .palpop button i{width:26px;height:26px;border-radius:50%}
+.topbar .palpop button[aria-pressed=true]{outline:none!important;border-color:var(--acc)!important}
+.topbar .palpop button:hover{transform:scale(1.12)}
+/* mint follows ivory's light section colours; slate uses the bright set */
+[data-tone=mint] .side{border-inline-end:1px solid var(--line)}
+.swrow button{flex:none}

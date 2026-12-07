@@ -1,9 +1,9 @@
 /* Four palettes from the United Pharmacy logo: navy #040F45, teal #27B9AF, sky #2DA8E3, orange #F39A1E.
    Each palette changes ground, type and shape, not only colour. Chosen per user, saved with their profile. */
 :root{--r:14px}
-[data-pal=midnight]{color-scheme:dark;--page:#030B33;--side:#040F45;--card:#0A1A5C;--card2:#0E2270;--ink:#EEF2FF;--mut:#AEB8E2;--line:#1C2E7A;
+[data-pal=midnight]{color-scheme:dark;--page:#0C1430;--side:#0F1938;--card:#141F45;--card2:#1A2752;--ink:#E3E8F4;--mut:#A2ADCC;--line:#27335C;
  --acc:#2DA8E3;--acc2:#27B9AF;--hot:#F39A1E;--good:#3DD6C4;--bad:#FF8A7A;--onacc:#040F45;--fb:Manrope,sans-serif;--fn:'Playfair Display',serif;--fa:'IBM Plex Sans Arabic',Cairo,sans-serif;--fah:'El Messiri',Cairo,sans-serif;
- --r:18px;--sh:0 18px 40px -20px #000c;--bd:1px solid var(--line);--hero:linear-gradient(120deg,#0B1C66,#040F45 60%);--logoBg:transparent;--sideInk:var(--ink);--sideMut:var(--mut)}
+ --r:18px;--sh:0 18px 40px -20px #000c;--bd:1px solid var(--line);--hero:linear-gradient(120deg,#18275A,#0F1938 60%);--logoBg:transparent;--sideInk:var(--ink);--sideMut:var(--mut)}
 [data-pal=ivory]{color-scheme:light;--page:#FFFFFF;--side:#F6F8FB;--card:#FFFFFF;--card2:#F6F8FB;--ink:#040F45;--mut:#5B6485;--line:#E2E6F0;
  --acc:#0F7F77;--acc2:#2DA8E3;--hot:#A85F00;--good:#0F7F77;--bad:#C8443A;--onacc:#fff;--fb:Manrope,sans-serif;--fn:'Cormorant Garamond',serif;--fa:'IBM Plex Sans Arabic',sans-serif;
  --r:4px;--sh:none;--bd:1px solid var(--line);--hero:#FFFFFF;--logoBg:#040F45;--sideInk:var(--ink);--sideMut:var(--mut)}
@@ -13,6 +13,11 @@
 [data-pal=saffron]{color-scheme:light;--page:#FFF8EF;--side:#040F45;--card:#FFFFFF;--card2:#FFF1DE;--ink:#1D1A33;--mut:#5E5770;--line:#F3E2CB;
  --acc:#F39A1E;--acc2:#27B9AF;--hot:#C2410C;--good:#0E7C73;--bad:#B42318;--onacc:#1D1A33;--fb:Nunito,sans-serif;--fn:Nunito,sans-serif;--fa:Cairo,sans-serif;
  --r:28px;--sh:0 14px 30px -18px #b8680f66;--bd:0;--hero:linear-gradient(110deg,#FFE3BC,#FFF8EF);--logoBg:transparent;--sideInk:#EEF2FF;--sideMut:#B8C0E6}
+/* added 7 Dec: two calm styles that reuse a base style's shapes (data-tone on top of data-pal) */
+[data-pal][data-tone=slate]{--page:#161B26;--side:#1A202C;--card:#1F2633;--card2:#262E3D;--ink:#E4E7EE;--mut:#A3AABA;--line:#323B4C;
+ --acc:#4CC3B8;--acc2:#6CB4E4;--hot:#F2B05E;--good:#5FD0B4;--bad:#F0907F;--onacc:#10232A;--hero:linear-gradient(120deg,#232B3A,#1A202C 60%)}
+[data-pal][data-tone=mint]{--page:#F4F8F6;--side:#EAF3EF;--card:#FFFFFF;--card2:#EFF6F3;--ink:#15303A;--mut:#57707A;--line:#D5E5DF;
+ --acc:#1F8C7E;--acc2:#2E8FC2;--hot:#A85F00;--good:#16806F;--bad:#C2493D;--onacc:#fff;--hero:#FFFFFF;--r:12px}
 /* Bengali / Hindi scripts for the worker screens */
 [lang=bn] body{font-family:'Noto Sans Bengali',var(--fb)}
 [lang=hi] body{font-family:'Noto Sans Devanagari',var(--fb)}

@@ -23,8 +23,12 @@ const TBI = { refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7', sun: 'M12 8a4 4 0 10
   gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
   out: 'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H3', dl: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14' };
 const tbi = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TBI[k]}"/></svg>`;
-const DARK = ['midnight', 'ocean'];   // night styles; ivory and saffron are the day styles
-const PALS = [['midnight', 'linear-gradient(135deg,#040F45 50%,#2DA8E3 50%)', 'Midnight Royal'], ['ivory', 'linear-gradient(135deg,#fff 50%,#14958C 50%)', 'Ivory Clinic'], ['ocean', 'linear-gradient(135deg,#1590C4,#27B9AF)', 'Ocean Glass'], ['saffron', 'linear-gradient(135deg,#FFF8EF 50%,#F39A1E 50%)', 'Saffron Sunrise']];
+const DARK = ['midnight', 'ocean', 'slate'];   // night styles; ivory and saffron are the day styles
+const PALS = [['midnight', 'linear-gradient(135deg,#101A3A 50%,#2DA8E3 50%)', 'Midnight Royal', 'كحلي ملكي'], ['slate', 'linear-gradient(135deg,#1A2030 50%,#4CC3B8 50%)', 'Soft Slate', 'رمادي هادي'], ['ocean', 'linear-gradient(135deg,#1590C4,#27B9AF)', 'Ocean Glass', 'زجاج المحيط'],
+  ['ivory', 'linear-gradient(135deg,#fff 50%,#14958C 50%)', 'Ivory Clinic', 'أبيض عاجي'], ['mint', 'linear-gradient(135deg,#EEF6F3 50%,#2E9E8F 50%)', 'Calm Mint', 'نعناعي هادي'], ['saffron', 'linear-gradient(135deg,#FFF8EF 50%,#F39A1E 50%)', 'Saffron Sunrise', 'زعفراني']];
+// new styles reuse a base style's shapes and fonts and only change the colours
+const PBASE = { slate: 'midnight', mint: 'ivory' };
+const setPal = p => { H.dataset.pal = PBASE[p] || p; if (PBASE[p]) H.dataset.tone = p; else delete H.dataset.tone; };
 const LANGS = [['en', 'English'], ['ar', 'عربي'], ['hi', 'हिन्दी'], ['bn', 'বাংলা']];
 
 const user = () => S.person(me) || S.get().people[0];
@@ -67,7 +71,7 @@ function lastUpdText() {
 
 function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
-  H.lang = u.lang; H.dir = L.dir || 'ltr'; H.dataset.pal = u.pal;
+  H.lang = u.lang; H.dir = L.dir || 'ltr'; setPal(u.pal);
   document.querySelector('.app').classList.toggle('mini', mini);
   document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
   const cur = route();
@@ -100,7 +104,7 @@ function shell() {
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">${tbi('refresh')}</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
       <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${tbi(DARK.includes(u.pal) ? 'sun' : 'moon')}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
       <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">${tbi('pal')}</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
-        ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}</span>
+        ${palOpen ? `<div class="palpop" role="dialog">${[PALS.filter(x => DARK.includes(x[0])), PALS.filter(x => !DARK.includes(x[0]))].map((g2, gi) => `<div class="swrow"><span class="swic">${tbi(gi ? 'sun' : 'moon')}</span>${g2.map(([id, g, n, na]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}" title="${esc(AR() ? na : n)}" aria-label="${esc(AR() ? na : n)}"><i style="background:${g}"></i></button>`).join('')}</div>`).join('')}</div>` : ''}</span>
       ${installBtn()}
       ${isStaff(u) ? '' : `<a class="tbb" href="#settings" title="${esc(tn('settings'))}"><span class="ic">${tbi('gear')}</span><span class="tl2">${esc(tn('settings'))}</span></a>`}
       ${S.isCloud() ? `<span class="tbme"><span class="av">${esc((nm(u).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><span class="tl2"><b>${esc(nm(u))}</b><small>${esc(t('role')[u.role])}</small></span></span><button class="tbb out" id="out" title="${esc(t('out'))}"><span class="ic">${tbi('out')}</span><span class="tl2">${esc(t('out'))}</span></button>`
@@ -213,7 +217,7 @@ function permsCard() {
 }
 function settings() {
   const u = user(), staff = S.get().people.filter(p => p.active && isStaff(p));
-  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${n}</button>`).join('')}</div>
+  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n, na]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${esc(AR() ? na : n)}</button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
   ${u.role === 'admin' ? permsCard() : ''}
@@ -1219,8 +1223,8 @@ async function onClick(e) {
   else if (b.id === 'modeTgl') { const toDay = DARK.includes(u.pal); try { localStorage.setItem(toDay ? 'p514_darkPal' : 'p514_lightPal', u.pal); } catch (x) {}
     let np = null; try { np = localStorage.getItem(toDay ? 'p514_lightPal' : 'p514_darkPal'); } catch (x) {}
     if (!np || DARK.includes(np) !== !toDay) np = toDay ? 'ivory' : 'midnight';
-    H.classList.add('modefade'); u.pal = np; H.dataset.pal = np; render(); setTimeout(() => H.classList.remove('modefade'), 450); await S.upsertPerson(u); }
-  else if (b.dataset.pick) { u.pal = b.dataset.pick; palOpen = false; H.dataset.pal = u.pal; render(); await S.upsertPerson(u); }
+    H.classList.add('modefade'); u.pal = np; setPal(np); render(); setTimeout(() => H.classList.remove('modefade'), 450); await S.upsertPerson(u); }
+  else if (b.dataset.pick) { u.pal = b.dataset.pick; palOpen = false; setPal(u.pal); render(); await S.upsertPerson(u); }
   else if (b.dataset.lang) { u.lang = b.dataset.lang; await S.upsertPerson(u); render(); }
   else if (b.dataset.task) { await S.toggleDone(todayStr(), b.dataset.task, me); render(); }
   else if (b.dataset.delaway) { await S.removeAway(+b.dataset.delaway); render(); }
