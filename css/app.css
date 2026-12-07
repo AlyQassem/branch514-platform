@@ -523,3 +523,15 @@ main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
 .gloss{margin-top:12px}.gloss summary{cursor:pointer;font-weight:700;color:var(--ink)}
 .gloss dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0}.gloss dt{font-weight:800;color:var(--sec)}.gloss dd{margin:0;color:var(--mut)}
 @media(max-width:760px){.pc{font-size:13px}.pc td,.pc th{padding:7px 6px}}
+/* KPI cards by period */
+.pkh{margin:14px 0 8px;font-size:15px;color:var(--mut)}
+.pkg{margin-bottom:6px}
+.pk .per{font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;margin-inline-start:4px;vertical-align:1px;letter-spacing:.04em}
+.pk .per-mtd{background:color-mix(in srgb,#2DA8E3 22%,transparent);color:var(--ink)}.pk .per-ytd{background:color-mix(in srgb,#A99BFF 26%,transparent);color:var(--ink)}
+.pk span bdi{display:inline-block}
+.gchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:12.5px}
+.gchip i{font-style:normal;color:var(--mut);font-weight:700}.gchip b{font-size:12.5px!important;margin:0!important;display:inline!important;font-family:inherit!important}
+.gchip b.up{color:var(--good)}.gchip b.dn{color:var(--bad)}
+.kpi .gchip{display:inline-flex!important;white-space:nowrap;font-size:13px;padding:4px 10px}.kpi .gchip span{display:inline!important}
+.kpi .gchip b{font-size:13.5px!important}

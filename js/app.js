@@ -671,10 +671,19 @@ function branch() {
       const g = a / b - 1; return `<b dir="ltr" class="${g >= 0 ? 'up' : 'dn'}">${g >= 0 ? '▲' : '▼'} ${pf(Math.abs(g), 1)}</b>`; };
     const lyNote = !P.ly && !P.lyy ? `<p class="note">ℹ️ ${L('LYGR% needs last year’s data: the branch opened on 7 May 2026, so it starts showing from May 2027.', 'LYGR% محتاج بيانات السنة اللي فاتت: الفرع فتح ٧ مايو ٢٠٢٦، فهيبدأ يظهر من مايو ٢٠٢٧.')}</p>` : '';
     const qN = Math.floor((mm - 1) / 3) + 1;
-    perCard = `<section class="card pcmp"><h2><span>📅 ${L('MTD · QTD · YTD and growth', 'MTD · QTD · YTD والنمو')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
-      <div class="scroll"><table class="tgt pc"><thead><tr><th>KPI</th><th class="num">MTD</th><th class="num" dir="ltr">LMGR%</th><th class="num" dir="ltr">LYGR%</th><th class="num sep">QTD <small>Q${qN}</small></th><th class="num" dir="ltr">LYGR%</th><th class="num sep">YTD</th><th class="num" dir="ltr">LYGR%</th></tr></thead><tbody>
-      ${ROWS.map(([kk, lab, d]) => `<tr><td><b>${esc(lab)}</b></td><td class="num"><b>${fmtV(val(P.mtd, kk), d)}</b></td><td class="num">${grw(val(P.mtd, kk), val(P.lm, kk), d)}</td><td class="num">${grw(val(P.mtd, kk), val(P.ly, kk), d)}</td>
-        <td class="num sep">${fmtV(val(P.qtd, kk), d)}</td><td class="num">${grw(val(P.qtd, kk), val(P.lyq, kk), d)}</td><td class="num sep">${fmtV(val(P.ytd, kk), d)}</td><td class="num">${grw(val(P.ytd, kk), val(P.lyy, kk), d)}</td></tr>`).join('')}</tbody></table></div>
+    // KPI cards named by period (Total Sales MTD / YTD …), each with its growth vs last month (LMGR%) and last year (LYGR%)
+    const chip = (lab, a, b, d) => `<span class="gchip"><i dir="ltr">${lab}</i>${grw(a, b, d)}</span>`;
+    const kc = (name, per, kk, d, cur, lm, ly, extra = '') => { const v = val(cur, kk), g = val(lm, kk);
+      const tone = lm && g ? (d === 'p' ? (v >= g ? 'ok' : 'warn') : (v / g >= 1 ? 'ok' : 'warn')) : '';
+      return `<div class="kpi pk ${tone}"><span><bdi dir="ltr">${esc(name)} <em class="per per-${per.toLowerCase()}">${per}</em></bdi></span><b>${fmtV(v, d)}</b>
+        <div class="gchips">${lm !== undefined ? chip('LMGR%', v, g, d) : ''}${ly ? chip('LYGR%', v, val(ly, kk), d) : ''}</div>${extra ? `<small>${extra}</small>` : ''}</div>`; };
+    const SALES = [['Total Sales', 'net'], ['Cash Sales', 'cashAll'], ['Insurance Sales', 'ins'], ['Wasfaty Sales', 'was']];
+    const RAT = [['ADS', 'ads', 0], ['ADT', 'adt', 0], ['APT', 'apt', 1], ['RSP', 'rsp', 1], ['BSU', 'bsu', 2], ['PL %', 'plShare', 'p'], ['Online %', 'onlineShare', 'p'], ['Near Care %', 'ncRate', 'p']];
+    perCard = `<section class="card pcmp"><h2><span>📊 ${L('KPIs · MTD and YTD', 'الـ KPIs · MTD و YTD')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
+      <h3 class="pkh">${L('Sales', 'المبيعات')}</h3>
+      <div class="kpis big pkg">${SALES.map(([n, kk]) => kc(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly) + kc(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy, `QTD (Q${qN}) <bdi>${fmtV(val(P.qtd, kk), 0)}</bdi>`)).join('')}</div>
+      <h3 class="pkh">${L('Performance KPIs', 'مؤشرات الأداء')}</h3>
+      <div class="kpis big pkg">${RAT.map(([n, kk, d]) => kc(n, 'MTD', kk, d, P.mtd, P.lm, P.ly, `YTD <bdi>${fmtV(val(P.ytd, kk), d)}</bdi>`)).join('')}</div>
       <details class="gloss"><summary>📖 ${L('What do these mean?', 'معنى المصطلحات')}</summary><dl>
         <dt dir="ltr">MTD</dt><dd>${L('Month to date: from the 1st of the month to the last day with data.', 'Month to date: من أول الشهر لحد آخر يوم فيه بيانات.')}</dd>
         <dt dir="ltr">QTD</dt><dd>${L('Quarter to date: from the start of the quarter (Jan, Apr, Jul, Oct) to the same day.', 'Quarter to date: من أول الربع (يناير، أبريل، يوليو، أكتوبر) لحد نفس اليوم.')}</dd>
@@ -713,8 +722,7 @@ function branch() {
   const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${barChart(mk.map(x => ({ x: MON(x.m, ar), label: `${x.m}: ${nf(x.k[k], d)}`, vals: [x.k[k]] })), [lab], { h: 170, W: 340 })}</div>`;
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   ${tgtTable}
-  <section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>
-  ${perCard}
+  ${perCard || `<section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>`}
   <section class="card insight"><h2><span>🧭 ${L('Performance analysis', 'تحليل الأداء')}</span><small>${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>
   <section class="grid2">
     <div class="card"><h2>${L('Sales types share', 'نسبة أنواع البيع')}</h2>${donut(types, kfmt(K.net), L('total', 'الإجمالي'))}</div>
