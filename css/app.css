@@ -386,3 +386,10 @@ main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
 .side .me:empty{display:none}
 @media(max-width:900px){.tbb .tl2,.tbme .tl2{display:none}.tbb{padding:0 10px}}
 @media(max-width:760px){.topbar{padding:8px 12px}.tbhere b{font-size:15px}}
+
+/* targets on the KPI tiles and the targets table */
+.tgl{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:13px;color:var(--mut);font-weight:700}
+.tgl b{font-size:15px}.tgl b.up,.tgt b.up{color:var(--good)}.tgl b.dn,.tgt b.dn{color:var(--hot)}
+.bar.ok i{background:linear-gradient(90deg,var(--good),color-mix(in srgb,var(--good) 60%,#fff))}.bar.warn i{background:linear-gradient(90deg,#F39A1E,#FFC04D)}
+.tgt td{vertical-align:middle}.tgt .bar{margin:0}
+.filters{top:66px}@media(max-width:760px){.filters{top:60px}}

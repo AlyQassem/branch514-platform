@@ -520,12 +520,18 @@ function hbars(rows, { max = null, marker = null, fmt = v => nf(v), cls = () => 
   const mx = max || Math.max(1e-9, ...rows.map(r => r.v || 0), marker || 0) * 1.1;
   return `<div class="hb">${rows.map(r => `<div class="hbr ${cls(r)}"><span>${esc(r.n)}</span><div class="hbt"><i style="width:${Math.min(100, Math.max(0, (r.v || 0) / mx * 100))}%"></i>${marker != null ? `<em style="inset-inline-start:${Math.min(100, marker / mx * 100)}%"></em>` : ''}</div><b>${fmt(r.v)}</b></div>`).join('')}</div>`;
 }
-function kpiTile(lab, val, sub, tone = '') { return `<div class="kpi ${tone}"><span>${esc(lab)}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`; }
+function kpiTile(lab, val, sub, tone = '', tg = null) {
+  const tl = tg && tg.t ? `<div class="tgl"><span>🎯 ${tg.fmt(tg.t)}</span><b class="${tg.a >= 1 ? 'up' : 'dn'}">${pf(tg.a, 0)}</b></div><div class="bar ${tg.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tg.a || 0) * 100)}%"></i></div>` : '';
+  return `<div class="kpi ${tg && tg.t ? (tg.a >= 1 ? 'ok' : 'warn') : tone}"><span>${esc(lab)}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}${tl}</div>`; }
+// KPI targets: sales targets come from the target file; the rest are set once by the team (dataset cfg_targets)
+const KT0 = { adt: null, apt: null, rsp: null, bsu: null, nc: 1, pl: null, online: null };
+const ktc = () => ({ ...KT0, ...(DS.cfg_targets || {}) });
+let tgtOpen = false;
 
 // ---------- Pharmacy dashboard ----------
 function branch() {
   const title = L('Pharmacy dashboard', 'داشبورد الصيدلية'), ar = AR();
-  if (!need(['kpi_daily', 'targets', 'payments', 'hours', 'daily'])) return waitBlock(title);
+  if (!need(['kpi_daily', 'targets', 'payments', 'hours', 'daily', 'cfg_targets'])) return waitBlock(title);
   const kd = DS.kpi_daily; if (!kd) return DS.daily ? heroBlock(title, '') + `<section class="card"><p class="note">${L('Press “Update numbers now” once on the Reports page to build the new dashboard.', 'دوس «حدّث الأرقام دلوقتي» مرة من صفحة التقارير عشان الداشبورد الجديد يتبني.')}</p></section>` : noData(title);
   const bar = filterBar(kd), rows = filterRows(kd), K = kpiAgg(rows), one = F.who !== 'all';
   const lastDay = kd.reduce((a, r) => dstr(r) > a ? dstr(r) : a, ''), curM = lastDay.slice(0, 7);
@@ -540,16 +546,39 @@ function branch() {
   const gr = (k, lowerBetter = false) => { if (!prevK || prevK[k] == null || K[k] == null || !prevK[k]) return ''; const g = K[k] / prevK[k] - 1, good = lowerBetter ? g < 0 : g >= 0;
     return `<em class="${good ? 'up' : 'dn'}">${g >= 0 ? '▲' : '▼'} ${pf(Math.abs(g), 0)}</em>`; };
   const vsLM = prevK ? `<small class="note">${L('Arrows = vs the same days of last month', 'الأسهم = مقارنة بنفس أيام الشهر اللي فات')}</small>` : '';
+  // target and achievement for every KPI (sales targets to date; ratios against the team's targets)
+  const kt = ktc(), tOf = n => tg.find(r => r.type === n), tCash = tOf('كاش') || tOf('Cash'), tIns = tOf('تأمين') || tOf('Insurance'), tWas = tOf('وصفتي') || tOf('Wasfaty');
+  const mk_ = (t, act, fmt) => t ? { t, a: act / t, fmt, act } : null;
+  const TG = {
+    net: tTot && mk_(tTot.target_to_date, K.net, v => nf(v)), cash: tCash && mk_(tCash.target_to_date, K.cash + K.online, v => nf(v)),
+    ins: tIns && mk_(tIns.target_to_date, K.ins, v => nf(v)), was: tWas && mk_(tWas.target_to_date, K.was, v => nf(v)),
+    ads: tTot && dim && mk_(tTot.target_full / dim, K.ads, v => nf(v)), adt: mk_(kt.adt, K.adt, v => nf(v)), apt: mk_(kt.apt, K.apt, v => nf(v, 1)),
+    rsp: mk_(kt.rsp, K.rsp, v => nf(v, 1)), bsu: mk_(kt.bsu, K.bsu, v => nf(v, 2)), nc: mk_(kt.nc, K.ncRate, v => pf(v, 0)),
+    pl: mk_(kt.pl, K.plShare, v => pf(v, 1)), online: mk_(kt.online, K.onlineShare, v => pf(v, 1)) };
+  const TGL = [['net', L('Total sales', 'إجمالي المبيعات'), K.net, v => nf(v)], ['cash', L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), K.cash + K.online, v => nf(v)], ['ins', L('Insurance', 'التأمين'), K.ins, v => nf(v)], ['was', L('Wasfaty', 'وصفتي'), K.was, v => nf(v)],
+    ['ads', 'ADS', K.ads, v => nf(v)], ['adt', 'ADT', K.adt, v => nf(v)], ['apt', 'APT', K.apt, v => nf(v, 1)], ['rsp', 'RSP', K.rsp, v => nf(v, 1)], ['bsu', 'BSU', K.bsu, v => nf(v, 2)],
+    ['nc', L('Near Care (Rx per pharmacist-day)', 'نير كير (روشتة لكل يوم صيدلي)'), K.ncRate, v => pf(v, 0)], ['pl', L('Private label share', 'نسبة البراند الخاص'), K.plShare, v => pf(v, 1)], ['online', L('Online share', 'نسبة الأونلاين'), K.online / (K.net || 1), v => pf(v, 1)]];
+  const tgtTable = `<section class="card"><h2><span>🎯 ${L('Targets and achievement', 'التارجت والتحقيق')}</span><small>${scopeLabel()}</small></h2>
+    <div class="scroll"><table class="tgt"><thead><tr><th>KPI</th><th class="num">${L('Target', 'التارجت')}</th><th class="num">${L('Actual', 'الفعلي')}</th><th class="num">${L('Achievement', 'التحقيق')}</th><th style="width:30%"></th></tr></thead><tbody>
+    ${TGL.map(([k, lab, act, fmt]) => { const x = TG[k]; return `<tr><td><b>${esc(lab)}</b></td><td class="num">${x ? x.fmt(x.t) : '<span class="note">—</span>'}</td><td class="num">${fmt(act)}</td>
+      <td class="num">${x ? `<b class="${x.a >= 1 ? 'up' : 'dn'}">${pf(x.a, 0)}</b>` : '—'}</td><td>${x ? `<div class="bar ${x.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, x.a * 100)}%"></i></div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="note">${L('Sales targets come from the target file and are compared with the target to date (target × days passed ÷ days in month); ADS target = month target ÷ days in month. The other targets are set by the team below.', 'تارجت المبيعات من ملف التارجت ومقارن بتارجت لحد النهارده (التارجت × الأيام اللي عدت ÷ أيام الشهر)، وتارجت ADS = تارجت الشهر ÷ أيام الشهر. باقي التارجتات بيحطها الفريق من الزرار تحت.')}${one ? ' ' + L('Sales targets are branch-wide, so they are hidden for one pharmacist.', 'تارجت المبيعات للفرع كله، فمش بيظهر لصيدلي لوحده.') : ''}${!ym ? ' ' + L('Pick a month to see sales targets.', 'اختار شهر عشان يظهر تارجت المبيعات.') : ''}</p>
+    <div class="row"><button class="btn ghost sm" id="tgtEdit">✏️ ${L('Set KPI targets', 'حدد تارجت الـ KPIs')}</button></div>
+    ${tgtOpen ? `<form id="fTgt" class="row" style="margin-top:12px">${[['adt', 'ADT', 1], ['apt', 'APT', 0.1], ['rsp', 'RSP', 0.1], ['bsu', 'BSU', 0.01], ['nc', L('Near Care %', 'نير كير %'), 1, true], ['pl', L('Private label %', 'البراند الخاص %'), 0.1, true], ['online', L('Online %', 'الأونلاين %'), 0.1, true]].map(([k, lab, st, pc]) =>
+      `<label class="fld">${esc(lab)}<input type="number" name="${k}" step="${st}" min="0" value="${kt[k] == null ? '' : pc ? +(kt[k] * 100).toFixed(2) : kt[k]}" style="width:110px"></label>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}</section>`;
   const tiles = `<div class="kpis big">
-    ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Achievement', 'التحقيق')} <strong>${pf(K.net / tTot.target_to_date, 0)}</strong> ${L('of target to date', 'من تارجت لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`, tTot ? (K.net >= tTot.target_to_date ? 'ok' : 'warn') : '')}
-    ${kpiTile('ADS', nf(K.ads) + gr('ads'), L('Average daily sales', 'متوسط المبيعات اليومي'))}
-    ${kpiTile('ADT', nf(K.adt, 0) + gr('adt'), L('Average daily transactions', 'متوسط الفواتير اليومي'))}
-    ${kpiTile('APT', nf(K.apt, 1) + gr('apt'), L('Cash, returns included', 'كاش، بالمرتجع'))}
-    ${kpiTile('RSP', nf(K.rsp, 1) + gr('rsp'), L('Cash net ÷ units', 'صافي الكاش ÷ الوحدات'))}
-    ${kpiTile('BSU', nf(K.bsu, 2) + gr('bsu'), L('Units per cash invoice', 'وحدات في فاتورة الكاش'))}
-    ${kpiTile('Near Care', nf(K.nc) + gr('nc'), `${pf(K.ncRate, 0)} ${L('of pharmacist-days', 'من أيام الصيادلة')}`, K.ncRate >= 1 ? 'ok' : 'warn')}
-    ${kpiTile(L('Private label', 'البراند الخاص PL'), pf(K.plShare, 1) + gr('plShare'), `${nf(K.pl)} ${L('SAR', 'ريال')}`)}
-    ${kpiTile(L('Online', 'أونلاين'), nf(K.online) + gr('online'), `${pf(K.onlineShare, 1)} ${L('of sales', 'من المبيعات')}`)}
+    ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Month target', 'تارجت الشهر')} ${nf(tTot.target_full)} · ${L('to date', 'لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`, '', TG.net)}
+    ${TG.cash ? kpiTile(L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), nf(K.cash + K.online), `${L('Month target', 'تارجت الشهر')} ${nf(tCash.target_full)}`, '', TG.cash) : ''}
+    ${TG.ins ? kpiTile(L('Insurance', 'التأمين'), nf(K.ins), `${L('Month target', 'تارجت الشهر')} ${nf(tIns.target_full)}`, '', TG.ins) : ''}
+    ${TG.was ? kpiTile(L('Wasfaty', 'وصفتي'), nf(K.was), `${L('Month target', 'تارجت الشهر')} ${nf(tWas.target_full)}`, '', TG.was) : ''}
+    ${kpiTile('ADS', nf(K.ads) + gr('ads'), L('Average daily sales', 'متوسط المبيعات اليومي'), '', TG.ads)}
+    ${kpiTile('ADT', nf(K.adt, 0) + gr('adt'), L('Average daily transactions', 'متوسط الفواتير اليومي'), '', TG.adt)}
+    ${kpiTile('APT', nf(K.apt, 1) + gr('apt'), L('Cash, returns included', 'كاش، بالمرتجع'), '', TG.apt)}
+    ${kpiTile('RSP', nf(K.rsp, 1) + gr('rsp'), L('Cash net ÷ units', 'صافي الكاش ÷ الوحدات'), '', TG.rsp)}
+    ${kpiTile('BSU', nf(K.bsu, 2) + gr('bsu'), L('Units per cash invoice', 'وحدات في فاتورة الكاش'), '', TG.bsu)}
+    ${kpiTile('Near Care', nf(K.nc) + gr('nc'), `${pf(K.ncRate, 0)} ${L('of pharmacist-days', 'من أيام الصيادلة')}`, K.ncRate >= 1 ? 'ok' : 'warn', TG.nc)}
+    ${kpiTile(L('Private label', 'البراند الخاص PL'), pf(K.plShare, 1) + gr('plShare'), `${nf(K.pl)} ${L('SAR', 'ريال')}`, '', TG.pl)}
+    ${kpiTile(L('Online', 'أونلاين'), nf(K.online) + gr('online'), `${pf(K.onlineShare, 1)} ${L('of sales', 'من المبيعات')}`, '', TG.online)}
   </div>${vsLM}`;
   // analysis sentences (rule-based, like the supervisor's daily message)
   const types = [{ n: L('Cash', 'كاش'), v: K.cash }, { n: L('Insurance', 'تأمين'), v: K.ins }, { n: L('Wasfaty', 'وصفتي'), v: K.was }, { n: L('Online', 'أونلاين'), v: K.online }];
@@ -581,6 +610,7 @@ function branch() {
   const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${barChart(mk.map(x => ({ x: MON(x.m, ar), label: `${x.m}: ${nf(x.k[k], d)}`, vals: [x.k[k]] })), [lab], { h: 170, W: 340 })}</div>`;
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   <section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>
+  ${tgtTable}
   <section class="card insight"><h2><span>🧭 ${L('Performance analysis', 'تحليل الأداء')}</span><small>${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>
   <section class="grid2">
     <div class="card"><h2>${L('Sales types share', 'نسبة أنواع البيع')}</h2>${donut(types, kfmt(K.net), L('total', 'الإجمالي'))}</div>
@@ -919,6 +949,7 @@ async function onClick(e) {
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
   if (b.dataset.copy !== undefined) { const v = b.dataset.copy; try { await navigator.clipboard.writeText(v); } catch (x) { const t_ = document.createElement('textarea'); t_.value = v; document.body.appendChild(t_); t_.select(); document.execCommand('copy'); t_.remove(); }
     setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = '📋'; b.classList.remove('ok'); }, 1400); }, 260); return; }
+  if (b.id === 'tgtEdit') { tgtOpen = !tgtOpen; return render(); }
   if (b.id === 'refresh') {   // newest app version + newest numbers: drop the offline copy and reload
     try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch (x) {}
     location.reload(); return new Promise(() => {}); }
@@ -963,6 +994,8 @@ async function onSubmit(e) {
   try {
   const pharm = S.get().people.filter(p => p.active && (p.role === 'pharmacist' || p.role === 'admin'));
   const grab = () => { const o = {}; for (const p of pharm) { const s = v['s_' + p.id], en = v['e_' + p.id]; if (s !== '' && en !== '' && s !== undefined && en !== undefined) o[p.id] = [+s, +en]; } return o; };
+  if (f.id === 'fTgt') { const n = {}; for (const k of Object.keys(KT0)) { const x = v[k]; n[k] = x === '' || x == null ? null : ['nc', 'pl', 'online'].includes(k) ? +x / 100 : +x; }
+    await S.saveConfig('cfg_targets', n); DS.cfg_targets = n; tgtOpen = false; return render(); }
   if (f.id === 'fTrk') { if (!v.contact && !v.status && !v.note && !v.nid) return;
     const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: (v.note || '').trim(), nid: (v.nid || '').replace(/\D/g, '') };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
