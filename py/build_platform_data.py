@@ -258,5 +258,27 @@ if os.path.exists(ORD_FILE):
                             "stock_at_order": s0, "sold_since": sold, "stock_now": now, "received": rec, "status": st,
                             "stock_as_of": AS_OF.strftime("%Y-%m-%d"), "stock_after_order": AS_OF.normalize() > when.normalize()})
 dump("urgent_followup", fu_rows)
+# added 7 Dec 2026 for the standalone platform; a problem here must never stop the main numbers
+try:
+    # ---------- per-pharmacist daily sales + category mix (dashboard: branch or one pharmacist) ----------
+    du = I.groupby(["date", "user", "channel"]).net_before_vat.sum().unstack(fill_value=0)
+    for ch in ["Cash", "Insurance", "Wasfaty"]:
+        if ch not in du.columns:
+            du[ch] = 0.0
+    du["total"] = du.sum(axis=1)
+    du = du.join(I[~I.is_return].groupby(["date", "user"]).invoice.size().rename("invoices")).fillna(0).reset_index()
+    dump("daily_user", [{"date": x.date, "pharmacist": x.user, "cash": x.Cash, "insurance": x.Insurance, "wasfaty": x.Wasfaty, "total": x.total,
+                         "invoices": x.invoices} for _, x in du.iterrows()])
+    Lu = Lc.groupby(["ym", "user", "cat"]).net_before_vat.sum().reset_index()
+    dump("cat_user", [{"month": x.ym, "pharmacist": x.user, "category": x["cat"], "net": round(float(x.net_before_vat), 2)} for _, x in Lu.iterrows()])
+
+    # ---------- raw inputs for the order pages (the browser applies the order rules, so the team can change deliveries / cover days) ----------
+    oi = M["items"].copy()
+    oi["uni"] = oi.item_name.str.contains(r"baby ?joy|teemo|sofy|\buno\b|lifree", case=False, na=False) & oi.material.astype(str).str.startswith("4")
+    oi = oi[(oi.qty_last60.fillna(0) > 0) | (oi.uni & oi.stock.notna())]
+    dump("order_items", [{"code": f"{int(x.material):06d}", "item": x.item_name, "stock": x.stock, "q30": x.qty_last30, "q60": x.qty_last60,
+                          "price": x.avg_net_price, "abc": x.abc, "uni": bool(x.uni), "category": x.category} for _, x in oi.iterrows()])
+except Exception as _e:
+    print("WARNING dashboard/order extras skipped:", type(_e).__name__, _e)
 dump("about", [{"as_of": AS_OF.strftime("%Y-%m-%d"), "current_month": CUR, "mix_period": per,
                 "drawer_errors": int(sh.system_error.sum()), "weights": json.dumps(W, ensure_ascii=False), "min_days": MIN_DAYS, "tolerance": TOL}])

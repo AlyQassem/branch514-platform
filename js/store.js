@@ -119,6 +119,8 @@
       for (const [name, data] of Object.entries(out))
         chk(await sb.from('datasets').upsert({ name, audience: ADMIN.includes(name) ? 'admin' : 'pharm', data, as_of: asOf || null, updated_by: myKey, updated_at: new Date().toISOString() }));
     },
+    // shared team settings (e.g. order rules) live in datasets too, readable by all pharmacists
+    async saveConfig(name, data) { if (!cloud) return; chk(await sb.from('datasets').upsert({ name, audience: 'pharm', data, updated_by: myKey, updated_at: new Date().toISOString() })); },
     async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
     async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of').eq('name', name).maybeSingle()); return r; },
     async toggleDone(day, tid, by) { const k = day + '|' + tid;

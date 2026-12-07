@@ -35,10 +35,18 @@ function shell() {
   document.getElementById('brand').innerHTML = `<img src="assets/logo.jpg" alt="United Pharmacy"><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
   const cur = route();
   document.getElementById('nav').innerHTML = pages().map(p => `<a href="#${p}" class="${p === cur ? 'on' : ''}">${svg(ICON[p])}${esc(tn(p))}</a>`).join('');
+  const tools = `<div class="row" style="gap:6px"><button class="btn sm ghost" id="palNext" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨 ${AR() ? 'الستايل' : 'Style'}</button>${installBtn()}</div>`;
   document.getElementById('meBox').innerHTML = S.isCloud()
-    ? `<div><b>${esc(nm(u))}</b><br>${esc(t('role')[u.role])}</div><button class="btn sm ghost" id="out">${esc(t('out'))}</button>`
+    ? `${tools}<div><b>${esc(nm(u))}</b><br>${esc(t('role')[u.role])}</div><button class="btn sm ghost" id="out">${esc(t('out'))}</button>`
     : `<label>${esc(t('as'))}<br><select id="who">${S.get().people.filter(p => p.active).map(p => `<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${esc(nm(p))} · ${esc(t('role')[p.role])}</option>`).join('')}</select></label>`;
 }
+// ---------- install as an app ----------
+let installEvt = null;
+const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="btn sm ghost" id="install">📲 ${esc(L('Install app', 'نزّل التطبيق'))}</button>`; }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (document.getElementById('meBox')) shell(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 function route() { const h = location.hash.slice(1); return pages().includes(h) ? h : pages()[0]; }
 
 function heroBlock(title, sub) { return `<section class="hero"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div></section>`; }
@@ -261,35 +269,100 @@ function numbers() {
     <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="today"' : ''}><td>${esc(r.pharmacist)}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
-// ---- Urgent order (same "code,qty" lines as the warehouse order tab) ----
-const qtyEdit = {};
-let ordOnlyOut = false;
+// ---- Orders: urgent (warehouse) + Unicharm. The browser applies the rules, so the team can change the inputs. ----
+// Carton sizes as typed by the manager in the team sheet tab «طلبية يونيشارم» column J (7 Dec 2026); editable here.
+const UNI_PACK = { '400668': 18, '400670': 12, '400672': 15, '400667': 12, '400376': 4, '400780': 6, '400078': 6, '400112': 3, '400077': 3, '400698': 3, '400107': 4,
+  '400106': 4, '400101': 4, '400396': 4, '400700': 3, '400153': 6, '400067': 3, '400389': 4, '400157': 6, '400652': 12, '400690': 12, '400675': 9, '400781': 6,
+  '400986': 3, '400987': 3, '400988': 3, '400989': 2, '400990': 3, '400818': 12, '400819': 6 };
+const CFG0 = { perWeek: 2, coverDays: 10, minSold60: 2, uniPerMonth: 2, uniSafety: 7, packs: UNI_PACK };
+const cfg = () => ({ ...CFG0, ...(DS.cfg_orders || {}), packs: { ...UNI_PACK, ...((DS.cfg_orders || {}).packs || {}) } });
+const qtyEdit = {}, uniEdit = {};
+let ordOnlyOut = false, ordTab = 'urgent', cfgOpen = false;
 const OUT_R = 'خلص من الرف';
-function orderLines() { return (DS.urgent || []).filter(r => !ordOnlyOut || r.reason === OUT_R).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0); }
+
+function urgentRows() {
+  const c = cfg(), oi = DS.order_items;
+  if (!oi) return (DS.urgent || []).map(r => ({ ...r, out: r.reason === OUT_R }));      // older run without raw inputs
+  const gap = 7 / Math.max(0.1, c.perWeek);
+  return oi.filter(r => !r.uni && (r.q30 || 0) > 0 && (r.q60 || 0) >= c.minSold60).map(r => {
+    const rate = (r.q60 || 0) / 60, stock = r.stock || 0, cover = rate ? Math.max(0, stock) / rate : null;
+    return { ...r, rate, out: stock <= 0, days_cover: stock <= 0 ? null : cover, sold_30d: r.q30, qty: Math.max(1, Math.ceil(rate * c.coverDays - Math.max(0, stock))),
+      value: 0, unit: r.price || 0 };
+  }).filter(r => r.out || r.days_cover < gap).sort((a, b) => (b.out - a.out) || (b.rate - a.rate));
+}
+function uniRows() {
+  const c = cfg(), oi = DS.order_items || [], by = Object.fromEntries(oi.map(r => [r.code, r]));
+  const cover = Math.round(30 / Math.max(1, c.uniPerMonth) + c.uniSafety);
+  const codes = [...new Set([...Object.keys(c.packs), ...oi.filter(r => r.uni).map(r => r.code)])];
+  return { cover, rows: codes.map(code => {
+    const r = by[code], pack = +c.packs[code] || null, q30 = r ? r.q30 || 0 : 0, q60 = r ? r.q60 || 0 : 0, stock = r ? r.stock || 0 : 0;
+    const rate = Math.max(q30 / 30, q60 / 60), need = Math.max(0, (rate ? Math.ceil(rate * cover) : 0) - Math.max(0, stock));
+    let qty = 0, note;
+    if (!pack) note = L('type the carton size', 'اكتب علب الكرتونة');
+    else if (!r) { qty = pack; note = L('new code: one carton to try', 'كود جديد: كرتونة واحدة تجربة'); }
+    else if (need / pack >= 0.5) { qty = Math.round(need / pack) * pack; note = L('needs ordering', 'محتاج طلب'); }
+    else if (stock < 1 && q60 >= 2 && rate > 0 && pack / rate <= 150) { qty = pack; note = L('out of stock and selling: one carton', 'خلصان وبيتباع: كرتونة واحدة'); }
+    else if (stock < 1 && q60 > 0 && rate > 0) note = L(`slow: a carton lasts ~${Math.round(pack / rate)} days`, `بيعه ضعيف: الكرتونة تقعد حوالي ${Math.round(pack / rate)} يوم`);
+    else if (!q60) note = L('no sale in 60 days', 'مفيش بيع 60 يوم');
+    else note = L('enough stock', 'المخزون مكفّي');
+    if (stock < 0) note += ' · ' + L('negative stock: check', 'رصيد بالسالب: راجع');
+    return { code, item: r ? r.item : '', stock: r ? stock : null, q30, q60, rate, pack, qty, note, price: r ? r.price || 0 : 0 };
+  }).sort((a, b) => (b.qty > 0) - (a.qty > 0) || (b.rate - a.rate)) };
+}
+function nextUniDate() { const d = new Date(); const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+  const n = day <= 1 ? new Date(y, m, 1) : day <= 16 ? new Date(y, m, 16) : new Date(y, m + 1, 1); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; }
+function orderLines() {
+  if (ordTab === 'uni') return uniRows().rows.map(r => ({ ...r, q: uniEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
+  return urgentRows().filter(r => !ordOnlyOut || r.out).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
+}
 function orders() {
-  const title = L('Urgent order', 'الطلبية العاجلة');
-  if (!need(['urgent'])) return waitBlock(title);
-  const u = DS.urgent; if (!u) return noData(title);
-  const lines = orderLines(), out = u.filter(r => r.reason === OUT_R).length;
-  const RS = { [OUT_R]: L('Out of stock', OUT_R), 'هيخلص قبل الطلبية الجاية': L('Runs out before next delivery', 'هيخلص قبل الطلبية الجاية') };
-  return heroBlock(title, asOfLine()) + `
-  <section class="card"><div class="kpis">
+  const title = L('Orders', 'الطلبيات');
+  if (!need(['order_items', 'urgent', 'cfg_orders'])) return waitBlock(title);
+  if (!DS.order_items && !DS.urgent) return noData(title);
+  const c = cfg(), lines = orderLines(), uni = ordTab === 'uni';
+  const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${!uni}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${uni}">🧷 ${L('Unicharm', 'يونيشارم')}</button></div>`;
+  const val = lines.reduce((a, r) => a + r.q * (r.unit ?? r.price ?? ((r.value || 0) / (r.qty || 1))), 0);
+  const head = `<div class="kpis">
     <div class="kpi"><span>${L('Items', 'أصناف')}</span><b id="oItems">${nf(lines.length)}</b></div>
-    <div class="kpi"><span>${L('Out of stock', 'خلصوا من الرف')}</span><b>${nf(out)}</b></div>
     <div class="kpi"><span>${L('Units', 'وحدات')}</span><b id="oUnits">${nf(lines.reduce((a, r) => a + r.q, 0))}</b></div>
-    <div class="kpi"><span>${L('Est. value (SAR)', 'القيمة التقديرية (ريال)')}</span><b id="oVal">${nf(lines.reduce((a, r) => a + r.q * ((r.value || 0) / (r.qty || 1)), 0))}</b></div></div>
+    <div class="kpi"><span>${L('Est. value (SAR)', 'القيمة التقديرية (ريال)')}</span><b id="oVal">${nf(val)}</b></div>
+    ${uni ? `<div class="kpi"><span>${L('Next order', 'الطلبية الجاية')}</span><b>${nextUniDate().slice(5)}</b><small>${L('cover', 'تغطية')} ${uniRows().cover} ${L('days', 'يوم')}</small></div>` : ''}</div>
     <div class="row" style="margin-top:14px"><button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
-      <label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>
-      ${Object.keys(qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}</div>
-    <p class="note" id="copyNote">${L('One line per item “code,qty”, ready to paste into OPEX. Change a quantity in its box first; 0 removes the item.', 'سطر لكل صنف «كود,كمية» جاهز تلصقه في OPEX. عدّل الكمية في المربع قبل النسخ، و0 بيشيل الصنف.')}</p>
-    <p class="note">${L('Rule: sold in the last 30 days (2+ in 60 days) and out of stock or under 3.5 days of cover. Qty = 60-day daily rate × 10 days − stock, at least 1. Unicharm is ordered separately.', 'القاعدة: اتباع آخر 30 يوم (وحدتين على الأقل في 60 يوم) وخلص أو يكفّي أقل من 3.5 يوم. الكمية = معدل البيع اليومي (60 يوم) × 10 أيام − الرصيد، وأقل حاجة 1. يونيشارم ليه طلبية لوحده.')}</p></section>
-  <section class="card"><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Why', 'السبب')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', 'مبيع 30 يوم')}</th><th class="num">${L('Days left', 'هيكفي (يوم)')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
-  <tbody>${u.filter(r => !ordOnlyOut || r.reason === OUT_R).map(r => { const q = qtyEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td><span class="tag ${r.reason === OUT_R ? 'bad' : 'warn'}">${esc(RS[r.reason] || r.reason)}</span></td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 1)}</td><td class="num"><input class="qty" type="number" min="0" data-qty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${esc(r.code + ',' + q)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+      ${uni ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
+      ${Object.keys(uni ? uniEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}
+      <button class="btn ghost" id="cfgToggle">⚙️ ${L('Order settings', 'إعدادات الطلبية')}</button></div>
+    <p class="note" id="copyNote">${L('One line per item “code,qty”, ready to paste into OPEX. Change a quantity in its box first; 0 removes the item.', 'سطر لكل صنف «كود,كمية» جاهز تلصقه في OPEX. عدّل الكمية في المربع قبل النسخ، و0 بيشيل الصنف.')}</p>`;
+  const num = (n, v, lab, hint, step = 1) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" step="${step}" style="width:110px"><small class="note">${esc(hint)}</small></label>`;
+  const settings = cfgOpen ? `<form class="card" id="fCfg"><h2>${L('Order settings (shared by the team)', 'إعدادات الطلبية (للفريق كله)')}</h2>
+    <h3 style="margin:6px 0">${L('Urgent order', 'الطلبية العاجلة')}</h3><div class="row">
+      ${num('perWeek', c.perWeek, L('Warehouse deliveries per week', 'عدد طلبيات المستودع في الأسبوع'), L(`an item is urgent if it runs out in under ${nf(7 / c.perWeek, 1)} days`, `الصنف عاجل لو هيخلص قبل ${nf(7 / c.perWeek, 1)} يوم`), 0.5)}
+      ${num('coverDays', c.coverDays, L('Days the order should cover', 'الطلبية تكفّي كام يوم'), L('qty = daily rate × these days − stock', 'الكمية = المعدل اليومي × الأيام دي − الرصيد'))}
+      ${num('minSold60', c.minSold60, L('Minimum sold in 60 days', 'أقل مبيع في 60 يوم'), L('ignore items that sell less', 'الأقل من كده مش بيدخل'))}</div>
+    <h3 style="margin:14px 0 6px">${L('Unicharm order', 'طلبية يونيشارم')}</h3><div class="row">
+      ${num('uniPerMonth', c.uniPerMonth, L('Unicharm orders per month', 'عدد طلبيات يونيشارم في الشهر'), L('2 = on the 1st and the 16th', '2 = يوم 1 ويوم 16'))}
+      ${num('uniSafety', c.uniSafety, L('Safety days', 'أيام أمان'), L(`cover = 30 ÷ orders + safety = ${uniRows().cover} days`, `التغطية = 30 ÷ الطلبيات + الأمان = ${uniRows().cover} يوم`))}</div>
+    <details style="margin-top:12px"><summary>${L('Carton sizes (units per carton)', 'علب الكرتونة لكل كود')}</summary><div class="kpis" style="margin-top:10px">${Object.entries(c.packs).map(([k, v]) => `<label class="fld" dir="ltr">${k}<input type="number" min="1" name="pack_${k}" value="${v}" style="width:90px"></label>`).join('')}
+      <label class="fld">${L('New code', 'كود جديد')}<input name="newCode" pattern="\\d{6}" placeholder="400xxx" dir="ltr" style="width:110px"></label><label class="fld">${L('Carton', 'الكرتونة')}<input type="number" name="newPack" min="1" style="width:90px"></label></div></details>
+    <div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="cfgDefault">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>` : '';
+  let table;
+  if (uni) {
+    const { rows } = uniRows();
+    table = `<section class="card"><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', '30 يوم')}</th><th class="num">${L('Sold 60d', '60 يوم')}</th><th class="num">${L('Carton', 'الكرتونة')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Note', 'ملاحظة')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
+      <tbody>${rows.map(r => { const q = uniEdit[r.code] ?? r.qty, bad = r.pack && q % r.pack; return `<tr><td dir="ltr">${r.code}</td><td>${esc(r.item || '—')}</td><td class="num">${r.stock == null ? '—' : nf(r.stock)}</td><td class="num">${nf(r.q30)}</td><td class="num">${nf(r.q60)}</td><td class="num">${r.pack || '—'}</td>
+        <td class="num"><input class="qty" type="number" min="0" step="${r.pack || 1}" data-uqty="${r.code}" value="${q}" ${bad ? 'style="outline:2px solid var(--bad)"' : ''}></td><td><small>${esc(r.note)}</small></td><td dir="ltr" data-line="${r.code}">${q > 0 ? esc(r.code + ',' + q) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="note">${L('Rate = the higher of (30-day sales ÷ 30) and (60-day sales ÷ 60). Need = rate × cover − stock, rounded to the nearest whole carton (half a carton or more = one). Quantities must be carton multiples (a red box means it is not).', 'المعدل = الأعلى بين (مبيعات 30 يوم ÷ 30) و(مبيعات 60 يوم ÷ 60). المطلوب = المعدل × التغطية − الرصيد، ومتقرّب لأقرب كرتونة (نص كرتونة وفوق = كرتونة). الكمية لازم مضاعفات الكرتونة (المربع الأحمر يعني لأ).')}</p></section>`;
+  } else {
+    const u = urgentRows().filter(r => !ordOnlyOut || r.out);
+    table = `<section class="card"><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Why', 'السبب')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', 'مبيع 30 يوم')}</th><th class="num">${L('Days left', 'هيكفي (يوم)')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
+      <tbody>${u.map(r => { const q = qtyEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td><span class="tag ${r.out ? 'bad' : 'warn'}">${r.out ? L('Out of stock', OUT_R) : L('Runs out before next delivery', 'هيخلص قبل الطلبية الجاية')}</span></td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 1)}</td><td class="num"><input class="qty" type="number" min="0" data-qty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${esc(r.code + ',' + q)}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="note">${L(`Rule: sold in the last 30 days (${c.minSold60}+ in 60 days) and out of stock or under ${nf(7 / c.perWeek, 1)} days of cover (${c.perWeek} deliveries a week). Qty = 60-day daily rate × ${c.coverDays} days − stock, at least 1. Unicharm has its own tab.`, `القاعدة: اتباع آخر 30 يوم (${c.minSold60} على الأقل في 60 يوم) وخلص أو يكفّي أقل من ${nf(7 / c.perWeek, 1)} يوم (${c.perWeek} طلبيات في الأسبوع). الكمية = معدل البيع اليومي (60 يوم) × ${c.coverDays} يوم − الرصيد، وأقل حاجة 1. يونيشارم ليه تبويب لوحده.`)}</p></section>`;
+  }
+  return heroBlock(title, asOfLine()) + `<section class="card">${tabs}${head}</section>${settings}${table}`;
 }
 function orderTotals() {
   const lines = orderLines(), set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   set('oItems', nf(lines.length)); set('oUnits', nf(lines.reduce((a, r) => a + r.q, 0)));
-  set('oVal', nf(lines.reduce((a, r) => a + r.q * ((r.value || 0) / (r.qty || 1)), 0)));
+  set('oVal', nf(lines.reduce((a, r) => a + r.q * (r.unit ?? r.price ?? ((r.value || 0) / (r.qty || 1))), 0)));
 }
 
 // ---- Availability & stock ----
@@ -353,49 +426,77 @@ function lineChart(series, { h = 220, xMax = 31, xLab = d => d } = {}) {
 }
 const MON = (m, ar) => { const [yy, mm] = m.split('-'); return (ar ? ['ينا', 'فبر', 'مارس', 'أبر', 'مايو', 'يونيو', 'يوليو', 'أغس', 'سبت', 'أكت', 'نوف', 'ديس'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])[+mm - 1] + (ar ? '' : ' ' + yy.slice(2)); };
 
+let dashWho = 'all', dashYear = null;
 function branch() {
-  const title = L('Branch stats', 'إحصائيات الفرع'), ar = AR();
-  if (!need(['daily', 'monthly', 'targets', 'cat_share', 'payments', 'hours'])) return waitBlock(title);
-  const daily = DS.daily, mon = DS.monthly; if (!daily || !mon) return noData(title);
+  const title = L('Pharmacy dashboard', 'داشبورد الصيدلية'), ar = AR();
+  if (!need(['daily', 'monthly', 'targets', 'cat_share', 'payments', 'hours', 'daily_user', 'cat_user', 'team'])) return waitBlock(title);
+  if (!DS.daily || !DS.monthly) return noData(title);
   const day = r => String(r.date).slice(0, 10);
-  const cur = day(daily[daily.length - 1]).slice(0, 7), [cy, cm] = cur.split('-').map(Number), dim = new Date(cy, cm, 0).getDate();
-  const curRows = daily.filter(r => day(r).startsWith(cur));
+  const people = [...new Set((DS.daily_user || []).map(r => r.pharmacist))].sort();
+  const who = people.includes(dashWho) ? dashWho : 'all', one = who !== 'all';
+  // daily rows for the scope (branch = all invoices; pharmacist = only their invoices)
+  const dailyAll = one ? (DS.daily_user || []).filter(r => r.pharmacist === who) : DS.daily;
+  const years = [...new Set(DS.daily.map(r => day(r).slice(0, 4)))].sort();
+  const year = years.includes(dashYear) ? dashYear : years[years.length - 1];
+  const inYear = m => String(m).startsWith(year);
+  const last = day(DS.daily[DS.daily.length - 1]), cur = last.slice(0, 7), [cy, cm] = cur.split('-').map(Number), dim = new Date(cy, cm, 0).getDate();
+  const curRows = dailyAll.filter(r => day(r).startsWith(cur));
   let acc = 0; const cum = curRows.map(r => [+day(r).slice(8), acc += r.total || 0]);
+  const branchMtd = DS.daily.filter(r => day(r).startsWith(cur)).reduce((a, r) => a + (r.total || 0), 0);
   const tTot = (DS.targets || []).find(r => r.month === cur && (r.type === 'الإجمالي' || r.type === 'Total'));
-  const pace = tTot ? [[1, tTot.target_full / dim], [dim, tTot.target_full]] : [];
-  const last30 = daily.slice(-30);
-  const cs = (DS.cat_share || []).filter(r => r.month !== 'all');
+  const pace = !one && tTot ? [[1, tTot.target_full / dim], [dim, tTot.target_full]] : [];
+  const last30 = dailyAll.slice(-30);
+  // month rows for the selected year
+  const byMonth = {}; for (const r of dailyAll) { const m = day(r).slice(0, 7); if (!inYear(m)) continue; const o = byMonth[m] = byMonth[m] || { cash: 0, ins: 0, was: 0, tot: 0, days: new Set(), inv: 0 };
+    o.cash += r.cash || 0; o.ins += r.insurance || 0; o.was += r.wasfaty || 0; o.tot += r.total || 0; if (r.total) o.days.add(day(r)); o.inv += r.invoices || 0; }
+  const months = Object.keys(byMonth).sort();
   const cats = ['دواء', 'تجميل', 'حليب', 'حفاضات'], catN = ar ? cats : ['Medicine', 'Cosmetics', 'Milk', 'Diapers'];
-  const csMonths = [...new Set(cs.map(r => r.month))].sort();
-  const pay = {}; for (const r of DS.payments || []) { const m = day(r).slice(0, 7); const o = pay[m] = pay[m] || [0, 0, 0, 0]; o[0] += r.cash || 0; o[1] += r.cards || 0; o[2] += r.online || 0; o[3] += r.on_account || 0; }
+  const csSrc = one ? (DS.cat_user || []).filter(r => r.pharmacist === who) : (DS.cat_share || []);
+  const csMonths = [...new Set(csSrc.map(r => r.month).filter(m => m !== 'all' && inYear(m)))].sort();
+  const pay = {}; for (const r of DS.payments || []) { const m = day(r).slice(0, 7); if (!inYear(m)) continue; const o = pay[m] = pay[m] || [0, 0, 0, 0]; o[0] += r.cash || 0; o[1] += r.cards || 0; o[2] += r.online || 0; o[3] += r.on_account || 0; }
   const hrs = DS.hours || [], hMax = Math.max(1, ...hrs.map(r => r.avg_net || 0));
   const wdays = [...new Map(hrs.map(r => [r.order, r.weekday])).entries()].sort((a, b) => a[0] - b[0]);
   const CW = 42, heat = `<svg viewBox="0 0 ${64 + 24 * CW} ${wdays.length * 26 + 26}" class="chart" role="img">${wdays.map(([o, wd], i) => `<text x="58" y="${i * 26 + 16}" class="ax" text-anchor="end">${esc(wd)}</text>` + [...Array(24)].map((_, hh) => { const r = hrs.find(z => z.order === o && z.hour === hh) || {}; const v = r.avg_net || 0;
       return `<rect x="${64 + hh * CW}" y="${i * 26}" width="${CW - 3}" height="23" rx="4" fill="#2DA8E3" fill-opacity="${v ? (0.08 + 0.92 * v / hMax).toFixed(2) : 0.03}"><title>${esc(wd)} ${hh}:00 · ${nf(v)}</title></rect>`; }).join('')).join('')}${[0, 6, 12, 18, 23].map(hh => `<text x="${64 + hh * CW + CW / 2}" y="${wdays.length * 26 + 16}" class="ax" text-anchor="middle">${hh}</text>`).join('')}</svg>`;
-  const mtd = acc, ttd = tTot ? tTot.target_to_date : null;
-  return heroBlock(title, asOfLine()) + `
+  const teamCur = (DS.team || []).filter(r => r.month === cur && r.days > 0).sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0));
+  const mtd = acc, ttd = tTot ? tTot.target_to_date : null, chN = [L('Cash', 'كاش'), L('Insurance', 'تأمين'), L('Wasfaty', 'وصفتي')];
+  const scope = `<div class="row"><label class="fld">${L('Show numbers for', 'الأرقام لـ')}<select id="dashWho"><option value="all">${L('The whole branch', 'الفرع كله')}</option>${people.map(p => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+    ${years.length > 1 ? `<label class="fld">${L('Year', 'السنة')}<select id="dashYear">${years.map(y => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>` : ''}</div>`;
+  const branchOnly = one ? `<small>${L('whole branch', 'الفرع كله')}</small>` : '';
+  return heroBlock(title, asOfLine()) + `<section class="card">${scope}</section>
   <section class="grid2">
-    <div class="card"><h2><span>${L('This month vs target', 'الشهر ده مقابل التارجت')}</span><small>${MON(cur, ar)}</small></h2>
-      <div class="kpis" style="margin-bottom:10px"><div class="kpi"><span>${L('Month to date', 'من أول الشهر')}</span><b>${nf(mtd)}</b>${ttd ? `<small>${L('Target to date', 'تارجت لحد النهارده')} ${nf(ttd)} · ${pf(mtd / ttd, 0)}</small>` : ''}</div>
-      ${tTot ? `<div class="kpi"><span>${L('Month target', 'تارجت الشهر')}</span><b>${nf(tTot.target_full)}</b>${tTot.needed_per_day ? `<small>${L('Needed per day', 'المطلوب في اليوم')} ${nf(tTot.needed_per_day)}</small>` : ''}</div>` : ''}</div>
+    <div class="card"><h2><span>${one ? L('This month, cumulative', 'الشهر ده تراكمي') : L('This month vs target', 'الشهر ده مقابل التارجت')}</span><small>${MON(cur, ar)}</small></h2>
+      <div class="kpis" style="margin-bottom:10px"><div class="kpi"><span>${L('Month to date', 'من أول الشهر')}</span><b>${nf(mtd)}</b>${one ? `<small>${L('Share of branch', 'من الفرع')} ${pf(branchMtd ? mtd / branchMtd : null, 0)}</small>` : ttd ? `<small>${L('Target to date', 'تارجت لحد النهارده')} ${nf(ttd)} · ${pf(mtd / ttd, 0)}</small>` : ''}</div>
+      ${!one && tTot ? `<div class="kpi"><span>${L('Month target', 'تارجت الشهر')}</span><b>${nf(tTot.target_full)}</b>${tTot.needed_per_day ? `<small>${L('Needed per day', 'المطلوب في اليوم')} ${nf(tTot.needed_per_day)}</small>` : ''}</div>` : `<div class="kpi"><span>${L('Days worked', 'أيام الشغل')}</span><b>${nf(curRows.filter(r => r.total).length)}</b></div>`}</div>
       ${lineChart([{ name: L('Target pace', 'مسار التارجت'), color: 'var(--mut)', dash: true, pts: pace }, { name: L('Sales', 'المبيعات'), color: SER[0], pts: cum }], { xMax: dim })}
-      ${legend([[L('Sales, cumulative', 'المبيعات تراكمي'), SER[0]], [L('Target pace', 'مسار التارجت'), 'var(--mut)', true]])}</div>
-    <div class="card"><h2>${L('Average sales per day, by month', 'متوسط المبيعات في اليوم شهر بشهر')}</h2>
-      ${barChart(mon.map(r => ({ x: MON(r.month, ar), label: `${r.month} · ${L('month total', 'إجمالي الشهر')} ${nf(r.net)}`, vals: [r.avg_daily] })), [L('Average per day', 'متوسط اليوم')])}
-      <p class="note">${L('Net before VAT, per working day, so the running month compares fairly. Hover a bar for the month total.', 'الصافي قبل الضريبة لكل يوم شغل، عشان الشهر الجاري يتقارن بعدل. وقّف على العمود تشوف إجمالي الشهر.')}</p></div>
+      ${legend(one ? [[L('Sales, cumulative', 'المبيعات تراكمي'), SER[0]]] : [[L('Sales, cumulative', 'المبيعات تراكمي'), SER[0]], [L('Target pace', 'مسار التارجت'), 'var(--mut)', true]])}</div>
+    <div class="card"><h2><span>${L('Average sales per working day', 'متوسط المبيعات في يوم الشغل')}</span><small>${year}</small></h2>
+      ${barChart(months.map(m => ({ x: MON(m, ar), label: `${m} · ${L('month total', 'إجمالي الشهر')} ${nf(byMonth[m].tot)} · ${byMonth[m].days.size} ${L('days', 'يوم')}`, vals: [byMonth[m].tot / Math.max(1, byMonth[m].days.size)] })), [L('Average per day', 'متوسط اليوم')])}
+      <p class="note">${L('Net before VAT per working day, so a running month compares fairly. Hover for the month total.', 'الصافي قبل الضريبة لكل يوم شغل، عشان الشهر الجاري يتقارن بعدل. وقّف على العمود تشوف إجمالي الشهر.')}</p></div>
   </section>
-  <section class="card"><h2><span>${L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span></h2>
-    ${barChart(last30.map(r => ({ x: day(r).slice(8), label: day(r), vals: [r.cash, r.insurance, r.wasfaty] })), [L('Cash', 'كاش'), L('Insurance', 'تأمين'), L('Wasfaty', 'وصفتي')], { xEvery: 3, W: 1100, h: 260 })}
-    ${legend([[L('Cash', 'كاش'), SER[0]], [L('Insurance', 'تأمين'), SER[1]], [L('Wasfaty', 'وصفتي'), SER[2]]])}</section>
+  <section class="card"><h2>${L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</h2>
+    ${barChart(last30.map(r => ({ x: day(r).slice(8), label: day(r), vals: [r.cash, r.insurance, r.wasfaty] })), chN, { xEvery: 3, W: 1100, h: 260 })}
+    ${legend(chN.map((n, i) => [n, SER[i]]))}</section>
   <section class="grid2">
-    <div class="card"><h2>${L('Category share by month', 'نسبة الكاتيجوري شهر بشهر')}</h2>
-      ${barChart(csMonths.map(m => ({ x: MON(m, ar), label: m, vals: cats.map(c => (cs.find(r => r.month === m && r.category === c) || {}).net || 0) })), catN, { pct: true })}
+    <div class="card"><h2><span>${L('Sales type share by month', 'نسبة نوع البيع شهر بشهر')}</span><small>${year}</small></h2>
+      ${barChart(months.map(m => ({ x: MON(m, ar), label: m, vals: [byMonth[m].cash, byMonth[m].ins, byMonth[m].was] })), chN, { pct: true })}
+      ${legend(chN.map((n, i) => [n, SER[i]]))}</div>
+    <div class="card"><h2><span>${L('Invoices per working day', 'الفواتير في يوم الشغل')}</span><small>${year}</small></h2>
+      ${barChart(months.map(m => ({ x: MON(m, ar), label: `${m} · ${nf(byMonth[m].inv)} ${L('invoices', 'فاتورة')}`, vals: [byMonth[m].inv / Math.max(1, byMonth[m].days.size)] })), [L('Invoices per day', 'فواتير في اليوم')])}</div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2><span>${L('Category share by month', 'نسبة الكاتيجوري شهر بشهر')}</span><small>${year}</small></h2>
+      ${barChart(csMonths.map(m => ({ x: MON(m, ar), label: m, vals: cats.map(c => csSrc.filter(r => r.month === m && r.category === c).reduce((a, r) => a + (r.net || 0), 0)) })), catN, { pct: true })}
       ${legend(catN.map((c, i) => [c, SER[i]]))}</div>
-    <div class="card"><h2>${L('Payment methods by month', 'طرق الدفع شهر بشهر')}</h2>
+    <div class="card"><h2><span>${L('Team: sales per day this month', 'الفريق: المبيعات في اليوم الشهر ده')}</span><small>${MON(cur, ar)}</small></h2>
+      ${barChart(teamCur.map(r => ({ x: String(r.pharmacist).split(/\s+/)[0], label: `${r.pharmacist} · ${nf(r.days)} ${L('days', 'يوم')}`, vals: [r.net_per_day] })), [L('Sales per day', 'المبيعات في اليوم')])}</div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2><span>${L('Payment methods by month', 'طرق الدفع شهر بشهر')}</span>${branchOnly}</h2>
       ${barChart(Object.keys(pay).sort().map(m => ({ x: MON(m, ar), label: m, vals: pay[m] })), [L('Cash', 'كاش'), L('Cards', 'شبكة'), L('Online', 'أونلاين'), L('On account', 'على الحساب')], { pct: true })}
       ${legend([[L('Cash', 'كاش'), SER[0]], [L('Cards', 'شبكة'), SER[1]], [L('Online', 'أونلاين'), SER[2]], [L('On account', 'على الحساب'), SER[3]]])}</div>
-  </section>
-  ${hrs.length ? `<section class="card"><h2><span>${L('Busiest hours', 'أوقات الذروة')}</span><small>${L('average net sales per hour', 'متوسط المبيعات في الساعة')}</small></h2>${heat}<p class="note">${L('Darker = more sales. Hover a square for the value.', 'الأغمق = مبيعات أكتر. وقّف على المربع تشوف الرقم.')}</p></section>` : ''}`;
+    ${hrs.length ? `<div class="card"><h2><span>${L('Busiest hours', 'أوقات الذروة')}</span>${branchOnly || `<small>${L('average sales per hour', 'متوسط المبيعات في الساعة')}</small>`}</h2>${heat}<p class="note">${L('Darker = more sales. Hover a square for the value.', 'الأغمق = مبيعات أكتر. وقّف على المربع تشوف الرقم.')}</p></div>` : ''}
+  </section>`;
 }
 
 const VIEWS = { home, branch, numbers, orders, stock, reports, shifts, tasks, settings };
@@ -423,6 +524,9 @@ document.addEventListener('change', e => {
     pending = Object.values(seen); pickMsg = L(`Found ${el.files.length} files in the folder, ${pending.length} recognised as reports.`, `لقيت ${el.files.length} ملف في الفولدر، منهم ${pending.length} اتعرفوا كتقارير.`); return render(); }
   if (el.dataset.pf !== undefined) { const p = pending[+el.dataset.pf]; p.folder = el.value; p.path = null; return render(); }
   if (el.dataset.pm !== undefined) { const p = pending[+el.dataset.pm]; p.period = el.value; p.path = null; return; }
+  if (el.id === 'dashWho') { dashWho = el.value; return render(); }
+  if (el.id === 'dashYear') { dashYear = el.value; return render(); }
+  if (el.dataset.uqty !== undefined) return render();
   if (el.id === 'numWho') { numWho = el.value; return render(); }
   if (el.id === 'numMonth') { numMonth = el.value; return render(); }
   if (el.id === 'ordOut') { ordOnlyOut = el.checked; return render(); }
@@ -430,10 +534,11 @@ document.addEventListener('change', e => {
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
 });
 document.addEventListener('input', e => {
-  const el = e.target; if (el.dataset.qty === undefined) return;
-  const r = (DS.urgent || []).find(x => x.code === el.dataset.qty); if (!r) return;
-  const q = Math.max(0, Math.round(+el.value || 0)); if (q === r.qty) delete qtyEdit[r.code]; else qtyEdit[r.code] = q;
-  const cell = document.querySelector(`[data-line="${r.code}"]`); if (cell) cell.textContent = r.code + ',' + q; orderTotals();
+  const el = e.target, uni = el.dataset.uqty !== undefined; if (el.dataset.qty === undefined && !uni) return;
+  const code = uni ? el.dataset.uqty : el.dataset.qty, r = (uni ? uniRows().rows : urgentRows()).find(x => x.code === code); if (!r) return;
+  const q = Math.max(0, Math.round(+el.value || 0)), ed = uni ? uniEdit : qtyEdit; if (q === r.qty) delete ed[code]; else ed[code] = q;
+  if (uni) el.style.outline = r.pack && q % r.pack ? '2px solid var(--bad)' : '';
+  const cell = document.querySelector(`[data-line="${code}"]`); if (cell) cell.textContent = q > 0 ? code + ',' + q : '—'; orderTotals();
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
@@ -442,8 +547,15 @@ document.addEventListener('click', async e => {
   if (b.id === 'up') return doUpload();
   if (b.id === 'clr') { pending = []; return render(); }
   if (b.id === 'runPy') return doRun();
-  if (b.id === 'ordReset') { for (const k of Object.keys(qtyEdit)) delete qtyEdit[k]; return render(); }
+  if (b.id === 'palNext') { const u = user(), ids = PALS.map(p => p[0]); u.pal = ids[(ids.indexOf(u.pal) + 1) % ids.length]; H.dataset.pal = u.pal; try { await S.upsertPerson(u); } catch (x) {} return render(); }
+  if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
+    return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».')); }
+  if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
+  if (b.dataset.otab) { ordTab = b.dataset.otab; return render(); }
+  if (b.id === 'cfgToggle') { cfgOpen = !cfgOpen; return render(); }
+  if (b.id === 'cfgDefault') { try { await S.saveConfig('cfg_orders', {}); DS.cfg_orders = {}; } catch (x) { errBox(x); } return render(); }
   if (b.dataset.stk) { stkGroup = b.dataset.stk; return render(); }
+  if (b.id === 'copyOrd' && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
   if (b.id === 'copyOrd') { const txt = orderLines().map(r => r.code + ',' + r.q).join('\n'); const n = document.getElementById('copyNote');
     try { await navigator.clipboard.writeText(txt); n.textContent = L(`Copied ✓ ${orderLines().length} lines. Paste them into OPEX.`, `اتنسخ ✓ ${orderLines().length} سطر. الصقهم في OPEX.`); }
     catch (x) { n.innerHTML = `<textarea readonly rows="6" style="width:100%" dir="ltr">${esc(txt)}</textarea>`; n.querySelector('textarea').select(); }
@@ -469,6 +581,12 @@ document.addEventListener('submit', async e => {
   try {
   const pharm = S.get().people.filter(p => p.active && (p.role === 'pharmacist' || p.role === 'admin'));
   const grab = () => { const o = {}; for (const p of pharm) { const s = v['s_' + p.id], en = v['e_' + p.id]; if (s !== '' && en !== '' && s !== undefined && en !== undefined) o[p.id] = [+s, +en]; } return o; };
+  if (f.id === 'fCfg') { const c = cfg(), packs = { ...c.packs };
+    for (const [k, val] of Object.entries(v)) if (k.startsWith('pack_') && +val > 0) packs[k.slice(5)] = +val;
+    if (/^\d{6}$/.test(v.newCode || '') && +v.newPack > 0) packs[v.newCode] = +v.newPack;
+    const n = { perWeek: +v.perWeek || CFG0.perWeek, coverDays: +v.coverDays || CFG0.coverDays, minSold60: +v.minSold60 >= 0 ? +v.minSold60 : CFG0.minSold60,
+      uniPerMonth: +v.uniPerMonth || CFG0.uniPerMonth, uniSafety: +v.uniSafety >= 0 ? +v.uniSafety : CFG0.uniSafety, packs };
+    await S.saveConfig('cfg_orders', n); DS.cfg_orders = n; cfgOpen = false; return render(); }
   if (f.id === 'fAway') { if (v.to < v.from) return; await S.addAway({ id: v.id, from: v.from, to: v.to, why: v.why, where: v.where }); }
   else if (f.id === 'fOv') { if (v.to < v.from) return; await S.addOverride({ from: v.from, to: v.to, shifts: grab(), note: v.note }); }
   else if (f.id === 'fBase') { await S.setWeek(grab(), [[v.a0, v.b0], [v.a1, v.b1]].filter(([a, b]) => a && b && a !== b)); }
