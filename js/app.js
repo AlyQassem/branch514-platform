@@ -71,7 +71,7 @@ function shell() {
   document.querySelector('.app').classList.toggle('mini', mini);
   document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
   const cur = route();
-  const link = p => `<a href="#${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
+  const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
   const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins'], 'fu'],
     [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
@@ -431,14 +431,18 @@ function orders() {
   const c = cfg(), lines = orderLines(), uni = ordTab === 'uni';
   const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${ordTab === 'urgent'}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${uni}">🧷 ${L('Unicharm', 'يونيشارم')}</button><button data-otab="season" aria-pressed="${ordTab === 'season'}">🌙 ${L('Seasons', 'السيزونات')}</button></div>`;
   const cats = [...new Set((DS.order_items || []).map(r => r.category).filter(Boolean))].sort();
-  const catSel = uni ? '' : `<label class="fld">${L('Category', 'الكاتيجوري')}<select id="ordCat"><option value="">${L('All', 'الكل')}</option><optgroup label="${L('Division', 'القسم')}">${Object.entries(DIV).map(([k, v]) => `<option value="d:${k}" ${ordCat === 'd:' + k ? 'selected' : ''}>${esc(L(...v))}</option>`).join('')}</optgroup><optgroup label="${L('Category', 'الكاتيجوري')}">${cats.map(x => `<option ${x === ordCat ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup></select></label>`;
+  const cbase = uni ? [] : ordTab === 'season' ? seasonRows().rows : urgentRows().filter(r => !ordOnlyOut || r.out);
+  const cnt = f => cbase.filter(f).length, cc = {}; cbase.forEach(r => { if (r.category) cc[r.category] = (cc[r.category] || 0) + 1; });
+  const chip = (v, lab, n) => `<button type="button" data-ocat="${esc(v)}" aria-pressed="${ordCat === v}">${esc(lab)} <small>${nf(n)}</small></button>`;
+  const catSel = uni ? '' : `<div class="ocats"><div class="chips" style="margin-top:0"><b class="ocl">${L('Division', 'القسم')}</b>${chip('', L('All', 'الكل'), cbase.length)}${Object.entries(DIV).map(([k, v]) => chip('d:' + k, L(...v), cnt(r => String(r.code)[0] === k))).join('')}</div>
+    <div class="chips"><b class="ocl">${L('Category', 'الكاتيجوري')}</b>${Object.entries(cc).sort((a, b) => b[1] - a[1]).map(([k, n]) => chip(k, k, n)).join('') || `<span class="note">${L('No categories in this list', 'مفيش كاتيجوري في القايمة دي')}</span>`}</div></div>`;
   const val = lines.reduce((a, r) => a + r.q * (r.unit ?? r.price ?? ((r.value || 0) / (r.qty || 1))), 0);
   const head = `<div class="kpis">
     <div class="kpi"><span>${L('Items', 'أصناف')}</span><b id="oItems">${nf(lines.length)}</b></div>
     <div class="kpi"><span>${L('Units', 'وحدات')}</span><b id="oUnits">${nf(lines.reduce((a, r) => a + r.q, 0))}</b></div>
     <div class="kpi"><span>${L('Est. value (SAR)', 'القيمة التقديرية (ريال)')}</span><b id="oVal">${nf(val)}</b></div>
     ${uni ? `<div class="kpi"><span>${L('Next order', 'الطلبية الجاية')}</span><b>${nextUniDate().slice(5)}</b><small>${L('cover', 'تغطية')} ${uniRows().cover} ${L('days', 'يوم')}</small></div>` : ''}</div>
-    <div class="row" style="margin-top:14px">${catSel}<button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
+    ${catSel}<div class="row" style="margin-top:14px"><button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
       ${uni || ordTab === 'season' ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
       ${Object.keys(uni ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}
       ${can('cfgOrders') ? `<button class="btn ghost" id="cfgToggle">⚙️ ${L('Order settings', 'إعدادات الطلبية')}</button>` : ''}</div>
@@ -800,7 +804,7 @@ function team() {
   const TA = {}; for (const k of ['ads', 'adt', 'apt', 'rsp', 'bsu', 'plShare', 'ncDayRate']) { const v = ppl.map(x => x.k[k]).filter(v => v != null); TA[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
   const fmt = (k, v, d) => k === 'plShare' ? pf(v, d) : nf(v, d);
   const cmp = (k, v) => { const b = TA[k]; if (k === 'days' || v == null || b == null) return ''; const good = v >= b; return `<em class="${good ? 'up' : 'dn'}">${good ? '▲' : '▼'}</em>`; };
-  const card = x => `<div class="card pcard${x.p === mine ? ' me' : ''}"><div class="ph"><div><b>${esc(pname(x.p))}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
+  const card = x => `<div class="card pcard${x.p === mine ? ' mine' : ''}"><div class="ph"><div><b>${esc(pname(x.p))}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
     <div class="kgrid">${PKPI.map(([k, lab, d]) => `<div><span>${lab}</span><b>${fmt(k, k === 'nc' ? x.k.nc : x.k[k], d)}${cmp(k === 'nc' ? 'ncDayRate' : k, k === 'nc' ? x.k.ncDayRate : x.k[k])}</b>${k === 'nc' ? `<small>${x.k.ncDays}/${x.k.days} ${L('days', 'يوم')} · ${pf(x.k.ncDayRate, 0)}</small>` : k === 'days' ? '' : `<small>${L('team avg', 'متوسط الفريق')} ${fmt(k, TA[k], d)}</small>`}</div>`).join('')}</div></div>`;
   const multiples = PKPI.filter(([k]) => k !== 'days').map(([k, lab, d]) => { const kk = k === 'nc' ? 'ncDayRate' : k;
     return `<div><h3>${lab}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: pname(x.p), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
@@ -1197,6 +1201,7 @@ async function onClick(e) {
     return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».')); }
   if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
   if (b.dataset.otab) { ordTab = b.dataset.otab; return render(); }
+  if (b.dataset.ocat !== undefined) { ordCat = b.dataset.ocat; return render(); }
   if (b.id === 'cfgToggle') { cfgOpen = !cfgOpen; return render(); }
   if (b.id === 'cfgDefault') { try { await S.saveConfig('cfg_orders', {}); DS.cfg_orders = {}; } catch (x) { errBox(x); } return render(); }
   if (b.dataset.stk) { stkGroup = b.dataset.stk; return render(); }

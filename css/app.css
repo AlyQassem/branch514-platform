@@ -113,7 +113,7 @@ em.up{color:var(--good)}em.dn{color:var(--bad)}
 .trends{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .tl{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;color:var(--mut);font-size:13px}.tl b{color:var(--ink);font-size:18px}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
-.pcard{display:grid;gap:14px}.pcard.me{outline:2px solid var(--acc)}
+.pcard{display:grid;gap:14px}.pcard.mine{outline:2px solid var(--acc)}
 .ph{display:flex;justify-content:space-between;gap:10px;align-items:start}.ph b{display:block;font-size:16px}.ph small{color:var(--mut);font-size:12.5px}
 .pv{font:800 26px/1 var(--fn);text-align:end}.pv small{display:block;font:600 11px var(--fb);color:var(--mut);margin-top:4px}
 .kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -600,3 +600,66 @@ table{font-size:14.5px}th{font-size:13.5px}
 .tlast.auto{background:color-mix(in srgb,var(--good) 14%,transparent);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
 .phedit{font-size:13px}
 #refresh .tl2{display:none!important}#refresh{padding:0 11px}
+/* ---- sidebar v2 (7 Dec): cleaner layout; every icon has its own colour (from the United palette) and its own hover motion ---- */
+@media(min-width:761px){.app:not(.mini){grid-template-columns:236px minmax(0,1fr)}}
+.nav a[data-pg=home]{--ic:#2DA8E3}.nav a[data-pg=branch]{--ic:#6C8CFF}.nav a[data-pg=team]{--ic:#A99BFF}
+.nav a[data-pg=cash]{--ic:#2FCFC2}.nav a[data-pg=was]{--ic:#3DDC97}.nav a[data-pg=ins]{--ic:#5AC8FA}
+.nav a[data-pg=orders]{--ic:#F7A93B}.nav a[data-pg=stock]{--ic:#FF8A5B}
+.nav a[data-pg=reports]{--ic:#D08BF0}.nav a[data-pg=shifts]{--ic:#FFD166}.nav a[data-pg=tasks]{--ic:#8EDB6E}.nav a[data-pg=settings]{--ic:#A3B1CC}
+[data-pal=ivory] .nav a[data-pg=home]{--ic:#1670A6}[data-pal=ivory] .nav a[data-pg=branch]{--ic:#3553C9}[data-pal=ivory] .nav a[data-pg=team]{--ic:#6A4FD8}
+[data-pal=ivory] .nav a[data-pg=cash]{--ic:#0F7F77}[data-pal=ivory] .nav a[data-pg=was]{--ic:#17804F}[data-pal=ivory] .nav a[data-pg=ins]{--ic:#0B76A8}
+[data-pal=ivory] .nav a[data-pg=orders]{--ic:#B45F00}[data-pal=ivory] .nav a[data-pg=stock]{--ic:#C2410C}
+[data-pal=ivory] .nav a[data-pg=reports]{--ic:#8E3FB0}[data-pal=ivory] .nav a[data-pg=shifts]{--ic:#9A6700}[data-pal=ivory] .nav a[data-pg=tasks]{--ic:#3E7D1E}[data-pal=ivory] .nav a[data-pg=settings]{--ic:#52607A}
+/* groups: quiet header + thin divider */
+.nav .ngrp+.ngrp{margin-top:8px!important;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--sideInk) 12%,transparent)}
+.nav .ngrp .nh{padding:6px 10px!important;font-size:12px!important;letter-spacing:.05em!important;opacity:1!important}
+.nav .ngrp .nh::before{width:6px!important;height:6px!important;box-shadow:none!important}
+.nav .ngrp .nh .lbl{color:color-mix(in srgb,var(--sec) 80%,var(--sideInk))}
+.nav .ngrp .nh i{font-size:12px!important;opacity:.7}
+.nitems{gap:3px!important;padding-top:2px}
+/* items */
+.nav a[data-pg]{position:relative;gap:12px!important;padding:6px 10px!important;min-height:46px;border-radius:12px!important;color:var(--sideMut)!important;
+  background:transparent!important;box-shadow:none!important;text-shadow:none!important;transition:background .18s,color .18s}
+.nav a[data-pg]::before,.nav a[data-pg]::after{display:none!important}
+.nav a[data-pg] .lbl{font-weight:650}
+.nav a[data-pg] svg{color:var(--ic)!important;background:color-mix(in srgb,var(--ic) 15%,transparent)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic) 30%,transparent)!important;filter:none!important;transform-origin:50% 60%}
+.nav a[data-pg]:hover,.nav a[data-pg]:focus-visible{color:var(--sideInk)!important;background:color-mix(in srgb,var(--ic) 12%,transparent)!important}
+.nav a[data-pg]:hover svg,.nav a[data-pg]:focus-visible svg{background:color-mix(in srgb,var(--ic) 26%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic) 55%,transparent),0 6px 16px -8px var(--ic)!important}
+.nav a[data-pg].on{color:var(--sideInk)!important;background:color-mix(in srgb,var(--ic) 16%,transparent)!important;box-shadow:inset 3px 0 0 var(--ic)!important}
+[dir=rtl] .nav a[data-pg].on{box-shadow:inset -3px 0 0 var(--ic)!important}
+.nav a[data-pg].on .lbl{font-weight:800}
+.nav a[data-pg].on svg{color:#fff!important;background:linear-gradient(140deg,var(--ic),color-mix(in srgb,var(--ic) 55%,#040F45))!important;box-shadow:0 6px 16px -6px var(--ic)!important}
+[data-pal=ivory] .nav a[data-pg]:hover,[data-pal=ivory] .nav a[data-pg].on{color:var(--ink)!important}
+[data-pal=saffron] .nav a[data-pg].on{background:color-mix(in srgb,var(--ic) 22%,transparent)!important;color:#fff!important}
+.app.mini .nav a[data-pg]{justify-content:center;padding:6px!important}
+.app.mini .nav a[data-pg].on,[dir=rtl] .app.mini .nav a[data-pg].on{box-shadow:none!important}
+/* one motion per icon, on hover */
+@keyframes ic-hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px)}60%{transform:translateY(1px)}}
+@keyframes ic-grow{0%,100%{transform:scaleY(1)}40%{transform:scaleY(.7)}70%{transform:scaleY(1.15)}}
+@keyframes ic-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-5deg)}}
+@keyframes ic-flip{0%{transform:perspective(200px) rotateY(0)}100%{transform:perspective(200px) rotateY(360deg)}}
+@keyframes ic-beat{0%,100%{transform:scale(1)}20%{transform:scale(1.16)}40%{transform:scale(.96)}60%{transform:scale(1.1)}}
+@keyframes ic-shield{0%,100%{transform:rotate(0) scale(1)}40%{transform:rotate(-14deg) scale(1.08)}70%{transform:rotate(6deg) scale(1.04)}}
+@keyframes ic-drive{0%,100%{transform:translateX(0)}30%{transform:translateX(5px)}55%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes ic-drop{0%{transform:translateY(-6px) scale(1)}55%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1)}}
+@keyframes ic-page{0%,100%{transform:rotate(0) skewY(0)}40%{transform:rotate(6deg) skewY(-6deg)}70%{transform:rotate(-3deg)}}
+@keyframes ic-spin{to{transform:rotate(360deg)}}
+@keyframes ic-pop{0%{transform:scale(1)}30%{transform:scale(.82)}65%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes ic-gear{to{transform:rotate(180deg)}}
+.nav a[data-pg=home]:hover svg{animation:ic-hop .55s ease}
+.nav a[data-pg=branch]:hover svg{animation:ic-grow .6s ease}
+.nav a[data-pg=team]:hover svg{animation:ic-wiggle .6s ease}
+.nav a[data-pg=cash]:hover svg{animation:ic-flip .7s ease}
+.nav a[data-pg=was]:hover svg{animation:ic-beat .8s ease}
+.nav a[data-pg=ins]:hover svg{animation:ic-shield .6s ease}
+.nav a[data-pg=orders]:hover svg{animation:ic-drive .6s ease}
+.nav a[data-pg=stock]:hover svg{animation:ic-drop .5s ease}
+.nav a[data-pg=reports]:hover svg{animation:ic-page .6s ease}
+.nav a[data-pg=shifts]:hover svg{animation:ic-spin .8s ease}
+.nav a[data-pg=tasks]:hover svg{animation:ic-pop .5s ease}
+.nav a[data-pg=settings]:hover svg{animation:ic-gear .7s ease}
+@media (prefers-reduced-motion:reduce){.nav a[data-pg]:hover svg{animation:none!important}}
+.ocats{display:grid;gap:8px;margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--sec) 6%,transparent);border:1px solid var(--line)}
+.ocats .chips{margin-top:0;align-items:center}.ocl{font-size:13px;color:var(--mut);min-width:78px}
+.ocats .chips button[aria-pressed=true]{background:var(--sec);color:var(--onsec)}
