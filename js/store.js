@@ -1,6 +1,6 @@
 // Data layer. Cloud mode (Supabase, real logins) when config.js has a url and the page can reach it;
 // styles added after the database check (slate, mint) are saved as their base style in the database and remembered on this device
-const PB = { slate: 'midnight', mint: 'ivory' };
+const PB = { slate: 'midnight', mint: 'ivory', oceanday: 'ocean', saffronnight: 'saffron' };
 const dbPal = (key, pal) => { try { if (PB[pal]) localStorage.setItem('p514_tone_' + key, pal); else localStorage.removeItem('p514_tone_' + key); } catch (x) {} return PB[pal] || pal; };
 const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_' + key); if (t && PB[t] === pal) return t; } catch (x) {} return pal; };
 // demo mode (this browser only, seed data) otherwise, e.g. inside the claude.ai preview.
