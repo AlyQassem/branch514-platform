@@ -547,3 +547,24 @@ main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
 .trend .tline{fill:none;stroke:#F39A1E;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .trend .tdot{fill:#F39A1E;stroke:var(--card2,#0B1A55);stroke-width:2}
 .trend .tgr{font:800 14px system-ui,sans-serif}.trend .ax{font-size:13px}.trend .tgr.up{fill:var(--good)}.trend .tgr.dn{fill:var(--bad)}
+/* ---- clarity pass 2 (7 Dec): bigger small text, stronger contrast, day/night switch ---- */
+html.modefade body,html.modefade .card,html.modefade .side,html.modefade .topbar{transition:background .4s,color .4s,border-color .4s}
+.tbb.mode .ic{font-size:17px}
+.note{font-size:14.5px;line-height:1.65}
+.nav a{font-size:15.5px;padding:11px 12px}.nav a svg{width:21px;height:21px}
+.nh .lbl{font-size:13.5px}
+.kpi span{font-size:13.5px}.kpi small{font-size:13px}
+table{font-size:14.5px}th{font-size:13.5px}
+.chips button,.chip{font-size:14px}
+.trow b,.trow .tname{font-size:16px}
+.gcard small{font-size:13.5px}.glab{font-size:14.5px}
+/* phone tab bar on a dark side (saffron keeps a navy side): bright labels and section colours */
+.mtab{color:var(--sideMut)}.mtab.on,.mtab.open{color:var(--sideInk)}
+[data-pal=saffron] .mtab[data-sec=ov]{--c:#2DA8E3}[data-pal=saffron] .mtab[data-sec=fu]{--c:#2FCFC2}[data-pal=saffron] .mtab[data-sec=st]{--c:#F7A93B}[data-pal=saffron] .mtab[data-sec=ad]{--c:#A99BFF}
+[data-pal=saffron] .mtabs{background:color-mix(in srgb,#040F45 92%,transparent)}
+/* "close to target" (90–99%) must differ from "behind" in every style */
+[data-pal=saffron] .gcard.mid{--g:#B45F00}[data-pal=saffron] .glegend .mid{color:#B45F00}
+[data-pal=ocean] .gcard.bad{--g:#FF9C8A}[data-pal=ocean] .gcard.mid{--g:#FFD166}[data-pal=ocean] .gcard.ok{--g:#7FF0E0}
+[data-pal=ocean] .gcard{background:#04293A8c}
+@media(max-width:760px){#palOpen{display:none}}
+#modeTgl .tl2,#palOpen .tl2{display:none}#modeTgl,#palOpen{padding:0 11px}.tbtools{flex-wrap:nowrap}

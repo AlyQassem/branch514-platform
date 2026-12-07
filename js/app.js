@@ -18,6 +18,7 @@ const ICON = {
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const DARK = ['midnight', 'ocean'];   // night styles; ivory and saffron are the day styles
 const PALS = [['midnight', 'linear-gradient(135deg,#040F45 50%,#2DA8E3 50%)', 'Midnight Royal'], ['ivory', 'linear-gradient(135deg,#fff 50%,#14958C 50%)', 'Ivory Clinic'], ['ocean', 'linear-gradient(135deg,#1590C4,#27B9AF)', 'Ocean Glass'], ['saffron', 'linear-gradient(135deg,#FFF8EF 50%,#F39A1E 50%)', 'Saffron Sunrise']];
 const LANGS = [['en', 'English'], ['ar', 'عربي'], ['hi', 'हिन्दी'], ['bn', 'বাংলা']];
 
@@ -90,6 +91,7 @@ function shell() {
   tb.innerHTML = `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">🔄</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
+      <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${DARK.includes(u.pal) ? '☀️' : '🌙'}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
       <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">🎨</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
         ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}</span>
       ${installBtn()}
@@ -1118,6 +1120,10 @@ async function onClick(e) {
   const u = user();
   try {
   if (b.dataset.wk !== undefined) { wk = b.dataset.wk === '0' ? R.weekStart(todayStr()) : R.addDays(wk, +b.dataset.wk); render(); }
+  else if (b.id === 'modeTgl') { const toDay = DARK.includes(u.pal); try { localStorage.setItem(toDay ? 'p514_darkPal' : 'p514_lightPal', u.pal); } catch (x) {}
+    let np = null; try { np = localStorage.getItem(toDay ? 'p514_lightPal' : 'p514_darkPal'); } catch (x) {}
+    if (!np || DARK.includes(np) !== !toDay) np = toDay ? 'ivory' : 'midnight';
+    H.classList.add('modefade'); u.pal = np; H.dataset.pal = np; render(); setTimeout(() => H.classList.remove('modefade'), 450); await S.upsertPerson(u); }
   else if (b.dataset.pick) { u.pal = b.dataset.pick; palOpen = false; H.dataset.pal = u.pal; render(); await S.upsertPerson(u); }
   else if (b.dataset.lang) { u.lang = b.dataset.lang; await S.upsertPerson(u); render(); }
   else if (b.dataset.task) { await S.toggleDone(todayStr(), b.dataset.task, me); render(); }
