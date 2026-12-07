@@ -10,6 +10,7 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
+  branch: 'M3 3v18h18M7 15l4-4 3 3 5-6',
   numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
@@ -26,7 +27,7 @@ const nm = p => (user().lang === 'ar' ? p.name.ar : p.name.en) || p.name.en;
 const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
-function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'numbers', 'orders', 'stock', 'reports', 'shifts', 'tasks', 'settings']; }
+function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'branch', 'numbers', 'orders', 'stock', 'reports', 'shifts', 'tasks', 'settings']; }
 
 function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
@@ -311,7 +312,93 @@ function stock() {
     <tbody>${list.map(r => `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 0)}</td><td>${esc(r.last_sale || '—')}</td><td class="num">${nf(r.value)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
-const VIEWS = { home, numbers, orders, stock, reports, shifts, tasks, settings };
+// ---- Branch stats: small inline-SVG charts (no chart library), colours from the United logo ----
+const SER = ['#2DA8E3', '#F39A1E', '#27B9AF', '#C2569B'];    // fixed order, validated (light + dark): blue, orange, teal, magenta
+const kfmt = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1) + 'k' : nf(v);
+function legend(items) { return `<div class="legend">${items.map(([lab, c, dash]) => `<span><i style="background:${dash ? 'none' : c};${dash ? `border-top:2px dashed ${c};height:0;` : ''}"></i>${esc(lab)}</span>`).join('')}</div>`; }
+// stacked (or single) vertical bars. rows: [{x, label, vals:[..]}]; pct = 100% stacks
+function barChart(rows, names, { pct = false, h = 220, xEvery = 1, W = 640 } = {}) {
+  if (!rows.length) return `<p class="note">—</p>`;
+  const P = { l: 44, r: 8, t: 10, b: 26 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
+  const tot = rows.map(r => r.vals.reduce((a, b) => a + Math.max(0, b || 0), 0));
+  const max = pct ? 1 : Math.max(1, ...tot) * 1.08;
+  const bw = iw / rows.length, gap = Math.min(6, bw * 0.25);
+  const y = v => P.t + ih - (v / max) * ih;
+  const ticks = [0, .25, .5, .75, 1].map(f => f * max);
+  let g = ticks.map(t => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${P.l - 6}" y="${y(t) + 4}" class="ax" text-anchor="end">${pct ? Math.round(t * 100) + '%' : kfmt(t)}</text>`).join('');
+  rows.forEach((r, i) => {
+    let acc = 0; const x = P.l + i * bw + gap / 2, w = Math.max(1, bw - gap), T = tot[i] || 1;
+    r.vals.forEach((v, k) => { v = Math.max(0, v || 0); const vv = pct ? v / T : v; if (!vv) return;
+      const y1 = y(acc + vv), hh = y(acc) - y1; acc += vv;
+      g += `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(0, hh - (k < r.vals.length - 1 ? 1 : 0))}" rx="${k === r.vals.length - 1 || r.vals.slice(k + 1).every(z => !z) ? Math.min(3, w / 2) : 0}" fill="${SER[k]}"><title>${esc(r.label)} · ${esc(names[k])}: ${nf(v)}${pct ? ` (${pf(v / T, 0)})` : ''}</title></rect>`; });
+    g += `<rect x="${P.l + i * bw}" y="${P.t}" width="${bw}" height="${ih}" fill="transparent"><title>${esc(r.label)}\n${r.vals.map((v, k) => `${names[k]}: ${nf(v)}${pct ? ` (${pf((v || 0) / T, 0)})` : ''}`).join('\n')}${!pct && names.length > 1 ? `\n${L('Total', 'الإجمالي')}: ${nf(tot[i])}` : ''}</title></rect>`;
+    if (i % xEvery === 0) g += `<text x="${x + w / 2}" y="${h - 8}" class="ax" text-anchor="middle">${esc(r.x)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${h}" class="chart" role="img">${g}</svg>`;
+}
+// lines over day-of-month: series [{name, color, dash, pts:[[x,v],..]}]
+function lineChart(series, { h = 220, xMax = 31, xLab = d => d } = {}) {
+  const W = 640, P = { l: 48, r: 12, t: 10, b: 26 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
+  const max = Math.max(1, ...series.flatMap(s => s.pts.map(p => p[1]))) * 1.08;
+  const x = d => P.l + ((d - 1) / Math.max(1, xMax - 1)) * iw, y = v => P.t + ih - (v / max) * ih;
+  let g = [0, .25, .5, .75, 1].map(f => f * max).map(t => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${P.l - 6}" y="${y(t) + 4}" class="ax" text-anchor="end">${kfmt(t)}</text>`).join('');
+  for (let d = 1; d <= xMax; d += Math.ceil(xMax / 8)) g += `<text x="${x(d)}" y="${h - 8}" class="ax" text-anchor="middle">${esc(xLab(d))}</text>`;
+  for (const s of series) {
+    if (!s.pts.length) continue;
+    g += `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="6 5"' : ''}/>`;
+    if (!s.dash) s.pts.forEach(p => { g += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="7" fill="transparent"><title>${esc(s.name)} · ${esc(xLab(p[0]))}: ${nf(p[1])}</title></circle>`; });
+    const last = s.pts[s.pts.length - 1]; if (!s.dash) g += `<circle cx="${x(last[0])}" cy="${y(last[1])}" r="4.5" fill="${s.color}" stroke="var(--card)" stroke-width="2"/>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${h}" class="chart" role="img">${g}</svg>`;
+}
+const MON = (m, ar) => { const [yy, mm] = m.split('-'); return (ar ? ['ينا', 'فبر', 'مارس', 'أبر', 'مايو', 'يونيو', 'يوليو', 'أغس', 'سبت', 'أكت', 'نوف', 'ديس'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])[+mm - 1] + (ar ? '' : ' ' + yy.slice(2)); };
+
+function branch() {
+  const title = L('Branch stats', 'إحصائيات الفرع'), ar = AR();
+  if (!need(['daily', 'monthly', 'targets', 'cat_share', 'payments', 'hours'])) return waitBlock(title);
+  const daily = DS.daily, mon = DS.monthly; if (!daily || !mon) return noData(title);
+  const day = r => String(r.date).slice(0, 10);
+  const cur = day(daily[daily.length - 1]).slice(0, 7), [cy, cm] = cur.split('-').map(Number), dim = new Date(cy, cm, 0).getDate();
+  const curRows = daily.filter(r => day(r).startsWith(cur));
+  let acc = 0; const cum = curRows.map(r => [+day(r).slice(8), acc += r.total || 0]);
+  const tTot = (DS.targets || []).find(r => r.month === cur && (r.type === 'الإجمالي' || r.type === 'Total'));
+  const pace = tTot ? [[1, tTot.target_full / dim], [dim, tTot.target_full]] : [];
+  const last30 = daily.slice(-30);
+  const cs = (DS.cat_share || []).filter(r => r.month !== 'all');
+  const cats = ['دواء', 'تجميل', 'حليب', 'حفاضات'], catN = ar ? cats : ['Medicine', 'Cosmetics', 'Milk', 'Diapers'];
+  const csMonths = [...new Set(cs.map(r => r.month))].sort();
+  const pay = {}; for (const r of DS.payments || []) { const m = day(r).slice(0, 7); const o = pay[m] = pay[m] || [0, 0, 0, 0]; o[0] += r.cash || 0; o[1] += r.cards || 0; o[2] += r.online || 0; o[3] += r.on_account || 0; }
+  const hrs = DS.hours || [], hMax = Math.max(1, ...hrs.map(r => r.avg_net || 0));
+  const wdays = [...new Map(hrs.map(r => [r.order, r.weekday])).entries()].sort((a, b) => a[0] - b[0]);
+  const CW = 42, heat = `<svg viewBox="0 0 ${64 + 24 * CW} ${wdays.length * 26 + 26}" class="chart" role="img">${wdays.map(([o, wd], i) => `<text x="58" y="${i * 26 + 16}" class="ax" text-anchor="end">${esc(wd)}</text>` + [...Array(24)].map((_, hh) => { const r = hrs.find(z => z.order === o && z.hour === hh) || {}; const v = r.avg_net || 0;
+      return `<rect x="${64 + hh * CW}" y="${i * 26}" width="${CW - 3}" height="23" rx="4" fill="#2DA8E3" fill-opacity="${v ? (0.08 + 0.92 * v / hMax).toFixed(2) : 0.03}"><title>${esc(wd)} ${hh}:00 · ${nf(v)}</title></rect>`; }).join('')).join('')}${[0, 6, 12, 18, 23].map(hh => `<text x="${64 + hh * CW + CW / 2}" y="${wdays.length * 26 + 16}" class="ax" text-anchor="middle">${hh}</text>`).join('')}</svg>`;
+  const mtd = acc, ttd = tTot ? tTot.target_to_date : null;
+  return heroBlock(title, asOfLine()) + `
+  <section class="grid2">
+    <div class="card"><h2><span>${L('This month vs target', 'الشهر ده مقابل التارجت')}</span><small>${MON(cur, ar)}</small></h2>
+      <div class="kpis" style="margin-bottom:10px"><div class="kpi"><span>${L('Month to date', 'من أول الشهر')}</span><b>${nf(mtd)}</b>${ttd ? `<small>${L('Target to date', 'تارجت لحد النهارده')} ${nf(ttd)} · ${pf(mtd / ttd, 0)}</small>` : ''}</div>
+      ${tTot ? `<div class="kpi"><span>${L('Month target', 'تارجت الشهر')}</span><b>${nf(tTot.target_full)}</b>${tTot.needed_per_day ? `<small>${L('Needed per day', 'المطلوب في اليوم')} ${nf(tTot.needed_per_day)}</small>` : ''}</div>` : ''}</div>
+      ${lineChart([{ name: L('Target pace', 'مسار التارجت'), color: 'var(--mut)', dash: true, pts: pace }, { name: L('Sales', 'المبيعات'), color: SER[0], pts: cum }], { xMax: dim })}
+      ${legend([[L('Sales, cumulative', 'المبيعات تراكمي'), SER[0]], [L('Target pace', 'مسار التارجت'), 'var(--mut)', true]])}</div>
+    <div class="card"><h2>${L('Average sales per day, by month', 'متوسط المبيعات في اليوم شهر بشهر')}</h2>
+      ${barChart(mon.map(r => ({ x: MON(r.month, ar), label: `${r.month} · ${L('month total', 'إجمالي الشهر')} ${nf(r.net)}`, vals: [r.avg_daily] })), [L('Average per day', 'متوسط اليوم')])}
+      <p class="note">${L('Net before VAT, per working day, so the running month compares fairly. Hover a bar for the month total.', 'الصافي قبل الضريبة لكل يوم شغل، عشان الشهر الجاري يتقارن بعدل. وقّف على العمود تشوف إجمالي الشهر.')}</p></div>
+  </section>
+  <section class="card"><h2><span>${L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span></h2>
+    ${barChart(last30.map(r => ({ x: day(r).slice(8), label: day(r), vals: [r.cash, r.insurance, r.wasfaty] })), [L('Cash', 'كاش'), L('Insurance', 'تأمين'), L('Wasfaty', 'وصفتي')], { xEvery: 3, W: 1100, h: 260 })}
+    ${legend([[L('Cash', 'كاش'), SER[0]], [L('Insurance', 'تأمين'), SER[1]], [L('Wasfaty', 'وصفتي'), SER[2]]])}</section>
+  <section class="grid2">
+    <div class="card"><h2>${L('Category share by month', 'نسبة الكاتيجوري شهر بشهر')}</h2>
+      ${barChart(csMonths.map(m => ({ x: MON(m, ar), label: m, vals: cats.map(c => (cs.find(r => r.month === m && r.category === c) || {}).net || 0) })), catN, { pct: true })}
+      ${legend(catN.map((c, i) => [c, SER[i]]))}</div>
+    <div class="card"><h2>${L('Payment methods by month', 'طرق الدفع شهر بشهر')}</h2>
+      ${barChart(Object.keys(pay).sort().map(m => ({ x: MON(m, ar), label: m, vals: pay[m] })), [L('Cash', 'كاش'), L('Cards', 'شبكة'), L('Online', 'أونلاين'), L('On account', 'على الحساب')], { pct: true })}
+      ${legend([[L('Cash', 'كاش'), SER[0]], [L('Cards', 'شبكة'), SER[1]], [L('Online', 'أونلاين'), SER[2]], [L('On account', 'على الحساب'), SER[3]]])}</div>
+  </section>
+  ${hrs.length ? `<section class="card"><h2><span>${L('Busiest hours', 'أوقات الذروة')}</span><small>${L('average net sales per hour', 'متوسط المبيعات في الساعة')}</small></h2>${heat}<p class="note">${L('Darker = more sales. Hover a square for the value.', 'الأغمق = مبيعات أكتر. وقّف على المربع تشوف الرقم.')}</p></section>` : ''}`;
+}
+
+const VIEWS = { home, branch, numbers, orders, stock, reports, shifts, tasks, settings };
 function render() { shell(); M().innerHTML = VIEWS[route()](); }
 let loginLang = 'en';
 function loginView(err) {

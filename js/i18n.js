@@ -3,7 +3,7 @@
 window.I18N = {
   en: {
     dir: 'ltr', br: 'Branch 514', loc: 'Jazan · Airport District',
-    nav: { home: 'Home', numbers: 'My numbers', orders: 'Urgent order', stock: 'Availability & stock', reports: 'Reports', shifts: 'Shifts', tasks: 'Tasks', settings: 'My settings' },
+    nav: { home: 'Home', branch: 'Branch stats', numbers: 'My numbers', orders: 'Urgent order', stock: 'Availability & stock', reports: 'Reports', shifts: 'Shifts', tasks: 'Tasks', settings: 'My settings' },
     as: 'Signed in as (demo)', lang: 'Language', pal: 'Style',
     role: { admin: 'Admin', pharmacist: 'Pharmacist', assistant: 'Assistant', worker: 'Worker' },
     hi: n => `Good morning, ${n}`, onToday: 'On shift today', nobody: 'Nobody on the roster',
@@ -23,7 +23,7 @@ window.I18N = {
   },
   ar: {
     dir: 'rtl', br: 'فرع 514', loc: 'جازان · حي المطار',
-    nav: { home: 'الرئيسية', numbers: 'أرقامي', orders: 'الطلبية العاجلة', stock: 'التوافر والمخزون', reports: 'التقارير', shifts: 'الشيفتات', tasks: 'المهام', settings: 'إعداداتي' },
+    nav: { home: 'الرئيسية', branch: 'إحصائيات الفرع', numbers: 'أرقامي', orders: 'الطلبية العاجلة', stock: 'التوافر والمخزون', reports: 'التقارير', shifts: 'الشيفتات', tasks: 'المهام', settings: 'إعداداتي' },
     as: 'داخل باسم (تجريبي)', lang: 'اللغة', pal: 'الستايل',
     role: { admin: 'أدمن', pharmacist: 'صيدلي', assistant: 'مساعد', worker: 'عامل' },
     hi: n => `صباح الخير يا ${n}`, onToday: 'في الشيفت النهارده', nobody: 'مفيش حد في الجدول',
