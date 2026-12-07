@@ -1070,13 +1070,14 @@ function openRxCard() {
   if (!rows.length) return '';
   const tot = rows.reduce((s_, r) => s_ + r.value, 0);
   return `<section class="card opencard"><h2><span>🟢 ${L(`Open now on Wasfaty (${rows.length})`, `مفتوحة الآن على وصفتي (${rows.length})`)}</span><small>${L('Total value', 'إجمالي القيمة')} <b>${nf(tot)}</b> ${L('SAR', 'ريال')}</small></h2>
-    <div class="scroll"><table class="opentab"><thead><tr><th class="num">${L('Value', 'القيمة')}</th><th>${L('Rx', 'الوصفة')}</th><th>${L('Patient', 'المريض')}</th><th>${L('Type', 'النوع')}</th><th>${L('Items', 'الأصناف')}</th><th>${L('Last dispense', 'آخر صرف')}</th><th>${L('Bot check', 'فحص البوت')}</th><th></th></tr></thead><tbody>
-    ${rows.map(r => { const msg = rxMsg('was', { name: fn1(r.name), items: r.items, short: r.short });
-      return `<tr class="${r.stale ? 'stale' : ''}"><td class="num"><b>${nf(r.value)}</b></td><td dir="ltr">${esc(r.key)}${r.inList ? '' : `<br><span class="pill soft">${L('from full tracking', 'من التراكينج الكامل')}</span>`}</td>
-        <td>${esc(r.name)}${r.phone && !r.bad ? `<br><small dir="ltr">${esc(r.phone)}</small>` : ''}</td><td>${esc(r.kind)}</td><td class="its">${esc(r.items)}</td><td>${esc(r.last)}</td>
-        <td>${fmtDT(new Date(r.at))}${r.stale ? `<br><span class="pill soft">${L('needs a new check', 'محتاجة فحص جديد')}</span>` : ''}</td>
-        <td class="acts">${r.phone && !r.bad ? `<a class="btn sm" href="tel:${esc(r.phone)}">📞</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(r.phone, msg))}">💬</a>` : `<span class="note">${L('no mobile', 'مفيش جوال')}</span>`}</td></tr>`; }).join('')}
-    </tbody></table></div><p class="note">${L('Leaves this list when the bot sends another status, the team logs a newer action, or the check is older than 7 days (older than 3 days = needs a new check).', 'بتخرج من هنا لما البوت يبعت حالة تانية، أو الفريق يسجّل إجراء أحدث، أو الفحص يعدّي عليه أكتر من 7 أيام (أكتر من 3 أيام = محتاجة فحص جديد).')}</p></section>`;
+    <div class="olist">${rows.map(r => { const msg = rxMsg('was', { name: fn1(r.name), items: r.items, short: r.short }), ok = r.phone && !r.bad;
+      const its = String(r.items || '').split(/\s*[|+]\s*/).filter(Boolean);
+      return `<article class="orow${r.stale ? ' stale' : ''}"><div class="oval"><b>${nf(r.value)}</b><small>${L('SAR', 'ريال')}</small></div>
+        <div class="omain"><div class="ohead"><b>${esc(r.name)}</b>${r.kind && r.kind !== '—' ? `<span class="pill">${esc(r.kind)}</span>` : ''}${r.inList ? '' : `<span class="pill soft">${L('from full tracking', 'من التراكينج الكامل')}</span>`}${r.stale ? `<span class="pill soft warnp">${L('needs a new check', 'محتاجة فحص جديد')}</span>` : ''}</div>
+          <div class="ometa"><span>${L('Rx', 'الوصفة')} <bdi dir="ltr">${esc(r.key)}</bdi></span>${ok ? `<span>📱 <bdi dir="ltr">${esc(r.phone)}</bdi></span>` : ''}${r.last ? `<span>${L('Last dispense', 'آخر صرف')} <bdi>${esc(r.last)}</bdi></span>` : ''}<span>🤖 <bdi>${fmtDT(new Date(r.at))}</bdi></span></div>
+          ${its.length ? `<ul class="oits">${its.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+        <div class="oact">${ok ? `<a class="btn sm" href="tel:${esc(r.phone)}">📞 ${L('Call', 'اتصال')}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(r.phone, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>` : `<span class="note">${L('No mobile', 'مفيش جوال')}</span>`}</div></article>`; }).join('')}
+    </div><p class="note">${L('Leaves this list when the bot sends another status, the team logs a newer action, or the check is older than 7 days (older than 3 days = needs a new check).', 'بتخرج من هنا لما البوت يبعت حالة تانية، أو الفريق يسجّل إجراء أحدث، أو الفحص يعدّي عليه أكتر من 7 أيام (أكتر من 3 أيام = محتاجة فحص جديد).')}</p></section>`;
 }
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);

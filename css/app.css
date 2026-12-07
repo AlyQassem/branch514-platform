@@ -730,3 +730,12 @@ main.enter>*{animation:upq .16s ease-out both!important;animation-delay:0s!impor
 .opencard h2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.opencard h2 small b{font-size:18px;color:var(--good)}
 .opentab td{vertical-align:top;font-size:14px}.opentab .its{max-width:280px;font-size:13px;color:var(--mut)}.opentab .acts{white-space:nowrap}.opentab .acts .btn{margin-inline-end:4px}
 .opentab tr.stale{opacity:.6}
+.olist{display:grid;gap:10px}
+.orow{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 14px;border-radius:14px;background:var(--card2);border:1px solid var(--line);border-inline-start:4px solid var(--good)}
+.orow.stale{opacity:.65;border-inline-start-color:var(--hot)}
+.oval{display:grid;justify-items:center;padding:8px 4px;border-radius:12px;background:color-mix(in srgb,var(--good) 14%,transparent)}.oval b{font:800 22px/1.1 var(--fb);color:var(--ink)}.oval small{font-size:12px;color:var(--mut)}
+.ohead{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ohead b{font-size:16px}.warnp{color:var(--hot)!important}
+.ometa{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px;font-size:13px;color:var(--mut)}
+.oits{margin:6px 0 0;padding-inline-start:18px;font-size:13.5px;line-height:1.6;columns:2 240px;column-gap:24px}
+.oact{display:flex;flex-direction:column;gap:6px;min-width:120px}
+@media(max-width:760px){.orow{grid-template-columns:72px minmax(0,1fr)}.oact{grid-column:1/-1;flex-direction:row}.oact .btn{flex:1}.oits{columns:1}}
