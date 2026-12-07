@@ -721,3 +721,4 @@ main.enter>*{animation:upq .16s ease-out both!important;animation-delay:0s!impor
 .srchbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
 .srchbar .pill{text-decoration:none}.srchbar .btn{margin-inline-start:auto}
 #trkQ{flex:1 1 360px!important}
+.btn.autorun{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--onacc);text-decoration:none;font-weight:800}

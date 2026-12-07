@@ -1064,6 +1064,7 @@ function trkPage(k) {
   const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
   const tools = `<div class="trktools"><input id="trkQ" type="search" value="${esc(trkSearch)}" placeholder="${L('🔎 Search all: ID, mobile, Rx / approval / invoice no., name', '🔎 دوّر في الكل: الهوية، الجوال، رقم الوصفة / الموافقة / الفاتورة، الاسم')}">
     ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All', 'الكل')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    ${k === 'was' && can('track') ? `<a class="btn sm autorun" href="p514track://run" title="${L('Runs the Wasfaty auto-tracking on this computer (it must be installed on it once)', 'بيشغّل تراكينج وصفتي الأوتوماتيك على الجهاز ده (لازم يكون متثبت عليه مرة)')}">🤖 ${L('Run auto-tracking', 'شغّل التراكينج الأوتوماتيك')}</a>` : ''}
     <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
     ${can('cfgTrack') ? `<button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
   const num = (n, v, lab, hint) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" style="width:110px">${hint ? `<small class="note">${esc(hint)}</small>` : ''}</label>`;
