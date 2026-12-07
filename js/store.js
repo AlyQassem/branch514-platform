@@ -52,7 +52,7 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       sb.from('tasks').select('*').eq('active', true).order('created_at'), sb.from('task_done').select('*').gte('day', since),
       sb.from('call_templates').select('*').order('sort')])).map(chk);
     db = {
-      people: pp.map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: toneOf(p.key, p.pal), phone: p.phone || '', active: p.active, perms: p.perms || {} })),
+      people: pp.filter(p => p.key !== 'wasbot').map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: toneOf(p.key, p.pal), phone: p.phone || '', active: p.active, perms: p.perms || {} })),
       roster: { rotation: rot ? { start: rot.start, week: rot.week, swap: rot.swap } : clone(SEED.roster.rotation),
         overrides: ov.map(o => ({ rid: o.id, from: o.d_from, to: o.d_to, shifts: o.shifts, note: o.note })),
         away: aw.map(a => ({ rid: a.id, id: a.person, from: a.d_from, to: a.d_to, why: a.why, where: a.place })) },
