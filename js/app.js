@@ -120,7 +120,8 @@ function settings() {
   return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n]) => `<button data-pal="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${n}</button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
-  <p class="note">${esc(t('demo'))} <button class="btn sm ghost" id="reset">${esc(t('reset'))}</button></p>`;
+  ${S.isCloud() ? `<form class="card" id="fPw"><h2>${L('Change my password', 'غيّر الباسورد بتاعي')}</h2><div class="row"><label class="fld" style="flex:1">${L('New password (at least 8 characters)', 'باسورد جديد (٨ حروف أو أرقام على الأقل)')}<input name="pw" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><label class="fld" style="flex:1">${L('Repeat it', 'اكتبه تاني')}<input name="pw2" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><button class="btn">${esc(t('save'))}</button></div></form>`
+    : `<p class="note">${esc(t('demo'))} <button class="btn sm ghost" id="reset">${esc(t('reset'))}</button></p>`}`;
 }
 
 
@@ -240,6 +241,7 @@ document.addEventListener('submit', async e => {
   else if (f.id === 'fNew') { const id = v.en.toLowerCase().replace(/^dr\.?\s*/, '').split(/\s+/)[0].replace(/[^a-z]/g, '') + Date.now() % 1000;
     await S.upsertPerson({ id, role: 'pharmacist', name: { en: v.en, ar: v.ar }, g: v.g, pos: v.pos, lang: 'ar', pal: 'midnight', active: true }, true);
     newNote = id; }
+  else if (f.id === 'fPw') { if (v.pw !== v.pw2) throw new Error(L('The two passwords differ', 'الباسوردين مش زي بعض')); await S.changePassword(v.pw); render(); const n = document.createElement('p'); n.className = 'note'; n.textContent = L('Password changed ✓', 'الباسورد اتغيّر ✓'); M().prepend(n); return; }
   else if (f.id === 'fPhones') { for (const w of S.get().people.filter(isStaff)) if (v[w.id] !== undefined) { w.phone = v[w.id]; await S.upsertPerson(w); } }
   render();
   if (newNote && S.isCloud()) { const n = document.createElement('p'); n.className = 'note'; n.textContent = t('newLogin')(newNote + '@branch514.app'); M().prepend(n); newNote = null; }
