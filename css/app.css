@@ -397,3 +397,20 @@ main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
 .side{position:sticky;top:0;height:100vh;align-self:start;overflow-y:auto;z-index:35}
 @media(max-width:760px){.side{height:auto;max-height:none;overflow:visible}.side .brand{display:none}.side{padding:8px 10px}.topbar{position:static}
   .app.mini .side{padding:8px 10px}}
+
+/* ---- review fixes (7 Dec) ---- */
+/* home quick access */
+.qa{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.qtile{display:grid;gap:4px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--sec);color:var(--ink);text-decoration:none;box-shadow:var(--sh);transition:transform .15s,box-shadow .2s}
+.qtile svg{width:26px;height:26px;color:var(--sec);margin-bottom:4px}.qtile b{font-size:16px}.qtile small{color:var(--mut);font-size:13px;line-height:1.5}
+.qtile:hover{transform:translateY(-3px);box-shadow:0 0 22px -6px var(--sec)}
+.item .grow{flex:1 1 140px}
+/* phone: compact header, two KPI tiles per row, top bar on one line */
+@media(max-width:760px){
+  .hero{flex-wrap:nowrap;padding:14px 16px}.hero h1{font-size:24px}.heroMark .mk{--mks:48px}
+  .kpis,.kpis.big{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:10px}.kpi b,.kpis.big .kpi b{font-size:21px}
+  .tbtools{flex-wrap:nowrap}.tbhere{flex:1;min-width:0}.tbme .av{width:32px;height:32px}.tbb{min-height:36px;padding:0 8px}
+  .qa{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qtile{padding:12px}.qtile small{display:none}
+  main{padding:12px;gap:12px}.card{padding:14px}
+  .ph{flex-wrap:wrap}
+}

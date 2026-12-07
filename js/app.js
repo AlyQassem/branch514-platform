@@ -78,13 +78,19 @@ function home() {
   const ppl = Object.entries(on).sort((a, b) => a[1][0] - b[1][0]);
   const staff = S.get().people.filter(p => p.active && isStaff(p));
   const calls = S.get().calls;
-  return heroBlock(t('hi')(nm(u)), day) + `
+  // quick access: every page one tap away, coloured by its menu section
+  const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')],
+    ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')],
+    ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
+    ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
+  const quick = isStaff(u) ? '' : `<section class="qa">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b><small>${esc(d)}</small></a>`).join('')}</section>`;
+  return heroBlock(t('hi')(nm(u)), day) + quick + `
   <section class="grid2">
     <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div><span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
     <div class="card"><h2>${user().lang === 'ar' ? 'استدعاء عامل على الواتس' : 'Call a worker on WhatsApp'}</h2><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
     <p class="note" id="callNote">${user().lang === 'ar' ? 'الرسالة بتتبعت بالإنجليزي ولغة العامل. أرقام العمال تتضاف من الإعدادات.' : 'The message goes in English and the worker’s language. Add worker numbers in settings.'}</p></div>
   </section>
-  <section class="card"><h2>${esc(t('soon'))}</h2><div class="list">${t('mods').map(m => `<div class="item"><div class="grow"><b>${esc(m)}</b></div><span class="pill">MVP</span></div>`).join('')}</div></section>`;
+  `;
 }
 function callLink(wid, cid) {
   const w = S.person(wid), c = S.get().calls.find(x => x.id === cid);
