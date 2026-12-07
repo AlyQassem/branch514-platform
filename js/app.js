@@ -1055,6 +1055,29 @@ function botCard() {
   const hist = jobs.length ? `<details class="bothist"><summary>${L('Last jobs', 'آخر الطلبات')}</summary><table><tbody>${jobs.map(j => `<tr><td>${fmtDT(new Date(j.requested_at))}</td><td>${esc(L(...BOT_KIND[j.kind]))}</td><td>${esc(L(...(BOT_JS[j.status] || [j.status, j.status])))}</td><td class="num">${nf(j.progress_done)}/${nf(j.progress_total)}</td><td>${cnt(j)}</td></tr>`).join('')}</tbody></table></details>` : '';
   return `<section class="card botcard" id="botcard"><h2><span>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</span><span class="when ${tone}">${esc(stTxt)}</span></h2>${bar}${form}${hist}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
 }
+// prescriptions the bot found OPEN on Wasfaty: newest action per Rx is the bot's «🤖 مفتوحة على المنصة» (empty status)
+const OPEN_NOTE = '🤖 مفتوحة على المنصة';
+function openRxCard() {
+  const last = {}; for (const a of TA.was || []) if (!last[a.row_key] || a.at >= last[a.row_key].at) last[a.row_key] = a;
+  const byK = {}; for (const r of trkRows('was', true)) byK[r.key] = r;
+  const KIND = { 'مزمن': L('Chronic', 'مزمن'), 'إنسولين': L('Insulin', 'إنسولين'), 'سنسور': L('Sensor', 'سنسور') };
+  const rows = Object.values(last).filter(a => a.by_key === 'wasbot' && !a.status && String(a.note || '').startsWith(OPEN_NOTE)).map(a => {
+    const t = byK[a.row_key], x = a.extra || {}, age = (Date.now() - Date.parse(a.at)) / dayMs;
+    return { key: a.row_key, at: a.at, stale: age > 3, gone: age > 7, inList: !!t, name: (t && t.name) || x.name || '—', phone: (t && t.phone) || x.phone || '', bad: t && t.badPh,
+      value: t ? (t.cycle_value || 0) : (+x.value || 0), items: (t && t.items) || x.items || '', kind: t ? (KIND[t.kind] || t.kind) : (KIND[x.kind] || x.kind || '—'),
+      last: t ? fmtDT(pDate(t.anchor)) : (x.last_dispense || ''), short: t ? t.short : '?' };
+  }).filter(r => !r.gone).sort((a, b) => b.value - a.value);
+  if (!rows.length) return '';
+  const tot = rows.reduce((s_, r) => s_ + r.value, 0);
+  return `<section class="card opencard"><h2><span>🟢 ${L(`Open now on Wasfaty (${rows.length})`, `مفتوحة الآن على وصفتي (${rows.length})`)}</span><small>${L('Total value', 'إجمالي القيمة')} <b>${nf(tot)}</b> ${L('SAR', 'ريال')}</small></h2>
+    <div class="scroll"><table class="opentab"><thead><tr><th class="num">${L('Value', 'القيمة')}</th><th>${L('Rx', 'الوصفة')}</th><th>${L('Patient', 'المريض')}</th><th>${L('Type', 'النوع')}</th><th>${L('Items', 'الأصناف')}</th><th>${L('Last dispense', 'آخر صرف')}</th><th>${L('Bot check', 'فحص البوت')}</th><th></th></tr></thead><tbody>
+    ${rows.map(r => { const msg = rxMsg('was', { name: fn1(r.name), items: r.items, short: r.short });
+      return `<tr class="${r.stale ? 'stale' : ''}"><td class="num"><b>${nf(r.value)}</b></td><td dir="ltr">${esc(r.key)}${r.inList ? '' : `<br><span class="pill soft">${L('from full tracking', 'من التراكينج الكامل')}</span>`}</td>
+        <td>${esc(r.name)}${r.phone && !r.bad ? `<br><small dir="ltr">${esc(r.phone)}</small>` : ''}</td><td>${esc(r.kind)}</td><td class="its">${esc(r.items)}</td><td>${esc(r.last)}</td>
+        <td>${fmtDT(new Date(r.at))}${r.stale ? `<br><span class="pill soft">${L('needs a new check', 'محتاجة فحص جديد')}</span>` : ''}</td>
+        <td class="acts">${r.phone && !r.bad ? `<a class="btn sm" href="tel:${esc(r.phone)}">📞</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(r.phone, msg))}">💬</a>` : `<span class="note">${L('no mobile', 'مفيش جوال')}</span>`}</td></tr>`; }).join('')}
+    </tbody></table></div><p class="note">${L('Leaves this list when the bot sends another status, the team logs a newer action, or the check is older than 7 days (older than 3 days = needs a new check).', 'بتخرج من هنا لما البوت يبعت حالة تانية، أو الفريق يسجّل إجراء أحدث، أو الفحص يعدّي عليه أكتر من 7 أيام (أكتر من 3 أيام = محتاجة فحص جديد).')}</p></section>`;
+}
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
   if (!need(['trk_' + k, 'cfg_tracking']) || !needActs(k)) return waitBlock(title);
@@ -1110,7 +1133,7 @@ function trkPage(k) {
     ${people_.map(([p, o]) => `<tr><td>${esc(p === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">${L('Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase / dispense on or after it. Rows that converted close themselves.', 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا أو صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
   if (k === 'was') botPoll(true);
-  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() : ''}<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${auto}${cfgForm}
+  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() + openRxCard() : ''}<section class="card"><div class="kpis">${kp}</div>${tools}${chips}</section>${auto}${cfgForm}
     <section class="card trklist">${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>`;
 }
 const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
