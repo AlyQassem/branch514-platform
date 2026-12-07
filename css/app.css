@@ -689,3 +689,12 @@ table{font-size:14.5px}th{font-size:13.5px}
 /* mint follows ivory's light section colours; slate uses the bright set */
 [data-tone=mint] .side{border-inline-end:1px solid var(--line)}
 .swrow button{flex:none}
+/* sidebar condensed + formal (7 Dec): smaller icons, tighter rows */
+.nav a[data-pg]{min-height:38px!important;padding:4px 8px!important;gap:10px!important;border-radius:9px!important;font-size:14px!important}
+.nav a[data-pg] svg{width:28px!important;height:28px!important;padding:6px!important;border-radius:8px!important;stroke-width:2!important}
+.nav a[data-pg] .lbl{font-weight:600}.nav a[data-pg].on .lbl{font-weight:700}
+.nitems{gap:1px!important}
+.nav .ngrp+.ngrp{margin-top:6px!important;padding-top:6px}
+.nav .ngrp .nh{padding:4px 8px!important;font-size:11.5px!important}
+@media(min-width:761px){.app:not(.mini){grid-template-columns:220px minmax(0,1fr)}}
+.app.mini .nav a[data-pg]{padding:5px!important}
