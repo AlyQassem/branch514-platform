@@ -48,7 +48,7 @@
       sb.from('tasks').select('*').eq('active', true).order('created_at'), sb.from('task_done').select('*').gte('day', since),
       sb.from('call_templates').select('*').order('sort')])).map(chk);
     db = {
-      people: pp.map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: p.pal, phone: p.phone || '', active: p.active })),
+      people: pp.map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: p.pal, phone: p.phone || '', active: p.active, perms: p.perms || {} })),
       roster: { rotation: rot ? { start: rot.start, week: rot.week, swap: rot.swap } : clone(SEED.roster.rotation),
         overrides: ov.map(o => ({ rid: o.id, from: o.d_from, to: o.d_to, shifts: o.shifts, note: o.note })),
         away: aw.map(a => ({ rid: a.id, id: a.person, from: a.d_from, to: a.d_to, why: a.why, where: a.place })) },
@@ -89,6 +89,12 @@
     async changePassword(pw) { chk(await sb.auth.updateUser({ password: pw })); },
     async signOut() { if (sb) await sb.auth.signOut(); myKey = null; },
     async reset() { if (!cloud) { db = clone(SEED); demoSave(); } },
+    async savePerms(key, perms) {
+      if (!cloud) { const x = db.people.find(q => q.id === key); if (x) x.perms = perms; return demoSave(); }
+      const r = await sb.from('people').update({ perms }).eq('key', key);
+      if (r.error && /perms/.test(r.error.message || '')) throw new Error('Run db/09_perms.sql once in Supabase first · شغّل ملف db/09_perms.sql مرة واحدة في Supabase الأول');
+      chk(r); await cloudLoad();
+    },
     async upsertPerson(p, isNew) {
       if (!cloud) { const i = db.people.findIndex(x => x.id === p.id); i < 0 ? db.people.push(p) : (db.people[i] = p); return demoSave(); }
       const row = { key: p.id, role: p.role, name_en: p.name.en, name_ar: p.name.ar, gender: p.g, pos_user: p.pos || null, lang: p.lang, pal: p.pal, phone: p.phone || null, active: p.active };

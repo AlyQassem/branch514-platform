@@ -30,7 +30,27 @@ const nm = p => (user().lang === 'ar' ? p.name.ar : p.name.en) || p.name.en;
 const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
-function pages() { const u = user(); return isStaff(u) ? ['tasks', 'settings'] : ['home', 'branch', 'team', 'cash', 'was', 'ins', 'orders', 'stock', 'reports', 'shifts', 'tasks', 'settings']; }
+// ---------- Permissions: role defaults, overridden per person by the admin (people.perms) ----------
+const PG_ALL = ['home', 'branch', 'team', 'cash', 'was', 'ins', 'orders', 'stock', 'reports', 'shifts', 'tasks'];
+const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقارير وتحديث الأرقام'], ['track', 'Log follow-up results', 'تسجيل نتيجة المتابعة'], ['callWorker', 'Call a worker on WhatsApp', 'استدعاء عامل على الواتس'],
+  ['cfgOrders', 'Edit order rules', 'تعديل إعدادات الطلبية'], ['cfgTrack', 'Edit follow-up rules', 'تعديل إعدادات التراكينج'], ['cfgTargets', 'Set KPI targets', 'تحديد التارجت']];
+const ROLE_DEF = { pharmacist: new Set([...PG_ALL, 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
+const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
+function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
+function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
+// "Last update": when the numbers were last recalculated (newest data set, settings excluded)
+let lastUpd = null, lastUpdBusy = false;
+function lastUpdText() {
+  if (!S.isCloud() || isStaff(user())) return '';
+  if (lastUpd === null && !lastUpdBusy) { lastUpdBusy = true; S.datasetInfo().then(d => { const xs = (d || []).filter(x => !/^cfg_/.test(x.name) && x.updated_at); lastUpd = xs.reduce((a, x) => (!a || x.updated_at > a.updated_at ? x : a), null) || false; lastUpdBusy = false; shell(); }).catch(() => { lastUpd = false; lastUpdBusy = false; }); }
+  if (!lastUpd) return '';
+  const loc2 = AR() ? 'ar-EG-u-nu-latn' : 'en-GB', d = new Date(lastUpd.updated_at);
+  const when = d.toLocaleString(loc2, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const by = S.person(lastUpd.updated_by), byN = by ? nm(by) : (lastUpd.updated_by || '');
+  const asOf = lastUpd.as_of ? new Date(lastUpd.as_of + 'T12:00:00').toLocaleDateString(loc2, { day: 'numeric', month: 'short' }) : '';
+  const full = AR() ? `آخر تحديث للأرقام: ${when}${byN ? ' · بواسطة ' + byN : ''}${asOf ? ' · البيانات لحد ' + asOf : ''}` : `Last update: ${when}${byN ? ' · by ' + byN : ''}${asOf ? ' · data to ' + asOf : ''}`;
+  return `<small class="upd" title="${esc(full)}">🕒 <span class="updl">${esc(AR() ? 'آخر تحديث' : 'Last update')}: </span><b>${esc(when)}</b>${asOf ? `<span class="updx"> · ${esc(AR() ? 'البيانات لحد' : 'data to')} ${esc(asOf)}</span>` : ''}${byN ? `<span class="updx"> · ${esc(byN)}</span>` : ''}</small>`;
+}
 
 function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
@@ -48,7 +68,7 @@ function shell() {
   // quick controls live in a bar at the top of every page (easy to reach), not at the bottom of the menu
   const pgA = document.querySelector('#nav a.on'), here = pgA ? pgA.textContent.trim() : tn(cur);
   const tb = document.getElementById('topbar'); if (!tb) return;
-  tb.innerHTML = `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<b>${esc(here)}</b></div>
+  tb.innerHTML = `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">🔄</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
       <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">🎨</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
@@ -87,7 +107,7 @@ function home() {
   return heroBlock(t('hi')(nm(u)), day) + quick + `
   <section class="grid2">
     <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div><span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
-    <div class="card"><h2>${user().lang === 'ar' ? 'استدعاء عامل على الواتس' : 'Call a worker on WhatsApp'}</h2><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
+    <div class="card" ${can('callWorker') ? '' : 'hidden'}><h2>${user().lang === 'ar' ? 'استدعاء عامل على الواتس' : 'Call a worker on WhatsApp'}</h2><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
     <p class="note" id="callNote">${user().lang === 'ar' ? 'الرسالة بتتبعت بالإنجليزي ولغة العامل. أرقام العمال تتضاف من الإعدادات.' : 'The message goes in English and the worker’s language. Add worker numbers in settings.'}</p></div>
   </section>
   `;
@@ -152,11 +172,23 @@ function tasks() {
 }
 
 // ---------- Settings ----------
+function permsCard() {
+  const ppl = S.get().people.filter(p => p.active && p.role !== 'admin');
+  const cols = [...PG_ALL.map(p => [p, tn(p)]), ...ACTS.map(([k, en, ar]) => [k, L(en, ar)])];
+  const cell = (p, k, i) => { const v = can(k, p), d = permDef(p.role, k); return `<td class="${i === PG_ALL.length ? 'sep' : ''}"><label class="pchk ${v !== d ? 'chg' : ''}" title="${esc(nm(p))} · ${esc(cols.find(c => c[0] === k)[1])}"><input type="checkbox" name="${esc(p.id)}|${k}" ${v ? 'checked' : ''}><i></i></label></td>`; };
+  return `<form class="card" id="fPerms"><h2><span>🔐 ${L('Permissions for each user', 'صلاحيات كل يوزر')}</span><small>${ppl.length}</small></h2>
+    <p class="note">${L('Tick what each person can open and do. The admin always has everything. A dot marks a change from the role’s default.', 'علّم على اللي كل واحد يقدر يفتحه ويعمله. الأدمن دايمًا معاه كل حاجة. النقطة معناها إنها متغيرة عن الافتراضي بتاع الدور.')}</p>
+    <div class="scroll"><table class="ptab"><thead><tr><th>${L('User', 'اليوزر')}</th>${cols.map(([k, n], i) => `<th class="${i === PG_ALL.length ? 'sep' : ''}"><span>${esc(n)}</span></th>`).join('')}</tr></thead>
+    <tbody>${ppl.map(p => `<tr><th><b>${esc(nm(p))}</b><small>${esc(t('role')[p.role])}</small></th>${cols.map(([k], i) => cell(p, k, i)).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="permsDef">↺ ${L('Back to role defaults', 'رجّع الافتراضي')}</button></div>
+    <p class="note">${L('Note: hiding a page is a screen-level control. The patient and sales data stay protected by the database rules for each role.', 'ملحوظة: إخفاء الصفحة تحكم على مستوى الشاشة. حماية بيانات المرضى والمبيعات نفسها في قواعد قاعدة البيانات حسب الدور.')}</p></form>`;
+}
 function settings() {
   const u = user(), staff = S.get().people.filter(p => p.active && isStaff(p));
   return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${n}</button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
+  ${u.role === 'admin' ? permsCard() : ''}
   ${S.isCloud() && u.role === 'admin' ? `<form class="card" id="fAdminPw"><h2>${L('Set a team member’s password', 'غيّر باسورد حد في الفريق')}</h2><p class="note">${L('For a forgotten password or a new member. Send it privately; they can change it in My settings.', 'لو حد نسي الباسورد أو عضو جديد. ابعتهوله على الخاص، ويقدر يغيّره من إعداداتي.')}</p><div class="row"><label class="fld">${L('Who', 'مين')}<select name="who">${S.get().people.filter(p => p.active && p.id !== u.id).map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></label><label class="fld" style="flex:1">${L('New password (8+ characters)', 'باسورد جديد (٨ على الأقل)')}<input name="pw" minlength="8" required dir="ltr" autocomplete="off"></label><button class="btn">${esc(t('save'))}</button></div></form>` : ''}
   ${S.isCloud() ? `<form class="card" id="fPw"><h2>${L('Change my password', 'غيّر الباسورد بتاعي')}</h2><div class="row"><label class="fld" style="flex:1">${L('New password (at least 8 characters)', 'باسورد جديد (٨ حروف أو أرقام على الأقل)')}<input name="pw" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><label class="fld" style="flex:1">${L('Repeat it', 'اكتبه تاني')}<input name="pw2" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><button class="btn">${esc(t('save'))}</button></div></form>`
     : `<p class="note">${esc(t('demo'))} <button class="btn sm ghost" id="reset">${esc(t('reset'))}</button></p>`}`;
@@ -175,7 +207,8 @@ function reports() {
   const last = (dsInfo || []).reduce((a, d) => (!a || d.updated_at > a.updated_at ? d : a), null);
   const byFolder = {}; for (const r of repList || []) (byFolder[r.kind] = byFolder[r.kind] || []).push(r);
   return heroBlock(L('Reports center', 'مركز التقارير'), last ? L(`Numbers updated ${last.updated_at.slice(0, 16).replace('T', ' ')} by ${last.updated_by} · data to ${last.as_of || '—'}`, `آخر تحديث للأرقام ${last.updated_at.slice(0, 16).replace('T', ' ')} بواسطة ${last.updated_by} · البيانات لحد ${last.as_of || '—'}`) : L('No numbers computed yet', 'لسه مفيش أرقام اتحسبت')) + `
-  <section class="grid2">
+  ${can('upload') ? '' : `<section class="card"><p class="note">🔒 ${L('You can see the files list. Uploading and updating the numbers need permission from the admin.', 'تقدر تشوف الملفات. رفع التقارير وتحديث الأرقام محتاجين صلاحية من الأدمن.')}</p></section>`}
+  <section class="grid2" ${can('upload') ? '' : 'hidden'}>
     <div class="card"><h2>${L('1 · Upload today’s reports', '١ · ارفع تقارير النهارده')}</h2>
       <div id="drop" class="drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON.reports}"/></svg>
         <b>${L('Drag report files here', 'اسحب ملفات التقارير هنا')}</b><span class="note">${L('or', 'أو')}</span>
@@ -221,7 +254,7 @@ async function doRun() {
     await S.saveDatasets(out, asOf);
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
   } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); log('✗ ' + (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, '')); }
-  busy = false; dsInfo = null; repList = null; for (const k of Object.keys(DS)) delete DS[k]; render();
+  busy = false; dsInfo = null; repList = null; lastUpd = null; for (const k of Object.keys(DS)) delete DS[k]; render();
 }
 
 // ---------- data pages (results of «Update numbers now», table public.datasets) ----------
@@ -377,7 +410,7 @@ function orders() {
     <div class="row" style="margin-top:14px">${catSel}<button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
       ${uni || ordTab === 'season' ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
       ${Object.keys(uni ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}
-      <button class="btn ghost" id="cfgToggle">⚙️ ${L('Order settings', 'إعدادات الطلبية')}</button></div>
+      ${can('cfgOrders') ? `<button class="btn ghost" id="cfgToggle">⚙️ ${L('Order settings', 'إعدادات الطلبية')}</button>` : ''}</div>
     <p class="note" id="copyNote">${L('One line per item “code,qty”, ready to paste into OPEX. Change a quantity in its box first; 0 removes the item.', 'سطر لكل صنف «كود,كمية» جاهز تلصقه في OPEX. عدّل الكمية في المربع قبل النسخ، و0 بيشيل الصنف.')}</p>`;
   const num = (n, v, lab, hint, step = 1) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" step="${step}" style="width:110px"><small class="note">${esc(hint)}</small></label>`;
   const settings = cfgOpen ? `<form class="card" id="fCfg"><h2>${L('Order settings (shared by the team)', 'إعدادات الطلبية (للفريق كله)')}</h2>
@@ -569,7 +602,7 @@ function branch() {
     ${TGL.map(([k, lab, act, fmt]) => { const x = TG[k]; return `<tr><td><b>${esc(lab)}</b></td><td class="num">${x ? x.fmt(x.t) : '<span class="note">—</span>'}</td><td class="num">${fmt(act)}</td>
       <td class="num">${x ? `<b class="${x.a >= 1 ? 'up' : 'dn'}">${pf(x.a, 0)}</b>` : '—'}</td><td>${x ? `<div class="bar ${x.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, x.a * 100)}%"></i></div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
     <p class="note">${L('Sales targets come from the target file and are compared with the target to date (target × days passed ÷ days in month); ADS target = month target ÷ days in month. The other targets are set by the team below.', 'تارجت المبيعات من ملف التارجت ومقارن بتارجت لحد النهارده (التارجت × الأيام اللي عدت ÷ أيام الشهر)، وتارجت ADS = تارجت الشهر ÷ أيام الشهر. باقي التارجتات بيحطها الفريق من الزرار تحت.')}${one ? ' ' + L('Sales targets are branch-wide, so they are hidden for one pharmacist.', 'تارجت المبيعات للفرع كله، فمش بيظهر لصيدلي لوحده.') : ''}${!ym ? ' ' + L('Pick a month to see sales targets.', 'اختار شهر عشان يظهر تارجت المبيعات.') : ''}</p>
-    <div class="row"><button class="btn ghost sm" id="tgtEdit">✏️ ${L('Set KPI targets', 'حدد تارجت الـ KPIs')}</button></div>
+    ${can('cfgTargets') ? `<div class="row"><button class="btn ghost sm" id="tgtEdit">✏️ ${L('Set KPI targets', 'حدد تارجت الـ KPIs')}</button></div>` : ''}
     ${tgtOpen ? `<form id="fTgt" class="row" style="margin-top:12px">${[['adt', 'ADT', 1], ['apt', 'APT', 0.1], ['rsp', 'RSP', 0.1], ['bsu', 'BSU', 0.01], ['nc', L('Near Care %', 'نير كير %'), 1, true], ['pl', L('Private label %', 'البراند الخاص %'), 0.1, true], ['online', L('Online %', 'الأونلاين %'), 0.1, true]].map(([k, lab, st, pc]) =>
       `<label class="fld">${esc(lab)}<input type="number" name="${k}" step="${st}" min="0" value="${kt[k] == null ? '' : pc ? +(kt[k] * 100).toFixed(2) : kt[k]}" style="width:110px"></label>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}</section>`;
   const tiles = `<div class="kpis big">
@@ -823,7 +856,7 @@ function trkPage(k) {
   const tools = `<div class="trktools"><input id="trkQ" type="search" placeholder="${L('Search name, phone or item…', 'دوّر باسم أو جوال أو صنف…')}">
     ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All insurance companies', 'كل شركات التأمين')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
     <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
-    <button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button></div>`;
+    ${can('cfgTrack') ? `<button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
   const num = (n, v, lab, hint) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" style="width:110px">${hint ? `<small class="note">${esc(hint)}</small>` : ''}</label>`;
   const cfgForm = !trkCfgOpen ? '' : `<form class="card" id="fTrkCfg" data-trk="${k}"><h2>${L('List settings (shared by the team)', 'إعدادات القايمة (للفريق كله)')}</h2><div class="row">${
     k === 'cash' ? num('ahead', c.ahead, L('Days before due', 'كام يوم قبل الميعاد'), L('start calling this many days early', 'نبدأ نتصل قبل الميعاد بكام يوم')) + num('late', c.late, L('Days after due', 'كام يوم بعد الميعاد'), L('after this the customer drops off', 'بعدها العميل بيقع من القايمة')) + num('max', c.max, L('Max per day', 'أقصى عدد في اليوم'), '')
@@ -871,7 +904,7 @@ function trkRow(k, r) {
     <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
     <div class="tact">${ph ? `<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>` : `<span class="tag warn">${L('No valid phone', 'مفيش جوال صالح')}</span>`}
-      <button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button></div>${form}</article>`;
+      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${form}</article>`;
 }
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
 
@@ -952,6 +985,7 @@ async function onClick(e) {
   if (b.id === 'up') return doUpload();
   if (b.id === 'clr') { pending = []; return render(); }
   if (b.id === 'runPy') return doRun();
+  if (b.id === 'permsDef') { const f = b.closest('form'); for (const p of S.get().people) for (const i of f.querySelectorAll(`input[name^="${CSS.escape(p.id + '|')}"]`)) { i.checked = permDef(p.role, i.name.split('|')[1]); i.parentElement.classList.remove('chg'); } return; }
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
   if (b.dataset.copy !== undefined) { const v = b.dataset.copy; try { await navigator.clipboard.writeText(v); } catch (x) { const t_ = document.createElement('textarea'); t_.value = v; document.body.appendChild(t_); t_.select(); document.execCommand('copy'); t_.remove(); }
     setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = '📋'; b.classList.remove('ok'); }, 1400); }, 260); return; }
@@ -1021,6 +1055,9 @@ async function onSubmit(e) {
     newNote = id; }
   else if (f.id === 'fAdminPw') { await S.adminSetPassword(v.who, v.pw); render(); const n = document.createElement('p'); n.className = 'note'; n.textContent = L('Password set ✓', 'الباسورد اتغيّر ✓'); M().prepend(n); return; }
   else if (f.id === 'fPw') { if (v.pw !== v.pw2) throw new Error(L('The two passwords differ', 'الباسوردين مش زي بعض')); await S.changePassword(v.pw); render(); const n = document.createElement('p'); n.className = 'note'; n.textContent = L('Password changed ✓', 'الباسورد اتغيّر ✓'); M().prepend(n); return; }
+  else if (f.id === 'fPerms') { const keys = [...PG_ALL, ...ACTS.map(x => x[0])];
+    for (const p of S.get().people.filter(q => q.active && q.role !== 'admin')) { const perms = {}; for (const k of keys) { const on = !!f.querySelector(`[name="${CSS.escape(p.id + '|' + k)}"]`)?.checked; if (on !== permDef(p.role, k)) perms[k] = on; }
+      if (JSON.stringify(perms) !== JSON.stringify(p.perms || {})) await S.savePerms(p.id, perms); } }
   else if (f.id === 'fPhones') { for (const w of S.get().people.filter(isStaff)) if (v[w.id] !== undefined) { w.phone = v[w.id]; await S.upsertPerson(w); } }
   render();
   if (newNote && S.isCloud()) { const n = document.createElement('p'); n.className = 'note'; n.textContent = t('newLogin')(newNote + '@branch514.app'); M().prepend(n); newNote = null; }
