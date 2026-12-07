@@ -54,7 +54,8 @@ const standalone = () => (window.matchMedia && matchMedia('(display-mode: standa
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="btn sm ghost" id="install">📲 ${esc(L('Install app', 'نزّل التطبيق'))}</button>`; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (document.getElementById('meBox')) shell(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } }); }
 function route() { const h = location.hash.slice(1); return pages().includes(h) ? h : pages()[0]; }
 
 function heroBlock(title, sub) { return `<section class="hero"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div></section>`; }
@@ -827,13 +828,14 @@ const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkP
 
 const VIEWS = { home, branch, team, numbers, cash, was, ins, orders, stock, reports, shifts, tasks, settings };
 function render() { shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', '<div class="fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
-let loginLang = 'en';
+let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
 function loginView(err) {
   const L = I18N[loginLang]; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight';
-  document.querySelector('.app').innerHTML = `<main style="margin:auto;max-width:420px;min-height:100vh;align-content:center">
-    <form class="card" id="fLogin" style="display:grid;gap:14px"><div class="brand login"><span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(L.br)}</b><span>${esc(L.loc)}</span></div></div>
-    <label class="fld">${esc(L.user)}<input name="u" autocomplete="username" required dir="ltr" autocapitalize="none" placeholder="1543"></label>
-    <label class="fld">${esc(L.pass)}<input name="p" type="password" autocomplete="current-password" required dir="ltr"></label>
+  document.querySelector('.app').innerHTML = `<main class="loginpage">
+    <form class="card loginbox" id="fLogin"><div class="brand login"><span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(L.br)}</b><span>${esc(L.loc)}</span></div></div>
+    <h1>${loginLang === 'ar' ? 'تسجيل الدخول' : 'Sign in'}</h1>
+    <label class="fld">${esc(L.user)}<input name="u" autocomplete="username" required dir="ltr" autocapitalize="none" placeholder="0000"></label>
+    <label class="fld">${esc(L.pass)}<span class="pwrow"><input name="p" id="pw" type="password" autocomplete="current-password" required dir="ltr"><button type="button" class="eye" id="showPw" aria-label="${loginLang === 'ar' ? 'إظهار الباسورد' : 'Show password'}">👁</button></span></label>
     ${err ? `<p class="note" style="color:var(--bad)">${esc(err)}</p>` : ''}
     <button class="btn">${esc(L.signin)}</button>
     <div class="pal">${LANGS.slice(0, 2).map(([id, n]) => `<button type="button" data-llang="${id}" aria-pressed="${id === loginLang}">${n}</button>`).join('')}</div></form></main>`;
@@ -886,7 +888,8 @@ async function withBusy(e, fn) {
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button,a.btn')) withBusy(e, onClick); });
 async function onClick(e) {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
-  if (b.dataset.llang) { loginLang = b.dataset.llang; return loginView(); }
+  if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
+  if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
   if (b.id === 'out') { await S.signOut(); return loginView(); }
   if (b.id === 'up') return doUpload();
   if (b.id === 'clr') { pending = []; return render(); }

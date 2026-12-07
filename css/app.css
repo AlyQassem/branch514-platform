@@ -243,3 +243,19 @@ th{font-size:13px}td{font-size:14.5px}
 .tform .grow{flex:1 1 220px}.tform .fld input,.tform .fld select{min-width:150px}
 .warnbox{border-inline-start:5px solid var(--hot)}
 @media(max-width:760px){.trow{grid-template-columns:minmax(0,1fr)}.tact{flex-direction:row;flex-wrap:wrap;min-width:0}.tact .btn{flex:1 1 auto}}
+/* login: big and clear (7 Dec) */
+.loginpage{min-height:100vh;display:grid;place-items:center;padding:24px;max-width:none}
+.loginbox{width:min(560px,100%);display:grid;gap:22px;padding:clamp(28px,5vw,48px);border-radius:24px}
+.loginbox .brand{justify-content:center;flex-direction:column;text-align:center;gap:14px}
+.loginbox .brand b{font-size:26px}.loginbox .brand span{font-size:16px;color:var(--mut)}
+.brand.login .logo img{width:104px;height:104px;border-radius:22px}
+.brand.login .logo,.brand.login .logo::after{border-radius:24px}.brand.login .logo::before{border-radius:26px;inset:-4px}
+.loginbox h1{margin:0;text-align:center;font:800 30px/1.2 var(--fb)}[dir=rtl] .loginbox h1{font-family:var(--fa)}
+.loginbox .fld{font-size:18px;gap:8px;color:var(--ink)}
+.loginbox .fld input{min-height:60px;font-size:22px;border-radius:14px;padding:0 16px;border-width:2px;width:100%;letter-spacing:.02em}
+.loginbox .fld input:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent)}
+.pwrow{position:relative;display:block}.pwrow input{padding-inline-end:60px!important}
+.eye{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;border-radius:10px;background:transparent;font-size:22px;cursor:pointer}
+.loginbox>.btn{min-height:62px;font-size:21px;border-radius:16px}
+.loginbox .pal{justify-content:center}.loginbox .pal button{min-height:46px;font-size:16px;padding:0 20px}
+.loginbox .note{font-size:16px;text-align:center}
