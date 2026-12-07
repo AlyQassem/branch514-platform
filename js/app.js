@@ -605,7 +605,7 @@ function branch() {
     const pr = kd.filter(r => dstr(r).startsWith(pym) && +dstr(r).slice(8) <= maxDay && (!one || r.pharmacist === F.who)); if (pr.length) prevK = kpiAgg(pr); }
   const gr = (k, lowerBetter = false) => { if (!prevK || prevK[k] == null || K[k] == null || !prevK[k]) return ''; const g = K[k] / prevK[k] - 1, good = lowerBetter ? g < 0 : g >= 0;
     return `<em class="${good ? 'up' : 'dn'}">${g >= 0 ? '▲' : '▼'} ${pf(Math.abs(g), 0)}</em>`; };
-  const vsLM = prevK ? `<small class="note">${L('Arrows = vs the same days of last month', 'الأسهم = مقارنة بنفس أيام الشهر اللي فات')}</small>` : '';
+  const vsLM = prevK ? `<small class="note">${L('Arrows = LMGR% (vs the same days of last month)', 'الأسهم = LMGR% (مقارنة بنفس أيام الشهر اللي فات)')}</small>` : '';
   // target and achievement for every KPI (sales targets to date; ratios against the team's targets)
   const kt = ktc(), tOf = n => tg.find(r => r.type === n), tCash = tOf('كاش') || tOf('Cash'), tIns = tOf('تأمين') || tOf('Insurance'), tWas = tOf('وصفتي') || tOf('Wasfaty');
   const mk_ = (t, act, fmt) => t ? { t, a: act / t, fmt, act } : null;
@@ -651,6 +651,38 @@ function branch() {
     ${kpiTile(L('Private label', 'البراند الخاص PL'), pf(K.plShare, 1) + gr('plShare'), `${nf(K.pl)} ${L('SAR', 'ريال')}`)}
     ${kpiTile(L('Online', 'أونلاين'), nf(K.online) + gr('online'), `${pf(K.onlineShare, 1)} ${L('of sales', 'من المبيعات')}`)}
   </div>${vsLM}`;
+  // period comparison: MTD / QTD / YTD with growth vs last month (LMGR%) and vs last year (LYGR%)
+  let perCard = '';
+  if (ym) {
+    const yy = +F.year, mm = +F.month, endD = ym === curM ? lastDay : `${ym}-${pad(dim)}`, endDay = +endD.slice(8);
+    const inRange = (a, b) => kd.filter(r => { const d = dstr(r); return d >= a && d <= b && (!one || r.pharmacist === F.who); });
+    const agg = (a, b) => { const xs = inRange(a, b); return xs.length ? kpiAgg(xs) : null; };
+    const shiftY = d => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
+    const pm = new Date(yy, mm - 2, 1), pym = `${pm.getFullYear()}-${pad(pm.getMonth() + 1)}`, pdim = new Date(pm.getFullYear(), pm.getMonth() + 1, 0).getDate();
+    const qs = `${yy}-${pad(Math.floor((mm - 1) / 3) * 3 + 1)}-01`, ys = `${yy}-01-01`;
+    const P = { mtd: agg(`${ym}-01`, endD), lm: agg(`${pym}-01`, `${pym}-${pad(Math.min(endDay, pdim))}`), ly: agg(shiftY(`${ym}-01`), shiftY(endD)),
+      qtd: agg(qs, endD), lyq: agg(shiftY(qs), shiftY(endD)), ytd: agg(ys, endD), lyy: agg(shiftY(ys), shiftY(endD)) };
+    const ROWS = [['net', L('Total sales', 'إجمالي المبيعات'), 0], ['cashAll', L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), 0], ['ins', L('Insurance', 'التأمين'), 0], ['was', L('Wasfaty', 'وصفتي'), 0],
+      ['ads', 'ADS', 0], ['adt', 'ADT', 0], ['apt', 'APT', 1], ['rsp', 'RSP', 1], ['bsu', 'BSU', 2], ['plShare', L('Private label %', 'البراند الخاص %'), 'p'], ['onlineShare', L('Online %', 'الأونلاين %'), 'p'], ['ncRate', 'Near Care %', 'p']];
+    const val = (k_, kk) => !k_ ? null : kk === 'cashAll' ? k_.cash + k_.online : k_[kk];
+    const fmtV = (v, d) => v == null ? '—' : d === 'p' ? pf(v, 1) : nf(v, d);
+    const grw = (a, b, d) => { if (a == null || b == null || !b) return `<span class="note" title="${esc(L('No data for that period yet', 'مفيش بيانات للفترة دي'))}">—</span>`;
+      if (d === 'p') { const x = (a - b) * 100; return `<b dir="ltr" class="${x >= 0 ? 'up' : 'dn'}">${x >= 0 ? '▲' : '▼'} ${nf(Math.abs(x), 1)} pt</b>`; }
+      const g = a / b - 1; return `<b dir="ltr" class="${g >= 0 ? 'up' : 'dn'}">${g >= 0 ? '▲' : '▼'} ${pf(Math.abs(g), 1)}</b>`; };
+    const lyNote = !P.ly && !P.lyy ? `<p class="note">ℹ️ ${L('LYGR% needs last year’s data: the branch opened on 7 May 2026, so it starts showing from May 2027.', 'LYGR% محتاج بيانات السنة اللي فاتت: الفرع فتح ٧ مايو ٢٠٢٦، فهيبدأ يظهر من مايو ٢٠٢٧.')}</p>` : '';
+    const qN = Math.floor((mm - 1) / 3) + 1;
+    perCard = `<section class="card pcmp"><h2><span>📅 ${L('MTD · QTD · YTD and growth', 'MTD · QTD · YTD والنمو')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
+      <div class="scroll"><table class="tgt pc"><thead><tr><th>KPI</th><th class="num">MTD</th><th class="num" dir="ltr">LMGR%</th><th class="num" dir="ltr">LYGR%</th><th class="num sep">QTD <small>Q${qN}</small></th><th class="num" dir="ltr">LYGR%</th><th class="num sep">YTD</th><th class="num" dir="ltr">LYGR%</th></tr></thead><tbody>
+      ${ROWS.map(([kk, lab, d]) => `<tr><td><b>${esc(lab)}</b></td><td class="num"><b>${fmtV(val(P.mtd, kk), d)}</b></td><td class="num">${grw(val(P.mtd, kk), val(P.lm, kk), d)}</td><td class="num">${grw(val(P.mtd, kk), val(P.ly, kk), d)}</td>
+        <td class="num sep">${fmtV(val(P.qtd, kk), d)}</td><td class="num">${grw(val(P.qtd, kk), val(P.lyq, kk), d)}</td><td class="num sep">${fmtV(val(P.ytd, kk), d)}</td><td class="num">${grw(val(P.ytd, kk), val(P.lyy, kk), d)}</td></tr>`).join('')}</tbody></table></div>
+      <details class="gloss"><summary>📖 ${L('What do these mean?', 'معنى المصطلحات')}</summary><dl>
+        <dt dir="ltr">MTD</dt><dd>${L('Month to date: from the 1st of the month to the last day with data.', 'Month to date: من أول الشهر لحد آخر يوم فيه بيانات.')}</dd>
+        <dt dir="ltr">QTD</dt><dd>${L('Quarter to date: from the start of the quarter (Jan, Apr, Jul, Oct) to the same day.', 'Quarter to date: من أول الربع (يناير، أبريل، يوليو، أكتوبر) لحد نفس اليوم.')}</dd>
+        <dt dir="ltr">YTD</dt><dd>${L('Year to date: from 1 January to the same day (for 2026 the branch starts on 7 May).', 'Year to date: من أول يناير لحد نفس اليوم (في ٢٠٢٦ الفرع بيبدأ من ٧ مايو).')}</dd>
+        <dt dir="ltr">LMGR%</dt><dd>${L('Last-month growth: MTD vs the same days of last month (1st to the same day number).', 'Last month growth: الـ MTD مقارنة بنفس الأيام من الشهر اللي فات (من ١ لنفس رقم اليوم).')}</dd>
+        <dt dir="ltr">LYGR%</dt><dd>${L('Last-year growth: the same period vs the same dates last year.', 'Last year growth: نفس الفترة مقارنة بنفس التواريخ السنة اللي فاتت.')}</dd>
+        <dt dir="ltr">pt</dt><dd>${L('For percentage KPIs the change is in points (4.0% → 4.5% = ▲ 0.5 pt).', 'في الـ KPIs اللي هي نسبة، التغيير بالنقط (٤٫٠٪ ← ٤٫٥٪ = ▲ 0.5 pt).')}</dd></dl></details>${lyNote}</section>`;
+  }
   // analysis sentences (rule-based, like the supervisor's daily message)
   const types = [{ n: L('Cash', 'كاش'), v: K.cash }, { n: L('Insurance', 'تأمين'), v: K.ins }, { n: L('Wasfaty', 'وصفتي'), v: K.was }, { n: L('Online', 'أونلاين'), v: K.online }];
   const divs = [{ n: 'MED', v: K.med }, { n: 'COS', v: K.cos }, { n: 'MLK', v: K.mlk }, { n: 'DPR', v: K.dpr }];
@@ -682,6 +714,7 @@ function branch() {
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   ${tgtTable}
   <section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>
+  ${perCard}
   <section class="card insight"><h2><span>🧭 ${L('Performance analysis', 'تحليل الأداء')}</span><small>${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>
   <section class="grid2">
     <div class="card"><h2>${L('Sales types share', 'نسبة أنواع البيع')}</h2>${donut(types, kfmt(K.net), L('total', 'الإجمالي'))}</div>

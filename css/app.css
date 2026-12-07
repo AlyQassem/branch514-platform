@@ -516,3 +516,10 @@ main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
 @media(max-width:760px){.tgtcard .ggrid.sales{grid-template-columns:repeat(2,minmax(0,1fr))}.gcard.big{gap:14px;padding:14px}}
 @media(max-width:760px){.tgtcard .ggrid.sales{grid-template-columns:minmax(0,1fr)}
   .ggrid.sales .gcard{flex-direction:row;text-align:start;gap:14px}.ggrid.sales .gcard .ginfo{justify-items:start}.ggrid.sales .gcard .gring{margin:0;width:88px;height:88px}}
+/* period comparison */
+.pc th.sep,.pc td.sep{border-inline-start:2px solid var(--line)}
+.pc th small{color:var(--mut);font-weight:400}
+.pc b.up{color:var(--good)}.pc b.dn{color:var(--bad)}
+.gloss{margin-top:12px}.gloss summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.gloss dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0}.gloss dt{font-weight:800;color:var(--sec)}.gloss dd{margin:0;color:var(--mut)}
+@media(max-width:760px){.pc{font-size:13px}.pc td,.pc th{padding:7px 6px}}
