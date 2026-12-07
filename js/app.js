@@ -44,7 +44,7 @@ function shell() {
   const pg = pages();
   document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
     return `<div class="ngrp ${open ? 'open' : ''}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join('');
-  const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button>${installBtn()}</div>
+  const tools = `<div class="tools"><button class="btn sm ghost" id="palOpen" title="${AR() ? 'غيّر الستايل' : 'Change style'}">🎨<span class="lbl"> ${AR() ? 'الستايل' : 'Style'}</span></button><button class="btn sm ghost" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}">🔄<span class="lbl"> ${AR() ? 'تحديث' : 'Refresh'}</span></button>${installBtn()}</div>
     ${palOpen ? `<div class="palpop" role="dialog">${PALS.map(([id, g, n]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i><span>${n}</span></button>`).join('')}</div>` : ''}`;
   document.getElementById('meBox').innerHTML = S.isCloud()
     ? `${tools}<div><b>${esc(nm(u))}</b><br>${esc(t('role')[u.role])}</div><button class="btn sm ghost" id="out">${esc(t('out'))}</button>`
@@ -897,6 +897,9 @@ async function onClick(e) {
   if (b.id === 'clr') { pending = []; return render(); }
   if (b.id === 'runPy') return doRun();
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
+  if (b.id === 'refresh') {   // newest app version + newest numbers: drop the offline copy and reload
+    try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch (x) {}
+    location.reload(); return new Promise(() => {}); }
   if (b.id === 'palOpen') { palOpen = !palOpen; return shell(); }
   if (b.id === 'collapse') { mini = !mini; try { localStorage.setItem('p514_mini', mini ? '1' : '0'); } catch (x) {} return shell(); }
   if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
