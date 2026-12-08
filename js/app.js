@@ -154,7 +154,7 @@ function callLink(wid, cid) {
   const w = S.person(wid), c = S.get().calls.find(x => x.id === cid);
   const text = c.msg.en + (w.lang !== 'en' && c.msg[w.lang] ? '\n' + c.msg[w.lang] : '');
   const ph = (w.phone || '').replace(/\D/g, '').replace(/^0/, '966');
-  return ph ? `https://wa.me/${ph}?text=${encodeURIComponent(text)}` : '';
+  return ph ? `https://api.whatsapp.com/send/?phone=${ph}&text=${encodeURIComponent(text)}` : '';
 }
 
 // ---------- Shifts ----------
@@ -961,7 +961,7 @@ const dDiff = (a, b) => Math.round((pDate(String(a).slice(0, 10)) - pDate(String
 const addD = (s, n) => { const d = pDate(s); d.setDate(d.getDate() + n); return d; };
 const fmtD = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 const fmtDT = d => `${fmtD(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const waLink = (ph, msg) => ph ? `https://wa.me/966${ph.slice(1)}?text=${encodeURIComponent(msg)}` : '';
+const waLink = (ph, msg) => ph ? `https://api.whatsapp.com/send/?phone=966${ph.slice(1)}&text=${encodeURIComponent(msg)}` : '';   // not wa.me: its redirect breaks emojis into �
 // team results → {last action per row, hidden until, opted-out patients, IDs typed by the team}
 // auto-tracking: the latest purchase / dispense the data shows for a row (cash = day, Wasfaty / insurance = date-time)
 const TRK_DF = { cash: 'last', was: 'anchor', ins: 'first' }, TRK_VAL = { cash: 'value_last', was: 'cycle_value', ins: 'value' };

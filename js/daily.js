@@ -282,7 +282,7 @@ function daily() {
       <button class="btn sm" data-dcdl="${k}">⬇️ ${P514.L('Download', 'حمّل')}</button>${canShare ? `<button class="btn sm ghost" data-dcsh="${k}">📤 ${P514.L('Share', 'شارك')}</button>` : ''}</span></div>
     <div class="dcprev"><div class="dcz">${html}</div></div></div>`).join('')}</div></section>`).join('')}
   <section class="card dcgroup"><h2><span>💬 ${P514.L('WhatsApp texts', 'نصوص الواتساب')}</span></h2><div class="grid2 dctexts">${texts.map(([k, lab, txt]) => `<div class="dctxtbox"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row"><button class="btn sm" data-dccp="${k}">📋 ${P514.L('Copy', 'انسخ')}</button>
-    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">💬 ${P514.L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" dir="auto">${P514.esc(txt)}</pre></div>`).join('')}</div></section>`;
+    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?text=${encodeURIComponent(txt)}">💬 ${P514.L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" dir="auto">${P514.esc(txt)}</pre></div>`).join('')}</div></section>`;
 }
 function dcFit() { document.querySelectorAll('.dcprev').forEach(w => { const z = w.firstElementChild; if (z) { const k = w.clientWidth / 1080; z.style.transform = `scale(${k})`; w.style.height = (z.firstElementChild.offsetHeight * k) + 'px'; } }); }
 window.addEventListener('resize', () => { if (document.querySelector('.dcprev')) dcFit(); });
