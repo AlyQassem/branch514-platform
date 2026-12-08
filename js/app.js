@@ -1153,6 +1153,22 @@ function trkPage(k) {
     <section class="card trklist"><h2><span>📋 ${L('List', 'القايمة')}</span><small>${nf(srch ? list.length : (trkShowHeld ? held : live).length)}</small></h2>${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>${auto}`;
 }
 const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
+// customer class (rule-based): how many times they bought / dispensed with us, their rhythm and value
+let trkExp = new Set(), pidRx = null, pidRxSrc = null;
+function custTier(k, r) {
+  let n, rate = '', tot = 0, rx = 1;
+  if (k === 'cash') { n = r.visits || 1; tot = r.value_total || 0; if (r.cover) rate = L(`buys every ~${r.cover} d`, `بيشتري كل ~${r.cover} يوم`); }
+  else if (k === 'was') {
+    n = (r.cycles || 0) + (r.completions || 0) || 1; tot = r.total_value || 0;
+    if (pidRxSrc !== DS.trk_was) { pidRxSrc = DS.trk_was; pidRx = {}; for (const x of DS.trk_was || []) if (x.pid) pidRx[x.pid] = (pidRx[x.pid] || 0) + 1; }
+    rx = (pidRx && r.pid && pidRx[r.pid]) || 1;
+  } else { n = r.visits || 1; tot = r.value || 0; }
+  if (k !== 'cash' && r.months) rate = L(`dispenses every ${r.months === 1 ? 'month' : r.months + ' months'}`, `بيصرف كل ${{ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months] || r.months + ' شهور'}`);
+  const gold = n >= 4 || (k === 'cash' && tot >= 1500);
+  const t = gold ? ['gold', L('⭐ Gold', '⭐ عميل ذهبي')] : n >= 2 ? ['rep', L('🔁 Repeat', '🔁 متكرر')] : ['new', L('🆕 First time', '🆕 أول مرة')];
+  const mr = n === 1 ? 'مرة' : n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`, times = k === 'cash' ? L(`bought here ${n}×`, `اشترى عندنا ${mr}`) : L(`dispensed here ${n}×`, `صرف عندنا ${mr}`);
+  return { n, rate, tot, rx, cls: t[0], lab: t[1], times };
+}
 function trkRow(k, r) {
   const ph = r.phone || '';
   let tags = '', sub = '', meta = '', msg = '';
@@ -1195,14 +1211,26 @@ function trkRow(k, r) {
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-phe="">${L('Cancel', 'إلغاء')}</button></div>
     <p class="note">${L('Used for this card until the data brings a number by itself.', 'بيتستخدم للكارت ده لحد ما البيانات تجيب الرقم لوحدها.')}</p></form>` : '';
   const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''}`.toLowerCase();
-  return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
+  const T = custTier(k, r), exp = trkExp.has(r.key) || open || phEdit === r.key || phOpen === r.key;
+  const kindTxt = k === 'cash' ? tv(r.segment) : k === 'was' ? tv(r.kind || '') : r.company;
+  const full = [r.name, ph && `${L('Mobile', 'الجوال')}: ${ph}`, kindTxt && `${L('Type', 'النوع')}: ${kindTxt}${r.group ? ' · ' + tv(r.group) : ''}`, `${L('Class', 'الفئة')}: ${T.lab.replace(/^\S+\s/, '')} · ${T.times}${T.rate ? ' · ' + T.rate : ''}`,
+    r.when, r.items && `${L('Items', 'الأصناف')}: ${r.openItems || r.items}`, r.ref && `${L('Rx', 'الوصفة')}: ${r.ref}`, (r.pid || r.nid) && `${L('ID', 'الهوية')}: ${r.pid || r.nid}`, r.appr && `${L('Approval', 'الموافقة')}: ${r.appr}`,
+    r.invoices && `${L('Invoice', 'الفاتورة')}: ${r.invoices}`, T.tot && `${L('Total with us', 'إجمالي مشترياته عندنا')}: ${nf(T.tot)} ${L('SAR', 'ريال')}`].filter(Boolean).join('\n');
+  const val = k === 'was' ? (r.openVal || r.cycle_value) : k === 'cash' ? r.value_last : r.value;
+  const sum = `<div class="tsum" role="button" tabindex="0" data-tc="${esc(r.key)}" aria-expanded="${exp}">
+    <div class="tsl"><div class="tsn"><b>${esc(r.name || '—')}</b><span class="tier ${T.cls}">${T.lab}</span>${T.n >= 2 ? `<span class="times">${esc(T.times)}</span>` : ''}${val ? `<span class="valchip${r.botOpen ? ' hot' : ''}">${nf(val)} ${L('SAR', 'ريال')}</span>` : ''}</div>
+      <div class="tsm"><span class="when ${r.cls}">${esc(r.when || '')}</span>${r.botOpen ? `<span class="pill botpill">🤖 ${L('open', 'مفتوحة')}</span>` : ''}${kindTxt ? `<span>${esc(kindTxt)}</span>` : ''}${T.rate ? `<span>${esc(T.rate)}</span>` : ''}${T.rx > 1 ? `<span>${L(`${T.rx} prescriptions`, `${T.rx} وصفات`)}</span>` : ''}${r.act ? `<span>✍️ ${esc([r.act.contact, r.act.status].filter(Boolean).map(tv).join(' / '))}</span>` : ''}</div></div>
+    <div class="tsq">${ph ? `<a class="ib" href="tel:${esc(ph)}" title="${esc(ph)}">📞</a><a class="ib wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}" title="${L('WhatsApp', 'واتساب')}">💬</a>` : `<span class="ib off" title="${L('No valid phone', 'مفيش جوال صالح')}">📵</span>`}<span class="chev"></span></div></div>`;
+  if (!exp) return `<article class="trow tc ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}</article>`;
+  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
+  return `<article class="trow tc open ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}${prof}<div class="tbody"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b>${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
     <div class="tact">${ph ? `${r.phBot ? `<span class="tag soft phsrc phbot" title="${esc(L('Read by the bot from the patient details on Wasfaty', 'البوت قراه من بيانات المريض على وصفتي'))} · ${fmtDT(new Date(r.phBot))}">📞 ${L('from Wasfaty', 'من وصفتي')}</span>` : ''}${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
         : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
       ${can('track') ? `<button class="btn sm ghost phedit" data-phe="${esc(r.key)}">✏️ ${ph ? L('Edit mobile', 'عدّل رقم الجوال') : L('Add mobile', 'أضف رقم الجوال')}</button>` : ''}
       ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
-      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div>${phPanel}${phForm}${form}</article>`;
+      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div></div>${phPanel}${phForm}${form}</article>`;
 }
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
 
@@ -1279,6 +1307,9 @@ async function withBusy(e, fn) {
     if (--busyN <= 0) { busyN = 0; H.classList.remove('busy'); } }
 }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button,a.btn')) withBusy(e, onClick); });
+const tcToggle = el => { const k_ = el.dataset.tc; trkExp.has(k_) ? trkExp.delete(k_) : trkExp.add(k_); if (!trkExp.has(k_)) { if (trkOpen === k_) trkOpen = null; if (phEdit === k_) phEdit = null; if (phOpen === k_) phOpen = null; } render(); };
+document.addEventListener('click', e => { const t_ = e.target.closest && e.target.closest('[data-tc]'); if (!t_ || e.target.closest('a,button,input,select,textarea,label')) return; tcToggle(t_); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tc) { e.preventDefault(); tcToggle(e.target); } });
 async function onClick(e) {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
@@ -1395,7 +1426,7 @@ document.addEventListener('dragover', e => { if (e.target.closest && e.target.cl
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (!d) return; e.preventDefault();
   for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
-window.addEventListener('hashchange', () => { mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
+window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
 window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render };   // helpers for js/daily.js
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'ready') me = S.me(); render(); });
 }
