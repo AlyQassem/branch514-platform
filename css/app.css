@@ -772,3 +772,5 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 [data-pal=ocean] .cselpop{background:#0A4E66}
 [data-pal][data-tone=oceanday] .cselpop{background:#fff}
 @media (max-width:700px){.cselopt{min-height:44px;font-size:15.5px}}
+.valchip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-weight:800;font-size:13.5px;background:color-mix(in srgb,var(--acc2) 18%,transparent);border:1px solid color-mix(in srgb,var(--acc2) 45%,transparent);unicode-bidi:isolate}
+.valchip.hot{background:color-mix(in srgb,var(--hot) 20%,transparent);border-color:color-mix(in srgb,var(--hot) 55%,transparent)}

@@ -1086,7 +1086,8 @@ function botOpenMap() { const last = {}, out = {}; for (const a of TA.was || [])
 function botMark(r, a) { const old = Date.now() - Date.parse(a.at) > 3 * dayMs;
   r.botOpen = true; r.botAt = a.at; r.prio = 1; r.cls = old ? 'ok' : 'hot'; r.held = r.held && !!r.heldTxt && r.heldTxt === L('Asked not to be called', 'مش عايز اتصالات');
   r.when = old ? L(`Open on Wasfaty · bot check ${fmtDT(new Date(a.at))} (needs a new check)`, `مفتوحة على وصفتي · فحص البوت ${fmtDT(new Date(a.at))} (محتاجة فحص جديد)`) : L(`✅ Open on Wasfaty now · bot ${fmtDT(new Date(a.at))}`, `✅ مفتوحة على وصفتي دلوقتي · البوت ${fmtDT(new Date(a.at))}`);
-  r.sort = [old ? 0.5 : 0, -(r.cycle_value || 0)]; }
+  const x = a.extra || {}; if (+x.open_value > 0) { r.openVal = +x.open_value; if (x.open_items) r.openItems = String(x.open_items); }
+  r.sort = [0, -(r.openVal || r.cycle_value || 0)]; }   // all bot-open Rx: highest value first (open items value when the bot sends it)
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
   if (k !== 'cash') needBP();
@@ -1162,8 +1163,8 @@ function trkRow(k, r) {
     msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + '\n\n✅ نجهزه لك؟ ردّ بـ *1*.\n🚫 لإيقاف رسائلنا: ردّ بـ *2*.\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍';
   } else if (k === 'was') {
     tags = `${r.botOpen ? `<span class="pill botpill">🤖 ${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
-    sub = esc(r.items) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
-    meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), (r.anchor ? (r.fromFull ? L(`last dispense ${esc(r.anchor)}`, `آخر صرفة ${esc(r.anchor)}`) : L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`)) : ''), `${nf(r.cycle_value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
+    sub = (r.openItems ? `<b>${L('Still open: ', 'المفتوح: ')}</b>` + esc(r.openItems) : esc(r.items)) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
+    meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), (r.anchor ? (r.fromFull ? L(`last dispense ${esc(r.anchor)}`, `آخر صرفة ${esc(r.anchor)}`) : L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`)) : '')].filter(Boolean).join(' · ');
     msg = rxMsg('was', r);
   } else {
     tags = `<span class="pill">${esc(r.company)}</span>${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>`;
@@ -1195,7 +1196,7 @@ function trkRow(k, r) {
     <p class="note">${L('Used for this card until the data brings a number by itself.', 'بيتستخدم للكارت ده لحد ما البيانات تجيب الرقم لوحدها.')}</p></form>` : '';
   const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''}`.toLowerCase();
   return `<article class="trow ${r.cls}" data-s="${esc(sKey)}"><div class="tmain">
-    <div class="thead"><b>${esc(r.name || '—')}</b><span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
+    <div class="thead"><b>${esc(r.name || '—')}</b>${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
     <div class="tact">${ph ? `${r.phBot ? `<span class="tag soft phsrc phbot" title="${esc(L('Read by the bot from the patient details on Wasfaty', 'البوت قراه من بيانات المريض على وصفتي'))} · ${fmtDT(new Date(r.phBot))}">📞 ${L('from Wasfaty', 'من وصفتي')}</span>` : ''}${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
         : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
