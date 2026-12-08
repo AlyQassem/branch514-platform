@@ -21,7 +21,7 @@ function dcRing(p, size = 220, stroke = 18) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${ok ? DC.TEAL : '#FFC04D'}"/><stop offset="1" stop-color="${ok ? DC.BLUE : DC.ORANGE}"/></linearGradient></defs>
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#E8ECF5" stroke-width="${stroke}"/>
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="url(#${id})" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
-    <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${size / 5}" fill="${DC.NAVY}">${dPc(p)}</text></svg>`;
+    <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="'P514 Manrope',Manrope,sans-serif" font-weight="800" font-size="${size / 5}" fill="${DC.NAVY}">${dPc(p)}</text></svg>`;
 }
 function dcBar(p, cap = 1.5, fill) {
   const w = Math.max(0, Math.min(1, (p || 0) / cap)) * 100, ok = p != null && p >= 1;
@@ -31,7 +31,7 @@ function dcDonut(parts, cv, cl, size = 220, stroke = 32) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, tot = parts.reduce((a, p) => a + Math.max(p[1], 0), 0) || 1; let off = 0;
   const segs = parts.map(([, v, col]) => { const f = Math.max(v, 0) / tot, ln = Math.max(c * f - 3, 0), s = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-dasharray="${ln.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>`; off += c * f; return s; }).join('');
   const leg = parts.map(([lab, v, col]) => `<div class="k-lg"><span class="k-dot" style="background:${col}"></span><span class="k-lb">${lab}</span><span class="k-vv"><b>${dPc(Math.max(v, 0) / tot)}</b><br><small>${dF0(v)}</small></span></div>`).join('');
-  return `<div class="k-dnt"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${segs}<text x="50%" y="47%" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="28" fill="${DC.NAVY}">${cv}</text><text x="50%" y="61%" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="14" letter-spacing="2" fill="${DC.MUT}">${cl}</text></svg><div style="flex:1">${leg}</div></div>`;
+  return `<div class="k-dnt"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${segs}<text x="50%" y="47%" text-anchor="middle" font-family="'P514 Manrope',Manrope,sans-serif" font-weight="800" font-size="28" fill="${DC.NAVY}">${cv}</text><text x="50%" y="61%" text-anchor="middle" font-family="'P514 Manrope',Manrope,sans-serif" font-weight="700" font-size="14" letter-spacing="2" fill="${DC.MUT}">${cl}</text></svg><div style="flex:1">${leg}</div></div>`;
 }
 function dcChart(d, day, tgt, w = 560, h = 230) {
   if (!d.length) return '';
@@ -39,8 +39,8 @@ function dcChart(d, day, tgt, w = 560, h = 230) {
   let s = '';
   d.forEach(([dt, v], i) => { const xl = i * (bw + gap), bh = v / top * (base - 12), today = dt === day, ok = tgt && v >= tgt;
     s += `<rect x="${xl.toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="7" fill="${ok ? DC.TEAL : DC.ORANGE}" opacity="${today ? 1 : .5}"/>
-      <text x="${(xl + bw / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle" font-size="15" font-weight="${today ? 800 : 600}" fill="${today ? DC.NAVY : '#8A93B2'}" font-family="Manrope,sans-serif">${+dt.slice(8)}</text>`
-      + (today ? `<text x="${(xl + bw / 2).toFixed(1)}" y="${(base - bh - 10).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="800" fill="${DC.NAVY}" font-family="Manrope,sans-serif">${(v / 1000).toFixed(1)}k</text>` : ''); });
+      <text x="${(xl + bw / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle" font-size="15" font-weight="${today ? 800 : 600}" fill="${today ? DC.NAVY : '#8A93B2'}" font-family="'P514 Manrope',Manrope,sans-serif">${+dt.slice(8)}</text>`
+      + (today ? `<text x="${(xl + bw / 2).toFixed(1)}" y="${(base - bh - 10).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="800" fill="${DC.NAVY}" font-family="'P514 Manrope',Manrope,sans-serif">${(v / 1000).toFixed(1)}k</text>` : ''); });
   if (tgt) { const ty = base - tgt / top * (base - 12); s += `<line x1="0" x2="${w}" y1="${ty.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${DC.NAVY}" stroke-width="1.5" stroke-dasharray="6 6" opacity=".6"/>`; }
   return `<svg width="100%" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${s}</svg>`;
 }
@@ -246,9 +246,16 @@ async function dcBlob(k) {
   st.innerHTML = it[2]; const node = st.firstElementChild;
   await Promise.all([...node.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
   try { await document.fonts.ready; } catch (e) {}
-  if (dcFonts == null) { try { dcFonts = await htmlToImage.getFontEmbedCSS(node); } catch (e) { dcFonts = ''; } }   // fonts are embedded once, then reused
-  try { return await htmlToImage.toBlob(node, { pixelRatio: 1, width: 1080, backgroundColor: '#F4F6FB', cacheBust: false, fontEmbedCSS: dcFonts || undefined }); }
+  if (dcFonts == null) dcFonts = await dcFontCSS();   // the card fonts are embedded once, then reused
+  try { return await htmlToImage.toBlob(node, { pixelRatio: 1, width: 1080, backgroundColor: '#F4F6FB', cacheBust: false, fontEmbedCSS: dcFonts || '' }); }
   finally { st.innerHTML = ''; }
+}
+// the approved card fonts (same files as kpi-cards/assets), embedded as data URLs so the PNG never falls back to another font
+async function dcFontCSS() {
+  const one = async (fam, file, w) => { const r = await fetch('assets/fonts/' + file); const b = await r.blob();
+    const url = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+    return `@font-face{font-family:'${fam}';src:url(${url}) format('woff2');font-weight:${w};font-display:block}`; };
+  try { return (await Promise.all([one('P514 Manrope', 'manrope.woff2', '200 800'), one('P514 Playfair', 'playfair.woff2', '400 900')])).join(''); } catch (e) { return ''; }
 }
 const dcName = k => `P514_${window._dc.F.day}_${k}.png`;
 function dcSave(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
