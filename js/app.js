@@ -1055,6 +1055,9 @@ function trkRows(k, allR = false) {
       botPhone(k, r, st);
       r.held = st.opt.has(r.pk); r.heldTxt = r.held ? L('Asked not to be called', 'مش عايز اتصالات') : '';
       botMark(r, a); rows.push(r); } }
+  // Dr Ali 8 Dec: every tracker = by day (due / opening day, earliest first), then by value, highest first
+  const dayN = d => { d = d instanceof Date ? d : d ? pDate(String(d)) : null; return d && !isNaN(d) ? Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / dayMs) : Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / dayMs); };
+  for (const r of rows) r.sort = [dayN(k === 'cash' ? r.due : k === 'ins' ? r.next : r.opens), -(k === 'was' ? (r.openVal || r.cycle_value || 0) : k === 'cash' ? (r.value_last || 0) : (r.value || 0))];
   const cmp = (a, b) => { for (let i = 0; i < a.sort.length; i++) if (a.sort[i] !== b.sort[i]) return a.sort[i] - b.sort[i]; return 0; };
   rows.sort(cmp);
   return rows;
