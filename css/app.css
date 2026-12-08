@@ -817,3 +817,14 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .dc .k-tm th:first-child,.dc .k-tm td:first-child{text-align:left}.dc .k-tm td{font-size:21px;font-weight:700;padding:13px 6px;border-top:1px solid #EEF1F7;text-align:right}.dc .k-tm tr.k-mu td{color:#5B6485}
 .dc .k-lbl>span,.dc .k-cap{white-space:nowrap}.dc .k-lbl{gap:16px}
 .dc .k-tm th,.dc .k-tm td{border:0;background:none}.dc .k-tm td{border-top:1px solid #EEF1F7}
+/* foldable sections (js/ui-fold.js): tap a card heading to fold / unfold it */
+.foldh{cursor:pointer;user-select:none;position:relative;padding-inline-end:34px!important}
+.foldh::after{content:'';position:absolute;inset-inline-end:6px;top:50%;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;opacity:.55;transform:translateY(-70%) rotate(45deg);transition:transform .18s ease}
+.folded>.foldh::after{transform:translateY(-35%) rotate(-45deg)}
+[dir=rtl] .folded>.foldh::after{transform:translateY(-35%) rotate(135deg)}
+.foldh:hover::after{opacity:.9}
+.card.folded>:not(.foldh){display:none!important}
+.card.folded>.foldh{margin-bottom:0!important}
+.card.folded{padding-top:14px;padding-bottom:14px}
+.dcgroup>h2 small{display:flex;gap:8px}
+.dctxtbox{min-width:0}

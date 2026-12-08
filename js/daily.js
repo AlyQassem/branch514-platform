@@ -108,6 +108,49 @@ function dcPerson(F, p) {
   return `<div class="dc">${b}</div>`;
 }
 
+
+// ---------- cross-selling cards (same as kpi-cards/cross-sell/build_xsell2.py, approved for the daily send 23 Oct 2026) ----------
+const XS_TAG = { cross: 'Cross-Sell', addon: 'Add-On', rx: 'Rx Add-On' };
+const XS_SHORT = { 'Cold & Flu': 'Analgesic · Vitamin C', Antibiotics: 'Probiotic · Vitamins', 'Pain Relief': 'Joint · Muscle relaxant', Chronic: 'Strips · Needles · Vitamins',
+  Skin: 'Cleanser · Moisturizer · Sunscreen', 'Baby Milk': 'Diapers · Wipes · Baby food', Diapers: 'Wipes · Rash cream · Milk', 'Oral Care': 'Toothbrush · Mouthwash' };
+const xsOk = (v, k, T) => (v || 0) >= T[k] ? DC.TEAL_T : DC.ORANGE_T;
+function xsGauge(X, k, w, m, size = 210) {
+  const T = X.target, v = m[k], ring = dcRing(v != null ? (v || 0) / T[k] : null, size, 16).replace(/>(\d+|—)%?<\/text>/, `>${dPc(v)}</text>`);
+  return `<div class="k-pn k-ctr"><div class="k-lbl" style="justify-content:center">${XS_TAG[k]}</div>${ring}<div class="k-sub">Target <b>${dPc(T[k])}</b></div><div class="k-sub" style="margin-top:2px">This week <b style="color:${xsOk(w[k], k, T)}">${dPc(w[k])}</b></div></div>`;
+}
+function xsTodo(s, mon, n = 4) {
+  const rows = Object.entries(s.miss).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, n), mx = Math.max(1, ...rows.map(r => r[1]));
+  return `<div class="k-pn"><div class="k-lbl">Add-On Opportunities · ${mon}<span></span></div>
+    <div style="display:flex;gap:40px;margin-bottom:10px"><div><div class="k-sub">Add-ons to target</div><div class="k-hero" style="margin-top:8px">${dF0(s.need)}</div></div>
+    <div><div class="k-sub">Extra sales</div><div class="k-hero" style="margin-top:8px;color:${DC.TEAL_T}">+${dF0(s.need_sar)}<span class="k-cur">SAR</span></div></div></div>
+    <div class="k-sep"></div><div class="k-lbl" style="margin-bottom:4px">Left without an add-on</div>
+    <table class="k-tm">${rows.map(([k, v]) => `<tr><td style="font-size:22px">${k}<div class="k-sub" style="font-size:16px;margin-top:4px">+ ${XS_SHORT[k] || ''}</div></td>
+      <td style="width:330px;vertical-align:middle"><div class="k-trk"><i style="width:${(v / mx * 100).toFixed(1)}%;background:linear-gradient(90deg,${DC.TEAL},${DC.BLUE})"></i></div></td><td>${v}<div class="k-sub" style="font-size:15px">invoices</div></td></tr>`).join('')}</table></div>`;
+}
+function xsWeek(X, F) { const a = X.week0, b = F.day, mon = dMon(b); return a.slice(5, 7) === b.slice(5, 7) ? `${+a.slice(8)} – ${+b.slice(8)} ${mon}` : `${+a.slice(8)} ${dMon(a).slice(0, 3)} – ${+b.slice(8)} ${mon.slice(0, 3)}`; }
+function xsPerson(F, p) {
+  const X = F.xs, m = p.month, w = p.week, mon = dMon(F.day), dd = +F.day.slice(8);
+  let b = dcHead(`Cross-Selling · ${mon} ${F.day.slice(0, 4)}`, P514.esc(p.name), `<b>Rank ${p.rank} of ${X.people.length}</b> · Week ${xsWeek(X, F)} · Month 1 – ${dd} ${mon}`);
+  b += `<div class="k-row">${['cross', 'addon', 'rx'].map(k => xsGauge(X, k, w, m, 220)).join('')}</div>` + xsTodo(m, mon);
+  b += `<div class="k-row">${[['Counter Invoices', dF0(m.inv)], ['Items / Invoice', dF2(m.items)], ['Prescriptions', dF0(m.rxn)]].map(([l, v]) => `<div class="k-pn k-sm"><div class="k-lbl">${l}</div><div class="k-mid">${v}</div></div>`).join('')}</div>`;
+  return `<div class="dc">${b}</div>`;
+}
+function xsTeam(F) {
+  const X = F.xs, T = X.target, m = X.branch.month, w = X.branch.week, mon = dMon(F.day), dd = +F.day.slice(8);
+  const cell = (v, k) => `<td style="color:${xsOk(v, k, T)}">${dPc(v)}</td>`;
+  let rows = X.people.map(p => `<tr><td><span style="display:inline-block;width:34px;color:${DC.MUT}">${p.rank}</span>${P514.esc(p.name.replace('Dr. ', ''))}</td>${cell(p.month.cross, 'cross')}${cell(p.month.addon, 'addon')}${cell(p.month.rx, 'rx')}<td>${dF0(p.month.need)}</td></tr>`).join('');
+  rows += `<tr class="k-mu"><td>Branch</td>${cell(m.cross, 'cross')}${cell(m.addon, 'addon')}${cell(m.rx, 'rx')}<td>${dF0(m.need)}</td></tr><tr class="k-mu"><td style="font-size:19px">Target</td>${['cross', 'addon', 'rx'].map(k => `<td style="font-size:19px">${dPc(T[k])}</td>`).join('')}<td></td></tr>`;
+  const tr = X.trend, n = tr.length, gap = 26, W = 900, H = 200, bw = (W - gap * (n - 1)) / Math.max(n, 1), base = H - 34, top = Math.max(...tr.map(x => x[1]), T.cross) * 1.2;
+  let svg = tr.map(([k, v], i) => { const h = v / top * (base - 30), x = i * (bw + gap); return `<rect x="${x.toFixed(1)}" y="${(base - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="10" fill="${v >= T.cross ? DC.TEAL : DC.ORANGE}" opacity="${k === F.day.slice(0, 7) ? 1 : .6}"/>
+    <text x="${(x + bw / 2).toFixed(1)}" y="${(base - h - 10).toFixed(1)}" text-anchor="middle" font-family="'P514 Manrope',Manrope,sans-serif" font-weight="800" font-size="24" fill="${DC.NAVY}">${dPc(v)}</text>
+    <text x="${(x + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-family="'P514 Manrope',Manrope,sans-serif" font-weight="700" font-size="18" fill="${DC.MUT}">${new Date(k + '-15').toLocaleDateString('en-GB', { month: 'short' })}</text>`; }).join('');
+  const ty = base - T.cross / top * (base - 30); svg += `<line x1="0" x2="${W}" y1="${ty.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${DC.NAVY}" stroke-width="2" stroke-dasharray="7 7" opacity=".55"/>`;
+  let b = dcHead('Branch P514 · Team', 'Cross-Selling', `<b>1 – ${dd} ${mon} ${F.day.slice(0, 4)}</b> · Week ${xsWeek(X, F)}`);
+  b += `<div class="k-row">${['cross', 'addon', 'rx'].map(k => xsGauge(X, k, w, m)).join('')}</div>`;
+  b += `<div class="k-pn"><div class="k-lbl">Leaderboard · ${mon}</div><table class="k-tm"><tr><th>Pharmacist</th><th>Cross-Sell</th><th>Add-On</th><th>Rx Add-On</th><th>To Target</th></tr>${rows}</table></div>`;
+  b += xsTodo(m, mon, 5) + `<div class="k-pn"><div class="k-lbl">Cross-Sell Rate by Month<span>- - Target ${dPc(T.cross)}</span></div><svg width="100%" viewBox="0 0 ${W} ${H}">${svg}</svg></div>`;
+  return `<div class="dc">${b}</div>`;
+}
 // ---------- texts ----------
 function dcReportText(F) {
   const a = F.ach.Total || {}, c = F.ach.Cash || {}, m = F.mtd, y = F.yd, ads = m.net / F.days_done, [yy, mm, dd] = F.day.split('-');
@@ -222,19 +265,24 @@ function daily() {
   if (!days.length) return P514.heroBlock(title, '') + `<section class="card"><p class="note">${P514.L('No cards yet. Open Reports and press “Update numbers now” once; the daily cards are built with the numbers.', 'لسه مفيش كروت. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ الكروت اليومية بتتعمل مع الأرقام.')}</p></section>`;
   if (!dcDay || !D[dcDay]) dcDay = days[0];
   const F = D[dcDay];
-  const cards = [['report', P514.L('Daily report', 'تقرير الفرع'), dcReport(F)], ...F.people.map(p => [p.key, P514.L(p.name, (DC_AR[p.key] || [p.name])[0]), dcPerson(F, p)])];
+  const nmOf = p => P514.L(p.name, (DC_AR[p.key] || [p.name])[0]);
+  const groups = [['rep', '📊 ' + P514.L('Daily report', 'تقرير الفرع'), [['report', P514.L('Daily report', 'تقرير الفرع'), dcReport(F)]]],
+    ['ppl', '👥 ' + P514.L('Pharmacist cards', 'كروت الصيادلة'), F.people.map(p => [p.key, nmOf(p), dcPerson(F, p)])]];
+  if (F.xs) groups.push(['xs', '🔁 ' + P514.L('Cross-selling', 'الكروس سيل'), [['xs_team', P514.L('Team', 'الفريق'), xsTeam(F)], ...F.xs.people.map(p => ['xs_' + p.key, nmOf(p), xsPerson(F, p)])]]);
+  const cards = groups.flatMap(g => g[2]);
   const texts = [['team', P514.L('Team message', 'رسالة الفريق'), dcTeamText(F)], ['perf', 'Daily Performance Report', dcReportText(F)], ['rev', P514.L('Revenue message (supervisor)', 'رسالة الإيراد (المشرف)'), dcRevenueText(F)]];
-  window._dc = { F, cards, texts };
+  window._dc = { F, cards, texts, groups };
   const canShare = !!(navigator.canShare && navigator.share);
   return P514.heroBlock(title, P514.L(`Day ${dcDay}`, `يوم ${dcDay}`)) + `<section class="card dctools">
     <label class="fld">${P514.L('Day', 'اليوم')}<select id="dcDay">${days.map(d => `<option value="${d}" ${d === dcDay ? 'selected' : ''}>${dDate(d)}</option>`).join('')}</select></label>
     <button class="btn" id="dcAll">⬇️ ${P514.L('Download all cards', 'حمّل كل الكروت')}</button>
     <p class="note">${P514.L('Cards are images in English (approved design). Download them and share on WhatsApp; the texts have a copy button.', 'الكروت صور بالإنجليزي (نفس التصميم المعتمد). حمّلها وشاركها على واتساب، والنصوص ليها زرار نسخ.')}</p></section>
-  <section class="dcgrid">${cards.map(([k, lab, html], i) => `<div class="card dcitem ${i === 0 ? 'wide' : ''}"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row">
+  ${groups.map(([gk, gl, items]) => `<section class="card dcgroup"><h2><span>${P514.esc(gl)}</span><small>${items.length > 1 ? `<button class="btn sm ghost" data-dcgrp="${gk}">⬇️ ${P514.L('Download this group', 'حمّل القسم')}</button>` : ''}</small></h2>
+    <div class="dcgrid">${items.map(([k, lab, html]) => `<div class="dcitem ${items.length === 1 ? 'wide' : ''}"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row">
       <button class="btn sm" data-dcdl="${k}">⬇️ ${P514.L('Download', 'حمّل')}</button>${canShare ? `<button class="btn sm ghost" data-dcsh="${k}">📤 ${P514.L('Share', 'شارك')}</button>` : ''}</span></div>
-    <div class="dcprev"><div class="dcz">${html}</div></div></div>`).join('')}</section>
-  <section class="grid2 dctexts">${texts.map(([k, lab, txt]) => `<div class="card"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row"><button class="btn sm" data-dccp="${k}">📋 ${P514.L('Copy', 'انسخ')}</button>
-    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">💬 ${P514.L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" dir="auto">${P514.esc(txt)}</pre></div>`).join('')}</section>`;
+    <div class="dcprev"><div class="dcz">${html}</div></div></div>`).join('')}</div></section>`).join('')}
+  <section class="card dcgroup"><h2><span>💬 ${P514.L('WhatsApp texts', 'نصوص الواتساب')}</span></h2><div class="grid2 dctexts">${texts.map(([k, lab, txt]) => `<div class="dctxtbox"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row"><button class="btn sm" data-dccp="${k}">📋 ${P514.L('Copy', 'انسخ')}</button>
+    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">💬 ${P514.L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" dir="auto">${P514.esc(txt)}</pre></div>`).join('')}</div></section>`;
 }
 function dcFit() { document.querySelectorAll('.dcprev').forEach(w => { const z = w.firstElementChild; if (z) { const k = w.clientWidth / 1080; z.style.transform = `scale(${k})`; w.style.height = (z.firstElementChild.offsetHeight * k) + 'px'; } }); }
 window.addEventListener('resize', () => { if (document.querySelector('.dcprev')) dcFit(); });
@@ -261,10 +309,11 @@ const dcName = k => `P514_${window._dc.F.day}_${k}.png`;
 function dcSave(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 document.addEventListener('change', e => { if (e.target.id === 'dcDay') { dcDay = e.target.value; P514.render(); } });
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-dcdl],[data-dcsh],[data-dccp],#dcAll'); if (!b || !window._dc) return;
+  const b = e.target.closest('[data-dcdl],[data-dcsh],[data-dccp],[data-dcgrp],#dcAll'); if (!b || !window._dc) return;
   const old = b.innerHTML, busy = t => { b.disabled = true; b.innerHTML = t; }, done = () => { b.disabled = false; b.innerHTML = old; };
   try {
     if (b.dataset.dccp) { const t = window._dc.texts.find(x => x[0] === b.dataset.dccp)[2]; await navigator.clipboard.writeText(t); busy('✅'); setTimeout(done, 1200); return; }
+    if (b.dataset.dcgrp) { e.stopPropagation(); const g = window._dc.groups.find(x => x[0] === b.dataset.dcgrp); for (const [k] of g[2]) { busy(`⏳ ${k}`); const bl = await dcBlob(k); if (bl) dcSave(bl, dcName(k)); await new Promise(r => setTimeout(r, 400)); } done(); return; }
     if (b.id === 'dcAll') { for (const [k] of window._dc.cards) { busy(`⏳ ${k}`); const bl = await dcBlob(k); if (bl) dcSave(bl, dcName(k)); await new Promise(r => setTimeout(r, 400)); } done(); return; }
     const k = b.dataset.dcdl || b.dataset.dcsh; busy('⏳'); const bl = await dcBlob(k); done(); if (!bl) return;
     if (b.dataset.dcdl) return dcSave(bl, dcName(k));

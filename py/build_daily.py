@@ -92,6 +92,73 @@ T = M["targets"].copy(); T["ym"] = T.ym.astype(str)
 daily = M["daily"].copy(); daily["date"] = pd.to_datetime(daily.date)
 first = lambda LL: LL.material.astype(str).str.strip().str[0]
 
+
+# ---------- cross-selling (same rules as kpi-cards/cross-sell/build_xsell2.py, approved 23 Oct 2026) ----------
+XT = {"cross": 0.40, "addon": 0.15, "rx": 0.20}
+LINK_MIN, CASHT, RXT = 3, ["Normal", "CashCustomer"], ["Wasfaty", "Insurance", "Yusur", "CreditCustomer"]
+COLD = ["Cold & Flu Products", "Cold & Flu Treatment", "Cold And Flu Remedies", "Cough Products"]
+PAIRS = {
+    "Cold & Flu": (COLD, ["Analgesics", "Pain killers", "Vitamins & Minerals", "Anti-Allergics", "Dietary Supplements"]),
+    "Antibiotics": (["Systemic Antimicrobials"], ["GIT", "Vitamins & Minerals", "Analgesics", "Pain killers", "Dietary Supplements"]),
+    "Pain Relief": (["Analgesics", "Pain killers"], ["Joint Health", "Muscle Relaxants", "Vitamins & Minerals", "Dietary Supplements", "Home Patient Care"]),
+    "Chronic": (["Anti-Diabetics", "Cardiovascular System", "Endocrine System"], ["Home Patient Care", "Syringes And Needles", "Vitamins & Minerals", "Dietary Supplements", "Derma"]),
+    "Skin": (["Skin Treatments", "Acne Preparations", "Derma"], ["Face Cleansers", "Moisturizers", "Sun Care", "Lip Care", "Vitamins & Minerals"]),
+    "Baby Milk": (["Baby Milk"], ["Diapers", "Baby Food", "Baby Accessories", "Baby Body Care", "Baby Wipes"]),
+    "Diapers": (["Diapers"], ["Baby Milk", "Baby Wipes", "Baby Body Care", "Baby Accessories", "Skin Treatments"]),
+    "Oral Care": (["Toothpastes"], ["Toothbrushes", "Mouthwash", "Gum Care", "Dental Care Accessories", "Whitening Products"]),
+}
+XI = None
+try:
+    A = L0[L0.inv_type.isin(CASHT + RXT)].copy()
+    sub = M["items"].set_index("material").sub_category if "items" in M else pd.Series(dtype=object)
+    A["grp"] = A["sub_category"] if "sub_category" in A.columns else A.material.map(sub)
+    u = A.grp.isin(["Unclassified", "Other Sub Cat"]) | A.grp.isna()
+    A.loc[u, "grp"] = A.material[u].astype(str).str.strip().str[0].map({"1": "Medicine (other)", "2": "Cosmetics (other)", "3": "Baby Milk", "4": "Diapers"})
+    A["rx"] = A.inv_type.isin(RXT)
+    XI = A.groupby("invoice").agg(user=("user", "first"), rx=("rx", "first"), date=("date", "first"), time=("time", "first"),
+                                  g=("grp", lambda s: set(s.dropna())), items=("material", "nunique")).reset_index()
+    XI["ts"] = pd.to_datetime(XI.date.dt.strftime("%Y-%m-%d") + " " + XI.time.astype(str), errors="coerce")
+    XI = XI.dropna(subset=["ts"])
+    rx_, ca_ = XI[XI.rx].sort_values("ts"), XI[~XI.rx].sort_values("ts")
+    lk = pd.merge_asof(rx_[["invoice", "ts", "user"]], ca_[["invoice", "ts", "user", "g"]].rename(columns={"invoice": "cinv", "g": "cg"}),
+                       on="ts", by="user", direction="forward", tolerance=pd.Timedelta(minutes=LINK_MIN))
+    lk = lk.dropna(subset=["cinv"]).drop_duplicates("cinv")
+    XI = XI.merge(lk[["invoice", "cinv", "cg"]], on="invoice", how="left")
+    XI["linked"] = XI.cinv.notna()
+    XI["cg"] = XI.cg.apply(lambda x: x if isinstance(x, set) else set())
+    XI["add_g"] = [c if r else g for r, c, g in zip(XI.rx, XI.cg, XI.g)]
+    cl_ = A[~A.rx]; COMP = {}
+    for k, (anc, cmp) in PAIRS.items():
+        XI["A_" + k] = XI.g.apply(lambda g, a=set(anc): bool(g & a))
+        XI["H_" + k] = XI["A_" + k] & XI.add_g.apply(lambda g, c=set(cmp): bool(g & c))
+        v = cl_[cl_.grp.isin(cmp)].groupby("invoice").net_before_vat.sum().median(); COMP[k] = 0.0 if pd.isna(v) else float(v)
+    XI["A"] = XI[[f"A_{k}" for k in PAIRS]].any(axis=1); XI["H"] = XI[[f"H_{k}" for k in PAIRS]].any(axis=1)
+    XI["cross"] = XI.g.apply(len) > 1; XI["ym"] = XI.date.dt.strftime("%Y-%m")
+except Exception as e:
+    print("cross-selling unavailable:", type(e).__name__, e); XI = None
+
+
+def xstats(d):
+    c, r = d[~d.rx], d[d.rx]
+    na = {k: int(d["A_" + k].sum()) for k in PAIRS}
+    need = max(0, int(-(-(XT["addon"] * d.A.sum() - d.H.sum()) // 1)))
+    val = sum(na[k] * COMP[k] for k in PAIRS) / max(sum(na.values()), 1)
+    return dict(inv=len(c), cross=c.cross.mean() if len(c) else None, anch=int(d.A.sum()), addon=d.H.sum() / d.A.sum() if d.A.sum() else None,
+                rxn=len(r), rx=r.linked.mean() if len(r) else None, miss={k: int((d["A_" + k] & ~d["H_" + k]).sum()) for k in PAIRS},
+                need=need, need_sar=float(need * val), items=c["items"].mean() if len(c) else None)
+
+
+def xs_for(day):
+    if XI is None: return None
+    ym = day.strftime("%Y-%m"); week0 = day - pd.Timedelta(days=(day.weekday() + 1) % 7)
+    X = XI[XI.date <= day]; Mo, Wk = X[X.ym == ym], X[X.date >= week0]
+    P = [dict(key=KEYS[a], name=n, week=xstats(Wk[Wk.user == a]), month=xstats(Mo[Mo.user == a])) for a, n in NAMES.items()]
+    sc = lambda s: sum(min((s[k] or 0) / XT[k], 1.5) for k in XT) / len(XT)
+    P.sort(key=lambda p: -sc(p["month"]))
+    for i, p in enumerate(P, 1): p["rank"] = i
+    tr = X[~X.rx].groupby("ym").cross.mean()
+    return dict(target=XT, week0=week0.strftime("%Y-%m-%d"), people=P, branch=dict(week=xstats(Wk), month=xstats(Mo)), trend=[[k, float(v)] for k, v in tr.items()])
+
 days = sorted(I0.date.dropna().unique())[-BACK:]
 out = {}
 for day in days:
@@ -142,7 +209,7 @@ for day in days:
         "nc_target": int(I[I.user.isin(NAMES)].groupby(["date", "user"]).size().shape[0]),
         "team_n": sum(p["worked"] for p in people),
         "last14": [[x.date.strftime("%Y-%m-%d"), float(x.Total)] for x in d14.itertuples()],
-        "people": people})
+        "people": people, "xs": xs_for(day)})
 
 json.dump(out, open(os.path.join(OUT, "daily_cards.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print(f"daily_cards      {len(out):5d} days {os.path.getsize(os.path.join(OUT, 'daily_cards.json')):8d} B")
