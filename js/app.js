@@ -13,7 +13,7 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
-  numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
+  inv: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4', numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 10v4m12-4v4', was: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2', ins: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
@@ -48,14 +48,14 @@ const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
 // ---------- Permissions: role defaults, overridden per person by the admin (people.perms) ----------
-const PG_ALL = ['home', 'branch', 'daily', 'team', 'cash', 'was', 'ins', 'orders', 'stock', 'reports', 'shifts', 'tasks'];
+const PG_ALL = ['home', 'branch', 'daily', 'team', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'shifts', 'tasks'];
 const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقارير وتحديث الأرقام'], ['track', 'Log follow-up results', 'تسجيل نتيجة المتابعة'], ['callWorker', 'Call a worker on WhatsApp', 'استدعاء عامل على الواتس'],
   ['cfgOrders', 'Edit order rules', 'تعديل إعدادات الطلبية'], ['cfgTrack', 'Edit follow-up rules', 'تعديل إعدادات التراكينج'], ['cfgTargets', 'Set KPI targets', 'تحديد التارجت']];
 const ROLE_DEF = { pharmacist: new Set([...PG_ALL, 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
 const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
 function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
 let mSheet = null;
-const PDESC = { home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
+const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
   cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
   orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
   reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
@@ -81,7 +81,7 @@ function shell() {
   document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
   const cur = route();
   const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
-  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins'], 'fu'],
+  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
     [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
@@ -1279,7 +1279,7 @@ function trkRow(k, r) {
   if (!exp) return `<article class="trow tc ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}</article>`;
   const sibs = k === 'was' && r.pid ? (DS.trk_was || []).filter(x => x.pid === r.pid && x.ref !== r.ref) : [];
   const sib = sibs.length ? `<div class="tsib"><b>${L(`Other prescriptions for this ID (${sibs.length})`, `وصفات تانية لنفس الهوية (${sibs.length})`)}</b>${sibs.map(x => `<span>${cpy(L('Rx', 'الوصفة'), x.ref)}<small>${esc([tv(x.kind || ''), x.months ? tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[x.months]) : '', x.anchor ? L('last ', 'آخر صرفة ') + dayDate(pDate(x.anchor)) : ''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>` : '';
-  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${sib}${r.loc ? `<span class="tloc"><b>📍 ${L('Location', 'الموقع')}</b> ${/^https?:\/\//.test(r.loc) ? `<a href="${esc(r.loc)}" target="_blank" rel="noopener">${L('Open map', 'افتح الخريطة')}</a>` : esc(r.loc)}<button type="button" class="cpy" data-copy="${esc(r.loc)}">📋</button></span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
+  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${ph ? `<button type="button" class="btn sm ghost" data-ivq="${esc(ph)}">🧾 ${L('Invoices & what they buy', 'فواتيره وبيشتري إيه')}</button>` : ''}${sib}${r.loc ? `<span class="tloc"><b>📍 ${L('Location', 'الموقع')}</b> ${/^https?:\/\//.test(r.loc) ? `<a href="${esc(r.loc)}" target="_blank" rel="noopener">${L('Open map', 'افتح الخريطة')}</a>` : esc(r.loc)}<button type="button" class="cpy" data-copy="${esc(r.loc)}">📋</button></span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
   return `<article class="trow tc open ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}${prof}<div class="tbody"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b>${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
@@ -1290,6 +1290,52 @@ function trkRow(k, r) {
       ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div></div>${phPanel}${phForm}${form}</article>`;
 }
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
+// ---------- invoice search (dataset inv_search: last 120 days, from build_tracking.py) ----------
+let invQ = '', invOpen = new Set();
+const INV_T = { Normal: ['Cash', 'كاش'], CashCustomer: ['Cash', 'كاش'], Online: ['Online', 'أونلاين'], Insurance: ['Insurance', 'تأمين'], CreditCustomer: ['Wasfaty', 'وصفتي'], Wasfaty: ['Wasfaty', 'وصفتي'] };
+const invType = t => { const k = Object.keys(INV_T).find(x => t === x) || (/^Return/.test(t) ? 'ret' : ''); return k === 'ret' ? L('Return', 'مرتجع') : k ? L(...INV_T[k]) : t; };
+function inv() {
+  const title = L('Invoices', 'الفواتير');
+  if (!need(['inv_search'])) return waitBlock(title);
+  const all = DS.inv_search || [];
+  if (!all.length) return heroBlock(title, '') + `<section class="card"><p class="note">${L('Press “Update numbers now” once in Reports to build the invoice search.', 'اضغط «حدّث الأرقام دلوقتي» مرة من مركز التقارير عشان يتبني بحث الفواتير.')}</p></section>`;
+  const q = invQ.trim().toLowerCase(), qd = q.replace(/\D/g, '').replace(/^966/, '0').replace(/^5/, '05');
+  let hits = [];
+  if (q.length >= 3) hits = all.filter(r => (qd.length >= 6 && ((r.p && r.p.includes(qd)) || r.i.includes(qd))) || (r.n && r.n.toLowerCase().includes(q)) || (q.length >= 4 && !/^\d+$/.test(q) && r.it.some(x => x[0].toLowerCase().includes(q))));
+  // one customer? (all hits share a phone, or the query is a phone)
+  const phones = [...new Set(hits.map(r => r.p).filter(Boolean))];
+  const prof = phones.length === 1 && (qd.length >= 9 || hits.every(r => r.p === phones[0])) ? invProfile(all.filter(r => r.p === phones[0])) : '';
+  const shown = hits.slice(0, 40);
+  const card = r => { const o = invOpen.has(r.i);
+    return `<article class="ivc ${/^Return/.test(r.t) ? 'ret' : ''} ${o ? 'open' : ''}"><div class="ivh" data-ivo="${esc(r.i)}" role="button" tabindex="0">
+      <div class="ivl"><b dir="ltr">${esc(r.i)}</b><span>${esc(dayDate(pDate(r.d)))} · ${esc(String(r.d).slice(11))}</span></div>
+      <div class="ivm"><span class="pill">${esc(invType(r.t))}${r.c ? ' · ' + esc(r.c) : ''}</span>${r.n || r.p ? `<span>${esc(fn1(r.n) || '')} ${r.p ? `<span dir="ltr">${esc(r.p)}</span>` : ''}</span>` : ''}<span class="note">${esc(r.u)} · ${r.it.length} ${L('items', 'صنف')}</span></div>
+      <div class="ivv"><b>${nf(r.v, 2)}</b><small>${L('SAR', 'ريال')}</small></div><span class="chev"></span></div>
+      ${o ? `<div class="ivb"><table><thead><tr><th>${L('Item', 'الصنف')}</th><th class="num">${L('Qty', 'الكمية')}</th><th class="num">${L('Value', 'القيمة')}</th></tr></thead><tbody>${r.it.map(x => `<tr><td>${x[0] === '•' ? `<span class="note">${L('Private item', 'صنف خاص')}</span>` : esc(x[0])}</td><td class="num">${nf(x[1], x[1] % 1 ? 2 : 0)}</td><td class="num">${nf(x[2], 2)}</td></tr>`).join('')}</tbody></table>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost cpy" data-copy="${esc(r.i)}">📋 ${L('Copy invoice no.', 'انسخ رقم الفاتورة')}</button>${r.p ? `<button type="button" class="btn sm ghost" data-ivq="${esc(r.p)}">👤 ${L('All invoices of this customer', 'كل فواتير العميل ده')}</button>` : ''}</div></div>` : ''}</article>`; };
+  return heroBlock(title, L(`Last 120 days · ${nf(all.length)} invoices`, `آخر 120 يوم · ${nf(all.length)} فاتورة`)) +
+    `<section class="card"><div class="trktools"><input id="invQ" type="search" value="${esc(invQ)}" placeholder="${L('🔎 Invoice no., mobile, customer name or item', '🔎 رقم الفاتورة، الجوال، اسم العميل أو الصنف')}" autocomplete="off"></div>
+     ${q.length < 3 ? `<p class="note">${L('Type at least 3 characters. A mobile number shows the customer’s profile: what they buy, how often and how much.', 'اكتب 3 حروف على الأقل. رقم الجوال بيطلعلك ملف العميل: بيشتري إيه وكل قد إيه وبكام.')}</p>` : `<p class="note">${L(`${nf(hits.length)} invoices found${hits.length > 40 ? ', showing the latest 40' : ''}`, `لقينا ${nf(hits.length)} فاتورة${hits.length > 40 ? '، ظاهر آخر 40' : ''}`)}</p>`}</section>
+     ${prof}${shown.length ? `<section class="card"><h2><span>🧾 ${L('Invoices', 'الفواتير')}</span><small>${nf(hits.length)}</small></h2><div class="ivlist">${shown.map(card).join('')}</div></section>` : ''}`;
+}
+function invProfile(rs) {
+  const sales = rs.filter(r => !/^Return/.test(r.t)); if (!sales.length) return '';
+  const tot = sales.reduce((a, r) => a + r.v, 0), days = [...new Set(sales.map(r => String(r.d).slice(0, 10)))].sort();
+  const gap = days.length > 1 ? Math.round((pDate(days[days.length - 1]) - pDate(days[0])) / dayMs / (days.length - 1)) : null;
+  const items = {}; for (const r of sales) for (const [n_, q_, v_] of r.it) { if (n_ === '•') continue; const o = items[n_] = items[n_] || { n: 0, q: 0, v: 0, last: '' }; o.n++; o.q += q_; o.v += v_; if (r.d > o.last) o.last = r.d; }
+  const top = Object.entries(items).sort((a, b) => b[1].n - a[1].n || b[1].v - a[1].v).slice(0, 10);
+  const types = {}; for (const r of sales) { const t = invType(r.t); types[t] = (types[t] || 0) + r.v; }
+  const nm = rs.map(r => r.n).find(Boolean) || '—', cnt = sales.length, avg = tot / cnt;
+  const tier = cnt >= 4 || tot >= 1500 ? L('⭐ Gold', '⭐ عميل ذهبي') : cnt >= 2 ? L('🔁 Repeat', '🔁 متكرر') : L('🆕 First time', '🆕 أول مرة');
+  return `<section class="card ivprof"><h2><span>👤 ${esc(nm)} <small dir="ltr">${esc(rs[0].p)}</small></span><small>${tier}</small></h2>
+    <div class="kpis"><div class="kpi"><span>${L('Invoices', 'فواتير')}</span><b>${nf(cnt)}</b></div><div class="kpi ok"><span>${L('Total (SAR)', 'الإجمالي (ريال)')}</span><b>${nf(tot)}</b></div>
+      <div class="kpi"><span>${L('Average invoice', 'متوسط الفاتورة')}</span><b>${nf(avg)}</b></div><div class="kpi"><span>${L('Visits every', 'بيزورنا كل')}</span><b>${gap == null ? '—' : L(`~${gap} d`, `~${gap} يوم`)}</b></div></div>
+    <p class="note">${L('First', 'أول زيارة')} ${esc(dayDate(pDate(days[0])))} · ${L('last', 'آخر زيارة')} ${esc(dayDate(pDate(days[days.length - 1])))} · ${Object.entries(types).sort((a, b) => b[1] - a[1]).map(([t, v]) => `${esc(t)} ${pf(v / tot, 0)}`).join(' · ')}</p>
+    <h3 class="allh">${L('What they buy most', 'أكتر حاجات بيشتريها')}</h3>
+    <div class="scroll"><table><thead><tr><th>${L('Item', 'الصنف')}</th><th class="num">${L('Times', 'مرات')}</th><th class="num">${L('Qty', 'الكمية')}</th><th class="num">${L('Value', 'القيمة')}</th><th>${L('Last', 'آخر مرة')}</th></tr></thead>
+    <tbody>${top.map(([n_, o]) => `<tr><td>${esc(n_)}</td><td class="num">${o.n}</td><td class="num">${nf(o.q)}</td><td class="num">${nf(o.v)}</td><td>${esc(dayDate(pDate(o.last)))}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
 
 // the United mark in three layers (teal, blue, orange): watermark that assembles once and follows the pointer gently, and the loading sign
 const MARK = ['t', 'b', 'o'].map(k => `<img class="p${k}" src="assets/mark-${k}.png" alt="" draggable="false">`).join('');
@@ -1300,7 +1346,7 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, orders, stock, reports, shifts, tasks, settings };
+const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, shifts, tasks, settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div>`); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
@@ -1346,6 +1392,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'invQ') { const v = e.target.value; clearTimeout(window._iq); window._iq = setTimeout(() => { invQ = v; render(); const i = document.getElementById('invQ'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 300); return; }
   if (e.target.id === 'trkQ') { const v = e.target.value; clearTimeout(window._tq); window._tq = setTimeout(() => { trkSearch = v; trkOpen = null; render(); const i = document.getElementById('trkQ'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 300); return; }
   const el = e.target, uni = el.dataset.uqty !== undefined, sea = el.dataset.sqty !== undefined; if (el.dataset.qty === undefined && !uni && !sea) return;
   const code = uni ? el.dataset.uqty : sea ? el.dataset.sqty : el.dataset.qty, r = (uni ? uniRows().rows : sea ? seasonRows().rows : urgentRows()).find(x => x.code === code); if (!r) return;
@@ -1365,6 +1412,7 @@ async function withBusy(e, fn) {
 }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button,a.btn')) withBusy(e, onClick); });
 const tcToggle = el => { const k_ = el.dataset.tc; trkExp.has(k_) ? trkExp.delete(k_) : trkExp.add(k_); if (!trkExp.has(k_)) { if (trkOpen === k_) trkOpen = null; if (phEdit === k_) phEdit = null; if (phOpen === k_) phOpen = null; } render(); };
+document.addEventListener('click', e => { const h_ = e.target.closest && e.target.closest('[data-ivo]'); if (!h_ || e.target.closest('a,button,input')) return; const k_ = h_.dataset.ivo; invOpen.has(k_) ? invOpen.delete(k_) : invOpen.add(k_); render(); });
 document.addEventListener('click', e => { const t_ = e.target.closest && e.target.closest('[data-tc]'); if (!t_ || e.target.closest('a,button,input,select,textarea,label')) return; tcToggle(t_); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tc) { e.preventDefault(); tcToggle(e.target); } });
 async function onClick(e) {
@@ -1379,6 +1427,7 @@ async function onClick(e) {
   if (b.dataset.msec) { mSheet = mSheet === b.dataset.msec ? null : b.dataset.msec; return shell(); }
   if (b.dataset.mclose) { mSheet = null; return shell(); }
   if (b.dataset.ng !== undefined) { const g = b.closest('.ngrp'), o = !g.classList.contains('open'); navOpen[b.dataset.ng] = o; try { localStorage.setItem('p514_nav', JSON.stringify(navOpen)); } catch (x) {} return shell(); }
+  if (b.dataset.ivq) { invQ = b.dataset.ivq; invOpen.clear(); if (location.hash !== '#inv') { location.hash = 'inv'; return; } return render(); }
   if (b.dataset.phe !== undefined) { phEdit = b.dataset.phe || null; return render(); }
   if (b.dataset.phf) { phOpen = phOpen === b.dataset.phf ? null : b.dataset.phf; return render(); }
   if (b.dataset.phuse) { const a = { tracker: b.dataset.k, row_key: b.dataset.key, pkey: b.dataset.pk, contact: '', status: '', note: '📱' + b.dataset.phuse + ' · من مساعد الرقم', nid: '' };

@@ -969,3 +969,17 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .tsib>span{display:inline-flex;align-items:center;gap:6px}.tsib small{color:var(--mut)}
 .pill.dlvpill{padding:0 8px;font-size:12px;background:color-mix(in srgb,#2DA8E3 16%,transparent);border-color:color-mix(in srgb,#2DA8E3 45%,transparent)}
 .tloc{display:inline-flex;align-items:center;gap:6px}.tloc a{font-weight:700}
+/* ===== invoice search (8 Dec) ===== */
+.ivlist{display:flex;flex-direction:column;gap:10px}
+.ivc{border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:16px;background:var(--card2);overflow:hidden}
+.ivc.ret{border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.ivh{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer}
+.ivh:hover{background:color-mix(in srgb,var(--acc2) 6%,transparent)}
+.ivl{display:flex;flex-direction:column;gap:2px;min-width:150px}.ivl b{font-size:15px;font-variant-numeric:tabular-nums}.ivl span{font-size:12.5px;color:var(--mut)}
+.ivm{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px}
+.ivv{display:flex;align-items:baseline;gap:4px}.ivv b{font-size:19px;font-variant-numeric:tabular-nums}.ivv small{color:var(--mut);font-size:12px}
+.ivh .chev{width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:0 4px 4px;transition:transform .15s}
+.ivc.open .chev{transform:rotate(-135deg);margin-bottom:-4px}
+.ivb{padding:4px 16px 14px;border-top:1px dashed var(--line)}
+.ivprof h2 small[dir=ltr]{font-weight:600;color:var(--mut);margin-inline-start:6px}
+@media(max-width:760px){.ivh{flex-wrap:wrap;gap:8px 12px;padding:12px}.ivl{min-width:0}.ivm{order:3;flex-basis:100%}}

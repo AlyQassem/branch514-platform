@@ -352,3 +352,37 @@ try:
     dump("trk_ins", rows)
 except Exception as e:
     print("WARNING insurance tracking skipped:", type(e).__name__, e)
+
+# =================================================================== 5. invoice search (pharmacist page «الفواتير»)
+# one row per invoice of the last 120 days: date, type, user, customer phone/name (folder 4), total, lines [name, qty, net]
+# sensitive items keep their value but never their name (branch rule)
+try:
+    since = AS_OF - pd.Timedelta(days=120)
+    X = DL[DL.date >= since].copy()
+    sens = X.item_name.fillna("").str.lower().str.contains(SENSITIVE, regex=True)
+    X["nm"] = np.where(sens, "•", X.item_name.fillna("").astype(str).str.strip())
+    X["nt"] = X.net_total if "net_total" in X else X.net_before_vat
+    icm = IC.set_index("InvoiceBarcode") if IC is not None else None
+    rows = []
+    for inv_, g in X.groupby("invoice", sort=False):
+        f = g.iloc[0]
+        t = f.get("time", None)
+        ts = pd.Timestamp(f.date)
+        try:
+            if t is not None and str(t) not in ("", "nan", "None"):
+                hh = pd.Timestamp(str(t)) if not hasattr(t, "hour") else t
+                ts = ts.replace(hour=hh.hour, minute=hh.minute)
+        except Exception:
+            pass
+        ph, nm = "", ""
+        if icm is not None and inv_ in icm.index:
+            ph = icm.at[inv_, "ph"] or ""
+            nm = str(icm.at[inv_, "ConsumerName"] if "ConsumerName" in icm.columns else "").strip()
+            nm = "" if nm.lower() in ("nan", "none") else nm.title()
+        it = [[str(a), round(float(q), 2), round(float(v), 2)] for a, q, v in zip(g.nm, g.qty, g.nt)]
+        rows.append(dict(i=str(inv_), d=ts, t=str(f.get("inv_type", "") or ""), c=str(f.get("customer", "") or "") if str(f.get("inv_type", "")).startswith(("Insurance", "ReturnIns")) else "",
+                         u=str(f.get("user", "") or ""), p=("0" + ph) if ph else "", n=nm, v=round(float(g.nt.sum()), 2), it=it))
+    rows.sort(key=lambda r: r["d"], reverse=True)
+    dump("inv_search", rows)
+except Exception as e:
+    print("WARNING invoice search skipped:", type(e).__name__, e)
