@@ -967,3 +967,5 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .tsib{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc2) 8%,transparent)}
 .tsib>b{flex:1 1 100%;color:var(--fg)!important;font-size:12.5px}
 .tsib>span{display:inline-flex;align-items:center;gap:6px}.tsib small{color:var(--mut)}
+.pill.dlvpill{padding:0 8px;font-size:12px;background:color-mix(in srgb,#2DA8E3 16%,transparent);border-color:color-mix(in srgb,#2DA8E3 45%,transparent)}
+.tloc{display:inline-flex;align-items:center;gap:6px}.tloc a{font-weight:700}

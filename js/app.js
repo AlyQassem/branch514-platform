@@ -886,15 +886,15 @@ const TRK0 = { cash: { ahead: 3, late: 3, max: 150 }, was: { o1: 23, o2: 47, o3:
 const tcfg = k => ({ ...TRK0[k], ...(((DS.cfg_tracking || {})[k]) || {}) });
 const CONTACT = ['رد', 'مردش - اتبعتله رسالة', 'مردش - مفيش واتساب', 'الرقم غلط', 'مش عايز اتصالات'];
 const RESULT = {
-  cash: ['اشترى عندنا', 'هيشتري النهارده', 'هيشتري خلال الأسبوع', 'لسه مش محتاج', 'اشترى من مكان تاني', 'محتاج صنف ناقص', 'وقف الاستخدام'],
-  was: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'الوصفة منتهية'],
-  ins: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'التأمين انتهى']
+  cash: ['اشترى عندنا', 'هيشتري النهارده', 'هيشتري خلال الأسبوع', 'لسه مش محتاج', 'اشترى من مكان تاني', 'محتاج صنف ناقص', 'وقف الاستخدام', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي'],
+  was: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'الوصفة منتهية', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي'],
+  ins: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'التأمين انتهى', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي']
 };
 // days a row stays hidden after a result (same tables as the daily sheet); null = one full cycle, Infinity = never again
 const WAIT = {
-  cash: { 'اشترى عندنا': null, 'هيشتري النهارده': 1, 'هيشتري خلال الأسبوع': 4, 'لسه مش محتاج': 7, 'اشترى من مكان تاني': null, 'محتاج صنف ناقص': 3, 'وقف الاستخدام': Infinity, 'رد': 3, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
-  was: { 'اتصرف عندنا': 25, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': 25, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'الوصفة منتهية': Infinity, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
-  ins: { 'اتصرف عندنا': Infinity, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': Infinity, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 }
+  cash: { 'اشترى عندنا': null, 'هيشتري النهارده': 1, 'هيشتري خلال الأسبوع': 4, 'لسه مش محتاج': 7, 'اشترى من مكان تاني': null, 'محتاج صنف ناقص': 3, 'وقف الاستخدام': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': null, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 3, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
+  was: { 'اتصرف عندنا': 25, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': 25, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'الوصفة منتهية': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': 25, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
+  ins: { 'اتصرف عندنا': Infinity, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': Infinity, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': Infinity, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 }
 };
 const SEG_W = { 'سنسور كاش': 0, 'تخسيس': 1, 'مزمن كاش': 2, 'حليب أطفال': 3, 'حفاضات': 4, 'فيتامينات ومكملات': 5, 'بيوتي بريميوم': 6 };
 const SIGN = '\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍\n(لو ما تحب توصلك رسائلنا ردّ بكلمة «لا» ونوقفها)';
@@ -913,6 +913,7 @@ const TR = { 'الكل': 'All', 'كل الأدوية المزمنة': 'All chron
   'دهون': 'Lipids', 'تخسيس': 'Weight management', 'فيتامينات': 'Vitamins', 'فيتامينات ومكملات': 'Vitamins & supplements', 'بيوتي': 'Beauty', 'بيوتي بريميوم': 'Premium beauty', 'غدة': 'Thyroid', 'أعصاب ونفسية': 'Neurology & psychiatry',
   'صدر وحساسية': 'Respiratory & allergy', 'عظام': 'Musculoskeletal', 'نقرس': 'Gout', 'مسالك وبروستاتا': 'Urology & prostate', 'شهر': '1 month', 'شهرين': '2 months', '3 شهور': '3 months',
   'رد': 'Answered', 'مردش - اتبعتله رسالة': 'No answer: message sent', 'مردش - مفيش واتساب': 'No answer: no WhatsApp', 'الرقم غلط': 'Wrong number', 'مش عايز اتصالات': 'Opted out of contact',
+  'العميل لا يريد التواصل': 'Does not want to be contacted', 'العميل خارج نطاق التوصيل': 'Outside the delivery area', 'العميل يفضل التوصيل المنزلي': 'Prefers home delivery',
   'اشترى عندنا': 'Purchased from us', 'هيشتري النهارده': 'Will purchase today', 'هيشتري خلال الأسبوع': 'Will purchase this week', 'لسه مش محتاج': 'Not needed yet', 'اشترى من مكان تاني': 'Purchased elsewhere', 'محتاج صنف ناقص': 'Needs an out-of-stock item', 'وقف الاستخدام': 'Discontinued',
   'اتصرف عندنا': 'Dispensed by us', 'هيصرف النهارده': 'Will collect today', 'هيصرف خلال الأسبوع': 'Will collect this week', 'لسه متصرفش': 'Not yet dispensed', 'صرف من صيدلية تانية': 'Dispensed elsewhere',
   'الدكتور وقف أو غيّر العلاج': 'Therapy stopped or changed by the physician', 'الوصفة منتهية': 'Prescription expired', 'التأمين انتهى': 'Insurance coverage ended',
@@ -979,13 +980,15 @@ function autoStats(k, days = 30) {
   return { n: keys.length, c: conv.length, v: conv.reduce((s_, x) => s_ + (byKey[x][TRK_VAL[k]] || 0), 0), by };
 }
 function trkState(k, rows) {
-  const acts = TA[k] || [], by = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {}, badNum = new Set();
+  const acts = TA[k] || [], by = {}, loc = {}, dlv = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {}, badNum = new Set();
   for (const a of acts) {
     (by[a.row_key] = by[a.row_key] || []).push(a);
     const pm = /📱\s*(05\d{8})/.exec(a.note || '');
     if (pm) { newPh[a.row_key] = pm[1]; delete badPh[a.row_key]; }
     if (a.contact === 'الرقم غلط') { badPh[a.row_key] = true; delete newPh[a.row_key]; const bm = /📵\s*(05\d{8})/.exec(a.note || ''); if (bm) badNum.add((a.pkey || a.row_key) + ':' + bm[1]); }
-    if (a.contact === 'مش عايز اتصالات' && a.pkey) opt.add(a.pkey);
+    if ((a.contact === 'مش عايز اتصالات' || a.status === 'العميل لا يريد التواصل') && a.pkey) opt.add(a.pkey);
+    const lm = /📍\s*([^·]+)/.exec(a.note || ''); if (lm) { loc[a.row_key] = lm[1].trim(); if (a.pkey) loc['p:' + a.pkey] = lm[1].trim(); }
+    if (a.status === 'العميل يفضل التوصيل المنزلي') { dlv[a.row_key] = 1; if (a.pkey) dlv['p:' + a.pkey] = 1; }
     if (a.nid && a.pkey) nid[a.pkey] = a.nid;
     if (k === 'ins' && a.status === 'التأمين انتهى' && a.pkey) expired[a.pkey] = a.at.slice(0, 10) > (expired[a.pkey] || '') ? a.at.slice(0, 10) : expired[a.pkey];
   }
@@ -1001,7 +1004,7 @@ function trkState(k, rows) {
     const until = w === Infinity ? Infinity : Date.parse(x.at) + w * dayMs;
     info[r.key] = { last: x, noAns, held: until > now, until };
   }
-  return { info, opt, nid, expired, newPh, badPh, badNum };
+  return { info, opt, nid, expired, newPh, badPh, badNum, loc, dlv };
 }
 function trkRows(k, allR = false) {
   const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw), bo = k === 'was' ? botOpenMap() : {};
@@ -1039,6 +1042,7 @@ function trkRows(k, allR = false) {
     r.act = inf && inf.last; r.noAns = inf ? inf.noAns : 0; r.autoDone = inf && inf.done;
     if (st.newPh[r.key]) { r.phone = st.newPh[r.key]; r.ph_src = 'اتسجل من الفريق'; } else if (st.badPh[r.key]) { r.phone = ''; r.badPh = true; }
     botPhone(k, r, st);
+    r.loc = st.loc[r.key] || (r.pk && st.loc['p:' + r.pk]) || ''; r.dlv = !!(st.dlv[r.key] || (r.pk && st.dlv['p:' + r.pk]));
     r.held = !!(inf && inf.held) || st.opt.has(r.pk);
     r.heldTxt = st.opt.has(r.pk) ? L('Asked not to be called', 'مش عايز اتصالات') : inf && inf.held ? (inf.until === Infinity ? L('Closed', 'اتقفلت') : L(`Back on ${fmtD(new Date(inf.until))}`, `ترجع ${fmtD(new Date(inf.until))}`)) : '';
     rows.push(r);
@@ -1238,6 +1242,7 @@ function trkRow(k, r) {
     <label class="fld">${L('Result', 'النتيجة')}<select name="status">${opt(RESULT[k])}</select></label>
     ${k === 'ins' ? `<label class="fld">${L('National ID', 'رقم الهوية')}<input name="nid" inputmode="numeric" pattern="[12]\\d{9}" value="${esc(r.nid || '')}" dir="ltr" placeholder="1xxxxxxxxx"></label>` : ''}
     <label class="fld">${L('New / correct mobile', 'رقم جديد / صحيح')}<input name="newph" inputmode="tel" pattern="05\\d{8}" dir="ltr" placeholder="05XXXXXXXX"></label>
+    <label class="fld grow">📍 ${L('Delivery location (link or address)', 'موقع التوصيل (لينك أو عنوان)')}<input name="loc" maxlength="300" value="${esc(r.loc || '')}" placeholder="${L('Google Maps link or district / street', 'لينك جوجل ماب أو الحي / الشارع')}"></label>
     <label class="fld grow">${L('Note', 'ملاحظة')}<input name="note" maxlength="200"></label>
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-tres="">${L('Cancel', 'إلغاء')}</button></div></form>` : '';
   const phReady = !ph && phOpen === r.key ? need(['trk_cash', 'trk_ins', 'trk_was']) : false, cands = !ph && phOpen === r.key ? (phReady ? phCands(r) : 'wait') : null;
@@ -1256,7 +1261,7 @@ function trkRow(k, r) {
   const kindTxt = k === 'cash' ? tv(r.segment) : k === 'was' ? tv(r.kind || '') : r.company;
   const full = [r.name, ph && `${L('Mobile', 'الجوال')}: ${ph}`, kindTxt && `${L('Type', 'النوع')}: ${kindTxt}${r.group ? ' · ' + tv(r.group) : ''}`, `${L('Class', 'الفئة')}: ${T.lab.replace(/^\S+\s/, '')} · ${T.times}${T.rate ? ' · ' + T.rate : ''}`,
     r.when, r.items && `${L('Items', 'الأصناف')}: ${r.openItems || r.items}`, r.ref && `${L('Rx', 'الوصفة')}: ${r.ref}`, (r.pid || r.nid) && `${L('ID', 'الهوية')}: ${r.pid || r.nid}`, r.appr && `${L('Approval', 'الموافقة')}: ${r.appr}`,
-    r.invoices && `${L('Invoice', 'الفاتورة')}: ${r.invoices}`, T.tot && `${L('Total with us', 'إجمالي مشترياته عندنا')}: ${nf(T.tot)} ${L('SAR', 'ريال')}`].filter(Boolean).join('\n');
+    r.invoices && `${L('Invoice', 'الفاتورة')}: ${r.invoices}`, r.loc && `${L('Location', 'الموقع')}: ${r.loc}`, T.tot && `${L('Total with us', 'إجمالي مشترياته عندنا')}: ${nf(T.tot)} ${L('SAR', 'ريال')}`].filter(Boolean).join('\n');
   const val = k === 'was' ? (r.openVal || r.cycle_value) : k === 'cash' ? r.value_last : r.value;
   let lt = r.late == null ? null : r.late, wl = '';
   if (k === 'was' && r.opens) { const nw = Date.now(); if (r.prio === 0) { const cd = Math.round((new Date(new Date(r.opens).toDateString()) - new Date(new Date(nw).toDateString())) / dayMs); lt = -cd; wl = cd <= 0 ? L('opens today', 'تفتح النهارده') : L('days to open', 'يوم وتفتح'); } else if (r.prio === 1) { lt = 0; wl = L('opened today', 'فتحت النهارده'); } else if (r.prio === 2) { lt = -Math.max(0, Math.ceil((r.due - nw) / dayMs)); wl = L('days left', 'يوم باقي'); } else lt = Math.ceil((nw - r.due) / dayMs); }
@@ -1270,11 +1275,11 @@ function trkRow(k, r) {
   const sum = `<div class="tsum" role="button" tabindex="0" data-tc="${esc(r.key)}" aria-expanded="${exp}">
     <div class="tt-top">${ring}<div class="tt-id"><span class="tier ${T.cls}">${T.lab}</span><b class="tt-name">${esc(r.name || '—')}</b><span class="tt-sub">${esc([kindTxt, r.group ? tv(r.group) : ''].filter(Boolean).join(' · '))}</span></div></div>${wst2}
     <div class="tt-mid">${val ? `<div class="tt-val"><b>${nf(val)}</b><small>${L('SAR', 'ريال')}</small></div>` : '<div></div>'}<div class="tt-facts">${T.n >= 2 ? `<span class="times">${esc(T.times)}</span>` : `<span>${esc(T.times)}</span>`}${T.rate ? `<span>${esc(T.rate)}</span>` : ''}${T.rx > 1 ? `<span>${L(`${T.rx} prescriptions`, `${T.rx} وصفات`)}</span>` : ''}</div></div>
-    <div class="tt-foot"><div class="tt-st">${r.botOpen ? `<span class="pill botpill">🤖 ${L('open', 'مفتوحة')}</span>` : ''}${r.act ? `<span class="tt-act">✍️ ${esc([r.act.contact, r.act.status].filter(Boolean).map(tv).join(' / '))}</span>` : ''}</div><div class="tsq">${quick}<span class="chev"></span></div></div></div>`;
+    <div class="tt-foot"><div class="tt-st">${r.botOpen ? `<span class="pill botpill">🤖 ${L('open', 'مفتوحة')}</span>` : ''}${r.dlv || r.loc ? `<span class="pill dlvpill">🚚 ${L('Home delivery', 'توصيل منزلي')}</span>` : ''}${r.act ? `<span class="tt-act">✍️ ${esc([r.act.contact, r.act.status].filter(Boolean).map(tv).join(' / '))}</span>` : ''}</div><div class="tsq">${quick}<span class="chev"></span></div></div></div>`;
   if (!exp) return `<article class="trow tc ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}</article>`;
   const sibs = k === 'was' && r.pid ? (DS.trk_was || []).filter(x => x.pid === r.pid && x.ref !== r.ref) : [];
   const sib = sibs.length ? `<div class="tsib"><b>${L(`Other prescriptions for this ID (${sibs.length})`, `وصفات تانية لنفس الهوية (${sibs.length})`)}</b>${sibs.map(x => `<span>${cpy(L('Rx', 'الوصفة'), x.ref)}<small>${esc([tv(x.kind || ''), x.months ? tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[x.months]) : '', x.anchor ? L('last ', 'آخر صرفة ') + dayDate(pDate(x.anchor)) : ''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>` : '';
-  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${sib}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
+  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${sib}${r.loc ? `<span class="tloc"><b>📍 ${L('Location', 'الموقع')}</b> ${/^https?:\/\//.test(r.loc) ? `<a href="${esc(r.loc)}" target="_blank" rel="noopener">${L('Open map', 'افتح الخريطة')}</a>` : esc(r.loc)}<button type="button" class="cpy" data-copy="${esc(r.loc)}">📋</button></span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
   return `<article class="trow tc open ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}${prof}<div class="tbody"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b>${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
@@ -1446,8 +1451,8 @@ async function onSubmit(e) {
   if (f.id === 'fPh') { const n = (v.newph || '').replace(/\D/g, ''); if (!/^05\d{8}$/.test(n)) return;
     const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: '', status: '', note: '📱' + n + ' · ' + 'رقم اتعدل يدوي', nid: '' };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); phEdit = null; return render(); }
-  if (f.id === 'fTrk') { if (!v.contact && !v.status && !v.note && !v.nid && !v.newph) return;
-    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', v.contact === 'الرقم غلط' && /^05\d{8}$/.test(v.curph || '') ? '📵' + v.curph : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
+  if (f.id === 'fTrk') { const curLoc = (f.querySelector('[name=loc]') || {}).defaultValue || ''; if ((v.loc || '').trim() === curLoc.trim()) v.loc = ''; if (!v.contact && !v.status && !v.note && !v.nid && !v.newph && !v.loc) return;
+    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', v.contact === 'الرقم غلط' && /^05\d{8}$/.test(v.curph || '') ? '📵' + v.curph : '', v.loc ? '📍' + v.loc.replace(/·/g, ' ').trim() : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
   if (f.id === 'fTrkCfg') { const k = f.dataset.trk, n = {}; for (const [kk, val] of Object.entries(v)) if (val !== '' && +val >= 0) n[kk] = +val;
     const all = { ...(DS.cfg_tracking || {}), [k]: n }; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; return render(); }
