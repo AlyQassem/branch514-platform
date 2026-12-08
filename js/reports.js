@@ -74,7 +74,7 @@
     catch (e) { await py.loadPackage(['pandas', 'numpy', 'micropip']); await py.runPythonAsync("import micropip\nawait micropip.install('openpyxl')"); }
     return py;
   }
-  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py'];
+  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py'];
 
   // files: [{path}] from report_files; fetchFile(path) -> ArrayBuffer; returns {name: rows}
   async function run(files, fetchFile, log) {
@@ -120,6 +120,7 @@ except Exception as e:
     await step('Computing the platform numbers (2/4)…', 'build_platform_data.py', [ROOT, '/out/model.pkl', '/out/platform']);
     try { await step('Computing the supervisor view (3/4)…', 'build_supervisor_data.py', [ROOT, '/out/platform']); } catch (e) { log('Supervisor view skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the follow-up lists (4/4)…', 'build_tracking.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Follow-up lists skipped: ' + String(e.message || e).split('\n').pop()); }
+    try { await step('Building the daily report cards (5/5)…', 'build_daily.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Daily cards skipped: ' + String(e.message || e).split('\n').pop()); }
     const out = {};
     for (const n of FS.readdir('/out/platform')) if (n.endsWith('.json')) out[n.slice(0, -5)] = JSON.parse(FS.readFile('/out/platform/' + n, { encoding: 'utf8' }));
     return out;
