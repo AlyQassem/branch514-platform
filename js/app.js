@@ -934,12 +934,17 @@ function phCands(r) {
 }
 let phOpen = null, phEdit = null;
 // Wasfaty / insurance refill message: whose prescription, which medicines, reply 1 = prepare it, 2 = stop messages
-function rxMsg(k, r) {
+function rxMsgOld(k, r) {
   const items = String(r.items || '').split(/\s*[|+]\s*/).filter(Boolean).map(x => '• ' + x).join('\n');
   const when = k === 'was' ? (r.prio === 0 ? `وصفتك على «وصفتي» بتفتح ${fmtDT(r.opens)} إن شاء الله` : 'وصفتك على «وصفتي» فتحت وجاهزة للصرف')
     : (r.late > 0 ? `ميعاد صرف علاجك الشهري على تأمين ${r.company} جه` : `ميعاد صرف علاجك الشهري على تأمين ${r.company} يوم ${fmtD(r.next)}`);
   const stock = (k === 'was' ? !r.short : true) ? (k === 'was' ? '✔️ العلاج متوفر عندنا الحين.' : '✔️ نرفع الموافقة للتأمين ونجهز العلاج قبل وصولك، بدون انتظار.') : '';
   return `السلام عليكم ورحمة الله 🌿\nمعك صيدليات المتحدة · فرع حي المطار بجازان.\n\n${when}.\n👤 صاحب الوصفة: ${fn1(r.name) || '—'}\n💊 الأدوية:\n${items}\n${stock ? '\n' + stock + '\n' : ''}\n✅ للصرف من عندنا: ردّ بـ *1* ونجهزها لك قبل ما توصل.\n🚫 لإيقاف رسائل المتابعة: ردّ بـ *2*.\n\nنتمنى لك دوام الصحة 🤍`;
+}
+function rxMsg(k, r) {   // Wasfaty: Dr Ali's approved text (8 Dec 2026), word for word; first name only (standing rule). Insurance keeps the older message.
+  if (k !== 'was') return rxMsgOld(k, r);
+  const num = r.pid ? `للهوية رقم ${r.pid}` : '';
+  return `\u200fعميلنا العزيز 🌹\nالوصفة الطبية الخاصة بحضراتكم باسم ${fn1(r.name) || '—'}\n${num ? num + '\n' : ''}جاهزة للصرف والاستلام بالفرع \nفي حال رغبتكم بالصرف والاستلام من الفرع ارسل 1\n\nونسعد بتقديم خدماتنا وعروضنا لكم دائماً. (صيدلية المتحدة, حي المطار، جازان، بجوار مسجد الملك عبد الله بن عبد العزيز\nhttps://maps.app.goo.gl/6wuyt8zcUHEkjDDp7?g_st=ac\n\n🌹 نسعد بخدمتكم دائما 🌹`;
 }
 const TA = {}, taBusy = {};
 let trkSearch = '';   // search across ALL rows of the follow-up lists (ID, mobile, Rx / approval / invoice no., name)
