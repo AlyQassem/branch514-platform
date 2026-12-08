@@ -13,7 +13,7 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
-  inv: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4', numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
+  inv: 'M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21zM9 8h6M9 12h6M9 16h3', numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 10v4m12-4v4', was: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2', ins: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
@@ -138,7 +138,7 @@ function home() {
   const calls = S.get().calls;
   // quick access: every page one tap away, coloured by its menu section
   const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')],
-    ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')],
+    ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')], ['inv', 'fu', L('Search invoices and customer profiles', 'دوّر على الفواتير وملف العميل')],
     ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
     ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
   const quick = isStaff(u) ? '' : `<section class="qa">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b><small>${esc(d)}</small></a>`).join('')}</section>`;

@@ -603,11 +603,11 @@ table{font-size:14.5px}th{font-size:13.5px}
 /* ---- sidebar v2 (7 Dec): cleaner layout; every icon has its own colour (from the United palette) and its own hover motion ---- */
 @media(min-width:761px){.app:not(.mini){grid-template-columns:236px minmax(0,1fr)}}
 .nav a[data-pg=home]{--ic:#2DA8E3}.nav a[data-pg=branch]{--ic:#6C8CFF}.nav a[data-pg=team]{--ic:#A99BFF}
-.nav a[data-pg=cash]{--ic:#2FCFC2}.nav a[data-pg=was]{--ic:#3DDC97}.nav a[data-pg=ins]{--ic:#5AC8FA}
+.nav a[data-pg=cash]{--ic:#2FCFC2}.nav a[data-pg=was]{--ic:#3DDC97}.nav a[data-pg=ins]{--ic:#5AC8FA}.nav a[data-pg=inv]{--ic:#7FE0D0}
 .nav a[data-pg=orders]{--ic:#F7A93B}.nav a[data-pg=stock]{--ic:#FF8A5B}
 .nav a[data-pg=reports]{--ic:#D08BF0}.nav a[data-pg=shifts]{--ic:#FFD166}.nav a[data-pg=tasks]{--ic:#8EDB6E}.nav a[data-pg=settings]{--ic:#A3B1CC}
 [data-pal=ivory] .nav a[data-pg=home]{--ic:#1670A6}[data-pal=ivory] .nav a[data-pg=branch]{--ic:#3553C9}[data-pal=ivory] .nav a[data-pg=team]{--ic:#6A4FD8}
-[data-pal=ivory] .nav a[data-pg=cash]{--ic:#0F7F77}[data-pal=ivory] .nav a[data-pg=was]{--ic:#17804F}[data-pal=ivory] .nav a[data-pg=ins]{--ic:#0B76A8}
+[data-pal=ivory] .nav a[data-pg=cash]{--ic:#0F7F77}[data-pal=ivory] .nav a[data-pg=was]{--ic:#17804F}[data-pal=ivory] .nav a[data-pg=ins]{--ic:#0B76A8}[data-pal=ivory] .nav a[data-pg=inv]{--ic:#0E6E6A}
 [data-pal=ivory] .nav a[data-pg=orders]{--ic:#B45F00}[data-pal=ivory] .nav a[data-pg=stock]{--ic:#C2410C}
 [data-pal=ivory] .nav a[data-pg=reports]{--ic:#8E3FB0}[data-pal=ivory] .nav a[data-pg=shifts]{--ic:#9A6700}[data-pal=ivory] .nav a[data-pg=tasks]{--ic:#3E7D1E}[data-pal=ivory] .nav a[data-pg=settings]{--ic:#52607A}
 /* groups: quiet header + thin divider */
@@ -653,6 +653,8 @@ table{font-size:14.5px}th{font-size:13.5px}
 .nav a[data-pg=cash]:hover svg{animation:ic-flip .7s ease}
 .nav a[data-pg=was]:hover svg{animation:ic-beat .8s ease}
 .nav a[data-pg=ins]:hover svg{animation:ic-shield .6s ease}
+@keyframes ic-print{0%{transform:translateY(0)}30%{transform:translateY(-4px) scaleY(1.06)}55%{transform:translateY(2px) scaleY(.95)}80%{transform:translateY(-1px)}100%{transform:translateY(0)}}
+.nav a[data-pg=inv]:hover svg{animation:ic-print .65s ease;transform-origin:50% 0}
 .nav a[data-pg=orders]:hover svg{animation:ic-drive .6s ease}
 .nav a[data-pg=stock]:hover svg{animation:ic-drop .5s ease}
 .nav a[data-pg=reports]:hover svg{animation:ic-page .6s ease}
