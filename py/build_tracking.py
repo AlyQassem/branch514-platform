@@ -249,6 +249,21 @@ try:
         dump("was_all", allr)
     except Exception as e2:
         print("WARNING was_all skipped:", type(e2).__name__, e2)
+    # the whole Wasfaty Authorizations file for the bot's «All prescriptions» run (dataset was_auth, bot may read it)
+    try:
+        def col(*names):
+            for n in names:
+                if n in W.columns: return W[n]
+            return pd.Series([None] * len(W), index=W.index)
+        A = pd.DataFrame(dict(rx=col("Reference"), pid=col("PatientId"), phone=col("PatientContactNumber", "ContactNumber"),
+                              name=col("PatientFullName", "FullName"), at=col("ActionDateTime"), status=col("Status"),
+                              net=col("NetTotal"), id=col("Id"))).sort_values("at")
+        A["at"] = pd.to_datetime(A["at"], errors="coerce").dt.strftime("%Y-%m-%d %H:%M:%S")
+        A["net"] = pd.to_numeric(A["net"], errors="coerce").round(2)
+        dump("was_auth", [{k: (None if (v is None or (isinstance(v, float) and v != v)) else (v if k == "net" else str(v).strip()))
+                           for k, v in r.items()} for r in A.to_dict("records")])
+    except Exception as e3:
+        print("WARNING was_auth skipped:", type(e3).__name__, e3)
 except Exception as e:
     print("WARNING wasfaty tracking skipped:", type(e).__name__, e)
 
