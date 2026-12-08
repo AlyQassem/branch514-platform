@@ -985,3 +985,8 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .ivb{padding:4px 16px 14px;border-top:1px dashed var(--line)}
 .ivprof h2 small[dir=ltr]{font-weight:600;color:var(--mut);margin-inline-start:6px}
 @media(max-width:760px){.ivh{flex-wrap:wrap;gap:8px 12px;padding:12px}.ivl{min-width:0}.ivm{order:3;flex-basis:100%}}
+.tcov{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--hot) 9%,transparent);border:1px solid color-mix(in srgb,var(--hot) 30%,transparent)}
+.tcov label{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.tcov input[type=number]{width:74px;text-align:center}
+.tcov .chk{font-weight:500;color:var(--mut)}
+.tcov small{flex:1 1 100%}

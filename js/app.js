@@ -973,21 +973,23 @@ const actDone = (k, r, a) => { const t = rowT(k, r); if (!t) return false; const
 function autoStats(k, days = 30) {
   const raw = DS['trk_' + k] || [], byKey = {}; for (const r of raw) byKey[r.key] = r;
   const since = Date.now() - days * dayMs, first = {}, lastBy = {};
-  for (const a of TA[k] || []) { if (Date.parse(a.at) < since || !byKey[a.row_key] || a.by_key === 'wasbot') continue;   // bot checks are not team contacts
+  for (const a of TA[k] || []) { if (Date.parse(a.at) < since || !byKey[a.row_key] || a.by_key === 'wasbot' || (/^⏱/.test(a.note || '') && !a.contact && !a.status)) continue;   // bot checks are not team contacts
     if (!first[a.row_key] || a.at < first[a.row_key].at) first[a.row_key] = a; lastBy[a.row_key] = a.by_key; }
   const keys = Object.keys(first), conv = keys.filter(x => actDone(k, byKey[x], first[x]));
   const by = {}; for (const x of keys) { const p = lastBy[x] || '—', o = by[p] = by[p] || { n: 0, c: 0, v: 0 }; o.n++; if (conv.includes(x)) { o.c++; o.v += byKey[x][TRK_VAL[k]] || 0; } }
   return { n: keys.length, c: conv.length, v: conv.reduce((s_, x) => s_ + (byKey[x][TRK_VAL[k]] || 0), 0), by };
 }
 function trkState(k, rows) {
-  const acts = TA[k] || [], by = {}, loc = {}, dlv = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {}, badNum = new Set();
+  const acts = TA[k] || [], by = {}, loc = {}, dlv = {}, cov = {}, covItem = {}, opt = new Set(), nid = {}, expired = {}, newPh = {}, badPh = {}, badNum = new Set();
   for (const a of acts) {
-    (by[a.row_key] = by[a.row_key] || []).push(a);
+    const covOnly = /^⏱/.test(a.note || '') && !a.contact && !a.status;   // a refill-days setting is not a contact
+    if (!covOnly) (by[a.row_key] = by[a.row_key] || []).push(a);
     const pm = /📱\s*(05\d{8})/.exec(a.note || '');
     if (pm) { newPh[a.row_key] = pm[1]; delete badPh[a.row_key]; }
     if (a.contact === 'الرقم غلط') { badPh[a.row_key] = true; delete newPh[a.row_key]; const bm = /📵\s*(05\d{8})/.exec(a.note || ''); if (bm) badNum.add((a.pkey || a.row_key) + ':' + bm[1]); }
     if ((a.contact === 'مش عايز اتصالات' || a.status === 'العميل لا يريد التواصل') && a.pkey) opt.add(a.pkey);
     const lm = /📍\s*([^·]+)/.exec(a.note || ''); if (lm) { loc[a.row_key] = lm[1].trim(); if (a.pkey) loc['p:' + a.pkey] = lm[1].trim(); }
+    const cm = /⏱\s*(\d{1,3})/.exec(a.note || ''); if (cm) { if (String(a.row_key).startsWith('item|')) covItem[a.row_key.slice(5)] = +cm[1]; else cov[a.row_key] = +cm[1]; }
     if (a.status === 'العميل يفضل التوصيل المنزلي') { dlv[a.row_key] = 1; if (a.pkey) dlv['p:' + a.pkey] = 1; }
     if (a.nid && a.pkey) nid[a.pkey] = a.nid;
     if (k === 'ins' && a.status === 'التأمين انتهى' && a.pkey) expired[a.pkey] = a.at.slice(0, 10) > (expired[a.pkey] || '') ? a.at.slice(0, 10) : expired[a.pkey];
@@ -1004,7 +1006,7 @@ function trkState(k, rows) {
     const until = w === Infinity ? Infinity : Date.parse(x.at) + w * dayMs;
     info[r.key] = { last: x, noAns, held: until > now, until };
   }
-  return { info, opt, nid, expired, newPh, badPh, badNum, loc, dlv };
+  return { info, opt, nid, expired, newPh, badPh, badNum, loc, dlv, cov, covItem };
 }
 function trkRows(k, allR = false) {
   const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw), bo = k === 'was' ? botOpenMap() : {};
@@ -1012,6 +1014,8 @@ function trkRows(k, allR = false) {
   for (const r0 of raw) {
     const r = { ...r0 };
     if (k === 'cash') {
+      const ov = st.cov[r.key] || st.covItem[r.product];   // refill days set by a pharmacist (this customer, or every customer of this item)
+      if (ov > 0 && r.last) { r.coverAuto = r.cover; r.cover = ov; r.covSet = st.cov[r.key] ? 'me' : 'item'; const d_ = addD(String(r.last).slice(0, 10), ov); r.due = `${d_.getFullYear()}-${pad(d_.getMonth() + 1)}-${pad(d_.getDate())}`; }
       r.late = dDiff(today, r.due); if (r.late < -c.ahead || r.late > c.late) { if (!allR) continue; r.outWin = true; }
       r.when = r.late > 0 ? L(`${r.late} d overdue`, `فات ميعاده بـ ${r.late} يوم`) : r.late === 0 ? L('Due today', 'ميعاده النهارده') : L(`Due in ${-r.late} d`, `ميعاده بعد ${-r.late} يوم`);
       r.cls = r.late > 0 ? 'bad' : r.late === 0 ? 'hot' : 'ok';
@@ -1282,7 +1286,7 @@ function trkRow(k, r) {
   if (!exp) return `<article class="trow tc ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}</article>`;
   const sibs = k === 'was' && r.pid ? (DS.trk_was || []).filter(x => x.pid === r.pid && x.ref !== r.ref) : [];
   const sib = sibs.length ? `<div class="tsib"><b>${L(`Other prescriptions for this ID (${sibs.length})`, `وصفات تانية لنفس الهوية (${sibs.length})`)}</b>${sibs.map(x => `<span>${cpy(L('Rx', 'الوصفة'), x.ref)}<small>${esc([tv(x.kind || ''), x.months ? tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[x.months]) : '', x.anchor ? L('last ', 'آخر صرفة ') + dayDate(pDate(x.anchor)) : ''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>` : '';
-  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${ph ? `<button type="button" class="btn sm ghost" data-ivq="${esc(ph)}">🧾 ${L('Invoices & what they buy', 'فواتيره وبيشتري إيه')}</button>` : ''}${sib}${r.loc ? `<span class="tloc"><b>📍 ${L('Location', 'الموقع')}</b> ${/^https?:\/\//.test(r.loc) ? `<a href="${esc(r.loc)}" target="_blank" rel="noopener">${L('Open map', 'افتح الخريطة')}</a>` : esc(r.loc)}<button type="button" class="cpy" data-copy="${esc(r.loc)}">📋</button></span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
+  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${k === 'cash' && can('track') ? `<form class="tcov" id="fCov" data-key="${esc(r.key)}" data-prod="${esc(r.product || '')}" data-pk="${esc(r.pk || '')}"><label>⏱ ${L('Runs out every', 'بيخلص كل')} <input name="days" type="number" min="5" max="180" required value="${r.cover || ''}"> ${L('days', 'يوم')}</label><label class="chk"><input type="checkbox" name="all" ${r.covSet === 'item' ? 'checked' : ''}> ${L('every customer of', 'لكل عملاء')} «${esc(String(r.product || '').slice(0, 34))}»</label><button class="btn sm">${L('Save', 'حفظ')}</button><small class="note">${r.covSet ? L(`set by the team · calculated was ${Math.round(r.coverAuto)} d`, `متحدد من الفريق · المحسوب كان ${Math.round(r.coverAuto)} يوم`) : L('calculated from pack size and their buying rhythm', 'محسوب من حجم العبوة وعادة شراه')}</small></form>` : ''}${ph ? `<button type="button" class="btn sm ghost" data-ivq="${esc(ph)}">🧾 ${L('Invoices & what they buy', 'فواتيره وبيشتري إيه')}</button>` : ''}${sib}${r.loc ? `<span class="tloc"><b>📍 ${L('Location', 'الموقع')}</b> ${/^https?:\/\//.test(r.loc) ? `<a href="${esc(r.loc)}" target="_blank" rel="noopener">${L('Open map', 'افتح الخريطة')}</a>` : esc(r.loc)}<button type="button" class="cpy" data-copy="${esc(r.loc)}">📋</button></span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
   return `<article class="trow tc open ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}${prof}<div class="tbody"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b>${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
@@ -1506,6 +1510,9 @@ async function onSubmit(e) {
   if (f.id === 'fTrk') { const curLoc = (f.querySelector('[name=loc]') || {}).defaultValue || ''; if ((v.loc || '').trim() === curLoc.trim()) v.loc = ''; if (!v.contact && !v.status && !v.note && !v.nid && !v.newph && !v.loc) return;
     const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', v.contact === 'الرقم غلط' && /^05\d{8}$/.test(v.curph || '') ? '📵' + v.curph : '', v.loc ? '📍' + v.loc.replace(/·/g, ' ').trim() : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
+  if (f.id === 'fCov') { const n = Math.round(+v.days); if (!(n >= 5 && n <= 180)) return; const all = !!v.all && f.dataset.prod;
+    const a = { tracker: 'cash', row_key: all ? 'item|' + f.dataset.prod : f.dataset.key, pkey: all ? '' : f.dataset.pk, contact: '', status: '', note: '⏱' + n + (all ? ' · لكل عملاء الصنف' : ''), nid: '' };
+    await S.addTrackAction(a); (TA.cash = TA.cash || []).push({ ...a, by_key: me, at: new Date().toISOString() }); return render(); }
   if (f.id === 'fTrkCfg') { const k = f.dataset.trk, n = {}; for (const [kk, val] of Object.entries(v)) if (val !== '' && +val >= 0) n[kk] = +val;
     const all = { ...(DS.cfg_tracking || {}), [k]: n }; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; return render(); }
   if (f.id === 'fCfg') { const c = cfg(), packs = { ...c.packs };

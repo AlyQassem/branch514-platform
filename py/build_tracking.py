@@ -146,7 +146,8 @@ try:
             cover = float(np.clip(gaps.median(), 0.5 * cover, 2 * cover))
         cover = float(min(max(cover, 5), 120))
         due = last_day + pd.Timedelta(days=round(cover))
-        if not (AS_OF - pd.Timedelta(days=45) <= due <= AS_OF + pd.Timedelta(days=21)):
+        # wide on purpose: the page applies the call window, and a pharmacist can set the real refill days (e.g. 60 tabs = 1 month)
+        if not (AS_OF - pd.Timedelta(days=45) <= due <= AS_OF + pd.Timedelta(days=100)) or last_day < AS_OF - pd.Timedelta(days=150):
             continue
         lastg = g[g.day == last_day]
         top = lastg.groupby(["material", "item_name"]).net_before_vat.sum().sort_values(ascending=False)
