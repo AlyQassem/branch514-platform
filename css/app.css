@@ -856,3 +856,25 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .trow.tc .tbody{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;padding:4px 16px 14px}
 .trow.tc .thead{display:none}
 @media(max-width:760px){.trow.tc .tbody{grid-template-columns:minmax(0,1fr)}.trow.tc .tsum{padding:11px 12px}.tsq .ib{width:34px;height:34px}}
+/* ===== «Update numbers» progress (8 Dec) ===== */
+.rpb{margin-top:14px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--card2) 85%,transparent);border:1px solid var(--line)}
+.rpb-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rpb-t{font-size:16px}.rpb-t small{font-weight:600;color:var(--mut);margin-inline-start:6px}
+.rpb-t.ok{color:var(--good)}.rpb-t.bad{color:var(--bad)}
+.rpb-s{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.rpb-p{margin-inline-start:auto;font-size:22px;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,#27B9AF,#2DA8E3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rpb-bar{position:relative;height:10px;margin:10px 0 8px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.rpb-bar i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:999px;background:linear-gradient(90deg,#27B9AF,#2DA8E3);box-shadow:0 0 12px rgba(45,168,227,.45);transition:width .5s ease}
+[dir=rtl] .rpb-bar i{background:linear-gradient(270deg,#27B9AF,#2DA8E3)}
+.rpb.done:not(.err) .rpb-bar i{background:linear-gradient(90deg,#27B9AF,#2DA8E3 55%,#F39A1E)}
+.rpb.live .rpb-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:rpbSh 1.6s linear infinite}
+@keyframes rpbSh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.rpb.err .rpb-bar i{background:var(--bad)}
+.rpb-dots{display:flex;gap:6px}
+.rpb-dots span{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--line) 80%,transparent)}
+.rpb-dots span.ok{background:#27B9AF}.rpb-dots span.now{background:#2DA8E3;animation:rpbP 1.2s ease-in-out infinite}.rpb-dots span.bad{background:var(--bad)}
+@keyframes rpbP{50%{opacity:.35}}
+.rpb .note{margin:8px 0 0}.rpb .note.bad{color:var(--bad)}
+.rpb-log{margin-top:8px}.rpb-log summary{cursor:pointer;color:var(--mut);font-size:12.5px}
+.rpb-log pre{max-height:220px;overflow:auto;white-space:pre-wrap;font-size:12px;color:var(--mut);margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){.rpb.live .rpb-bar i::after,.rpb-dots span.now{animation:none}}

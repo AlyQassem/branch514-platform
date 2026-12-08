@@ -77,21 +77,22 @@
   const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py'];
 
   // files: [{path}] from report_files; fetchFile(path) -> ArrayBuffer; returns {name: rows}
-  async function run(files, fetchFile, log) {
-    const P = await loadPy(log), FS = P.FS, ROOT = '/data/514 Analysis';
+  async function run(files, fetchFile, log, prog = () => {}) {
+    prog('engine', 0); const P = await loadPy(log), FS = P.FS, ROOT = '/data/514 Analysis';
     const mk = d => { let cur = ''; for (const part of d.split('/').filter(Boolean)) { cur += '/' + part; try { FS.mkdir(cur); } catch (e) {} } };
     try { P.runPython("import shutil, os\nfor d in ['/data','/out','/py']:\n    shutil.rmtree(d, ignore_errors=True)"); } catch (e) {}
     mk('/py'); mk('/out/platform'); mk(ROOT);
     for (const s of SCRIPTS) FS.writeFile('/py/' + s, await (await fetch('py/' + s, { cache: 'no-cache' })).text());
     let i = 0;
     for (const f of files) {
+      prog('files', i / Math.max(files.length, 1));
       log(`Reading files ${++i}/${files.length}: ${f.path.split('/')[0]}`);
       const buf = new Uint8Array(await fetchFile(f.path));
       mk(ROOT + '/' + f.path.split('/').slice(0, -1).join('/'));
       FS.writeFile(ROOT + '/' + f.path, buf);
     }
     const step = async (title, script, args) => {
-      log(title);
+      prog(script.replace('.py', ''), 0); log(title);
       P.setStdout({ batched: t => { if (t.trim()) log('  ' + t.trim()); } });
       // on error, say where in OUR scripts it broke (file:line + code) and the short message, not a long pandas repr
       await P.runPythonAsync(`import sys, runpy, os, traceback
@@ -121,6 +122,7 @@ except Exception as e:
     try { await step('Computing the supervisor view (3/4)…', 'build_supervisor_data.py', [ROOT, '/out/platform']); } catch (e) { log('Supervisor view skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the follow-up lists (4/4)…', 'build_tracking.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Follow-up lists skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the daily report cards (5/5)…', 'build_daily.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Daily cards skipped: ' + String(e.message || e).split('\n').pop()); }
+    prog('save', 0);
     const out = {};
     for (const n of FS.readdir('/out/platform')) if (n.endsWith('.json')) out[n.slice(0, -5)] = JSON.parse(FS.readFile('/out/platform/' + n, { encoding: 'utf8' }));
     return out;

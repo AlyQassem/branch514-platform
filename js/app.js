@@ -236,7 +236,28 @@ function settings() {
 // ---------- Reports Center ----------
 const AR = () => user().lang === 'ar';
 const L = (en, ar) => AR() ? ar : en;
-let pickMsg = '', pending = [], repList = null, dsInfo = null, runLog = [], busy = false;
+let pickMsg = '', pending = [], repList = null, dsInfo = null, runLog = [], busy = false, runP = null, runTick = 0, runLogOpen = false;
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('rpb-log')) runLogOpen = e.target.open; }, true);
+// «Update numbers» progress: stages in run order with their share of the bar (rough time weights)
+const RUN_ST = [['engine', 12, ['Preparing the engine', 'تجهيز المحرك']], ['files', 16, ['Reading the reports', 'قراءة التقارير']], ['build_model', 22, ['Branch model', 'نموذج الفرع']],
+  ['build_platform_data', 16, ['Platform numbers', 'أرقام المنصة']], ['build_supervisor_data', 5, ['Supervisor view', 'عين المشرف']], ['build_tracking', 14, ['Follow-up lists', 'قوايم المتابعة']],
+  ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['save', 5, ['Saving', 'الحفظ']]];
+const fmtEl = ms => { const s_ = Math.round(ms / 1000); return `${Math.floor(s_ / 60)}:${String(s_ % 60).padStart(2, '0')}`; };
+function runBox() {
+  if (!runP) return '';
+  const idx = Math.max(0, RUN_ST.findIndex(x => x[0] === runP.st)), tot = RUN_ST.reduce((a, x) => a + x[1], 0);
+  let pct = runP.done && !runP.err ? 100 : Math.round((RUN_ST.slice(0, idx).reduce((a, x) => a + x[1], 0) + RUN_ST[idx][1] * Math.min(runP.f || 0, 1)) / tot * 100);
+  const cur = RUN_ST[idx][2], sub = runP.st === 'files' ? runLog.filter(x => /^Reading files/.test(x)).pop() : '';
+  const subTxt = sub ? sub.replace(/^Reading files (\d+)\/(\d+).*/, L('$1 of $2', '$1 من $2')) : '';
+  const head = runP.err ? `<b class="rpb-t bad">✗ ${L('Stopped at', 'وقف عند')} ${esc(L(...cur))}</b>`
+    : runP.done ? `<b class="rpb-t ok">✓ ${L('Numbers updated', 'الأرقام اتحدثت')}</b><span class="rpb-s">${L(`data to ${runP.asOf || '—'}`, `البيانات لحد ${runP.asOf || '—'}`)} · ${fmtEl(runP.el || 0)}</span>`
+    : `<b class="rpb-t">${esc(L(...cur))}${subTxt ? ` <small>${esc(subTxt)}</small>` : ''}</b><span class="rpb-s">${L('Step', 'خطوة')} ${idx + 1}/${RUN_ST.length} · <span id="runEl">${fmtEl(Date.now() - runP.t0)}</span></span>`;
+  return `<div class="rpb ${runP.err ? 'err' : runP.done ? 'done' : 'live'}"><div class="rpb-h">${head}<b class="rpb-p">${pct}%</b></div>
+    <div class="rpb-bar"><i style="width:${pct}%"></i></div>
+    <div class="rpb-dots">${RUN_ST.map((x, i) => `<span class="${runP.done && !runP.err ? 'ok' : i < idx ? 'ok' : i === idx ? (runP.err ? 'bad' : 'now') : ''}" title="${esc(L(...x[2]))}"></span>`).join('')}</div>
+    ${runP.err ? `<p class="note bad">${esc(runP.err)}</p>` : runP.done ? '' : `<p class="note">${L('Keep this page open. Takes a few minutes.', 'سيب الصفحة مفتوحة، بياخد كام دقيقة.')}</p>`}
+    <details class="rpb-log" ${runLogOpen ? 'open' : ''}><summary>${L('Technical details', 'تفاصيل تقنية')}</summary><pre>${esc(runLog.slice(-40).join('\n'))}</pre></details></div>`;
+}
 const thisMonth = () => todayStr().slice(0, 7);
 function folderSel(i, v) { return `<select data-pf="${i}"><option value="">${L('Pick report type', 'اختار نوع التقرير')}</option>${Reports.FOLDERS.map(f => `<option value="${esc(f.id)}" ${f.id === v ? 'selected' : ''}>${esc(L(f.en, f.ar))}</option>`).join('')}</select>`; }
 function reports() {
@@ -260,7 +281,7 @@ function reports() {
     <div class="card"><h2>${L('2 · Update the numbers', '٢ · حدّث الأرقام')}</h2>
       <p class="note">${L('Runs the same calculations as today’s platform, inside this browser. Best on the branch PC; takes a few minutes.', 'بيشغّل نفس حسابات المنصة الحالية جوه المتصفح ده. الأفضل من كمبيوتر الفرع، وبياخد كام دقيقة.')}</p>
       <button class="btn" id="runPy" ${busy || !(repList || []).length ? 'disabled' : ''}>${L('Update numbers now', 'حدّث الأرقام دلوقتي')}</button>
-      <pre class="note" style="white-space:pre-wrap;margin-top:12px">${esc(runLog.slice(-14).join('\n'))}</pre></div>
+      ${runBox()}</div>
   </section>
   <section class="card"><h2><span>${L('Files on the platform', 'الملفات اللي على المنصة')}</span><small>${(repList || []).length}</small></h2>
     <div class="scroll"><table class="stack"><thead><tr><th>${L('Report', 'التقرير')}</th><th>${L('Files', 'ملفات')}</th><th>${L('Latest month', 'آخر شهر')}</th><th>${L('Last upload', 'آخر رفع')}</th></tr></thead><tbody>
@@ -283,15 +304,19 @@ async function doUpload() {
   render();
 }
 async function doRun() {
-  busy = true; runLog = []; const log = m => { runLog.push(m); render(); };
+  busy = true; runLog = []; runP = { st: 'engine', f: 0, t0: Date.now(), done: false, err: '' }; const log = m => { runLog.push(m); render(); };
+  const prog = (st, f) => { runP.st = st; runP.f = f; render(); };
+  clearInterval(runTick); runTick = setInterval(() => { const el = document.getElementById('runEl'); if (el && runP && !runP.done) el.textContent = fmtEl(Date.now() - runP.t0); }, 1000);
   try {
     const files = await S.listReports();
-    const out = await Reports.run(files, S.downloadReport, log);
+    const out = await Reports.run(files, S.downloadReport, log, prog);
     const asOf = (out.about && out.about[0] && (out.about[0].as_of || out.about[0].to)) || null;
     log(L('Saving results…', 'بيحفظ النتايج…'));
     await S.saveDatasets(out, asOf);
+    runP.done = true; runP.asOf = asOf; runP.n = Object.keys(out).length;
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
-  } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); log('✗ ' + (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, '')); }
+  } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); runP.err = (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, ''); runP.done = true; log('✗ ' + runP.err); }
+  clearInterval(runTick); runP.el = Date.now() - runP.t0;
   busy = false; dsInfo = null; repList = null; lastUpd = null; for (const k of Object.keys(DS)) delete DS[k]; render();
 }
 
