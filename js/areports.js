@@ -19,20 +19,22 @@
 
   function buildStores(rows, c) {
     const out = rows.filter(rw => getCol(rw, ['Store'])).map(rw => {
-      const cash = num(getCol(rw, ['Cash'])), tc = num(getCol(rw, ['Tgt_Cash'])), g = getCol(rw, ['LY_Growth']), gn = num(g);
+      const cash = num(getCol(rw, ['Cash'])), tc = num(getCol(rw, ['Tgt_Cash'])), g = getCol(rw, ['LY_Growth']), gn = pctNum(g);
       return { Store: String(getCol(rw, ['Store'])).trim(), Ach: pctNum(getCol(rw, ['Ach_Pct'])), CashAch: cash !== null && tc ? cash / tc * 100 : null,
         APT: num(getCol(rw, ['APT'])), RSP: num(getCol(rw, ['RSP'])), BSU: num(getCol(rw, ['BSU'])), PL: num(getCol(rw, ['Private_Label'])),
-        Growth: gn, GrowthTxt: gn === null ? '—' : (typeof g === 'number' ? (Math.round(g * 1000) / 10) + '%' : String(g).trim()) };
+        Growth: gn, GrowthTxt: gn === null ? '—' : (typeof g === 'number' ? (Math.round(gn * 10) / 10) + '%' : String(g).trim()) };
     });
-    const tApt = thr(c.st_apt, out.map(x => x.APT)), tRsp = thr(c.st_rsp, out.map(x => x.RSP));
+    const r1 = v => v === null ? null : Math.round(v * 10) / 10, r0 = v => v === null ? null : rnd(v);   // every store threshold accepts a number, avg or off
+    const tApt = thr(c.st_apt, out.map(x => x.APT)), tRsp = thr(c.st_rsp, out.map(x => x.RSP)), tAch = thr(c.st_ach, out.map(x => r1(x.Ach))),
+      tCash = thr(c.st_cash, out.map(x => r0(x.CashAch))), tPl = thr(c.st_pl, out.map(x => x.PL)), tG = thr(c.st_growth, out.map(x => x.Growth));
     out.sort((a, b) => c.st_sort === 'rsp' ? (b.RSP || 0) - (a.RSP || 0) || (b.APT || 0) - (a.APT || 0) : a.Store.localeCompare(b.Store, 'en', { numeric: true }));
     const hdr = ['Store', 'Ach_Pct', 'Cash Ach', 'RSP', 'APT', 'BSU', 'Private_Label', 'LY_Growth'];
     const data = out.map(x => {
-      const achRed = x.Ach !== null && Math.round(x.Ach * 10) / 10 < +c.st_ach, gRed = x.Growth !== null && x.Growth < +c.st_growth;
+      const achRed = x.Ach !== null && r1(x.Ach) < tAch, gRed = x.Growth !== null && x.Growth < tG;
       return [{ v: sv(x.Store), red: gRed, fill: 'EEECE1', align: 'left' }, { v: x.Ach === null ? '' : Math.round(x.Ach * 10) / 1000, fmt: '0.0%', red: achRed },
-        { v: x.CashAch === null ? '' : rnd(x.CashAch) / 100, fmt: '0%', red: x.CashAch !== null && rnd(x.CashAch) < +c.st_cash },
+        { v: x.CashAch === null ? '' : rnd(x.CashAch) / 100, fmt: '0%', red: x.CashAch !== null && r0(x.CashAch) < tCash },
         { v: x.RSP, red: x.RSP !== null && x.RSP < tRsp }, { v: x.APT, red: x.APT !== null && x.APT < tApt }, { v: x.BSU },
-        { v: x.PL, red: x.PL !== null && x.PL < +c.st_pl }, { v: x.GrowthTxt, red: gRed, align: x.Growth === null ? 'center' : 'left' }];
+        { v: x.PL, red: x.PL !== null && x.PL < tPl }, { v: x.GrowthTxt, red: gRed, align: x.Growth === null ? 'center' : 'left' }];
     });
     return { hdr, data };
   }
