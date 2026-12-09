@@ -236,13 +236,24 @@ function settings() {
 // ---------- Reports Center ----------
 const AR = () => user().lang === 'ar';
 const L = (en, ar) => AR() ? ar : en;
-let pickMsg = '', pending = [], repList = null, dsInfo = null, runLog = [], busy = false, runP = null, runTick = 0, runLogOpen = false;
-document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('rpb-log')) runLogOpen = e.target.open; }, true);
+let pickMsg = '', pending = [], repList = null, dsInfo = null, runLog = [], busy = false, runP = null, runTick = 0, runLogOpen = false, upP = null, upTick = 0, upListOpen = false;
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('rpb-log')) runLogOpen = e.target.open; if (e.target.classList && e.target.classList.contains('upb-list')) upListOpen = e.target.open; }, true);
 // «Update numbers» progress: stages in run order with their share of the bar (rough time weights)
 const RUN_ST = [['engine', 12, ['Preparing the engine', 'تجهيز المحرك']], ['files', 16, ['Reading the reports', 'قراءة التقارير']], ['build_model', 22, ['Branch model', 'نموذج الفرع']],
   ['build_platform_data', 16, ['Platform numbers', 'أرقام المنصة']], ['build_supervisor_data', 5, ['Supervisor view', 'عين المشرف']], ['build_tracking', 14, ['Follow-up lists', 'قوايم المتابعة']],
   ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['save', 5, ['Saving', 'الحفظ']]];
 const fmtEl = ms => { const s_ = Math.round(ms / 1000); return `${Math.floor(s_ / 60)}:${String(s_ % 60).padStart(2, '0')}`; };
+function upBox() {
+  if (!upP) return '';
+  const pct = !upP.total ? 0 : upP.done ? Math.round((upP.total - upP.bad) / upP.total * 100) : Math.round(upP.i / upP.total * 100), fails = pending.filter(p => /^✗/.test(p.status || ''));
+  const head = !upP.done ? `<b class="rpb-t">${L('Uploading', 'بيرفع')} <small>${L(`${upP.i + 1} of ${upP.total}`, `${upP.i + 1} من ${upP.total}`)}</small></b><span class="rpb-s"><bdi>${esc(upP.cur || '')}</bdi> · <span id="upEl">${fmtEl(Date.now() - upP.t0)}</span></span>`
+    : upP.bad ? `<b class="rpb-t bad">⚠ ${L(`${upP.total - upP.bad} uploaded, ${upP.bad} failed`, `اترفع ${upP.total - upP.bad}، و${upP.bad} فشلوا`)}</b><span class="rpb-s">${fmtEl(upP.el || 0)}</span>`
+    : `<b class="rpb-t ok">✓ ${L(`All ${upP.total} files uploaded`, `اترفع ${upP.total} ملف كلهم`)}</b><span class="rpb-s">${fmtEl(upP.el || 0)}</span>`;
+  return `<div class="rpb ${upP.done ? (upP.bad ? 'err' : 'done') : 'live'}"><div class="rpb-h">${head}<b class="rpb-p">${upP.done && !upP.bad ? 100 : pct}%</b></div>
+    <div class="rpb-bar"><i style="width:${upP.done && !upP.bad ? 100 : pct}%"></i></div>
+    ${!upP.done ? `<p class="note">${L('Keep this page open.', 'سيب الصفحة مفتوحة.')}</p>` : upP.bad ? `<p class="note bad">${L('Failed files stay in the list below: press Upload again.', 'الملفات اللي فشلت فاضلة في القايمة تحت: اضغط «ارفع» تاني.')}</p>${fails.map(p => `<p class="note bad">✗ ${esc(p.file.name)}: ${esc(String(p.status).replace(/^✗\s*/, ''))}</p>`).join('')}`
+      : `<p class="note">👉 ${L('Now press “Update numbers now”.', 'دلوقتي اضغط «حدّث الأرقام دلوقتي».')}</p>`}</div>`;
+}
 function runBox() {
   if (!runP) return '';
   const idx = Math.max(0, RUN_ST.findIndex(x => x[0] === runP.st)), tot = RUN_ST.reduce((a, x) => a + x[1], 0);
@@ -275,7 +286,8 @@ function reports() {
         <label class="btn ghost" style="cursor:pointer">📁 ${L('Choose the whole 514 Analysis folder (first time)', 'اختار فولدر 514 Analysis كله (أول مرة)')}<input type="file" id="pickdir" webkitdirectory hidden></label></div></div>
       ${pickMsg ? `<p class="note" style="color:var(--acc);font-weight:700;font-size:1.05em">${esc(pickMsg)}</p>` : ''}
       ${pending.length ? `<div class="row" style="margin-top:12px"><button class="btn" id="up" ${busy ? 'disabled' : ''}>${L('Upload', 'ارفع')} (${pending.length})</button><button class="btn ghost" id="clr" ${busy ? 'disabled' : ''}>${L('Clear', 'امسح')}</button></div>` : ''}
-      <div class="list" style="margin-top:12px">${pending.map((p, i) => `<div class="item"><div class="grow"><b>${esc(p.file.name)}</b><span>${(p.file.size / 1024).toFixed(0)} KB${p.status ? ' · ' + esc(p.status) : ''}</span></div>${folderSel(i, p.folder)}${Reports.byId[p.folder]?.mode === 'month' ? `<input type="month" data-pm="${i}" value="${p.period}">` : ''}</div>`).join('')}</div>
+      ${upBox()}
+      ${upP && !upP.done ? '' : `<div class="list" style="margin-top:12px">${pending.map((p, i) => `<div class="item"><div class="grow"><b>${esc(p.file.name)}</b><span>${(p.file.size / 1024).toFixed(0)} KB${p.status ? ' · ' + esc(p.status) : ''}</span></div>${folderSel(i, p.folder)}${Reports.byId[p.folder]?.mode === 'month' ? `<input type="month" data-pm="${i}" value="${p.period}">` : ''}</div>`).join('')}</div>`}
       <p class="note">${L('Monthly reports replace the same month’s file; stock, targets, list and Wasfaty replace the current file.', 'التقارير الشهرية بتستبدل ملف نفس الشهر، والمخزون والتارجت والليست ووصفتي بيستبدلوا الملف الحالي.')}</p>
 </div>
     <div class="card"><h2>${L('2 · Update the numbers', '٢ · حدّث الأرقام')}</h2>
@@ -290,17 +302,20 @@ function reports() {
     </tbody></table></div></section>`;
 }
 async function doUpload() {
-  busy = true; const todo = pending.filter(p => p.folder).length; let n = 0, bad = 0; render();
+  busy = true; const todo = pending.filter(p => p.folder).length; let n = 0, bad = 0; pickMsg = '';
+  upP = { total: todo, i: 0, cur: '', bad: 0, done: false, t0: Date.now() }; render();
+  clearInterval(upTick); upTick = setInterval(() => { const el = document.getElementById('upEl'); if (el && upP && !upP.done) el.textContent = fmtEl(Date.now() - upP.t0); }, 1000);
   for (const p of pending) {
-    pickMsg = L(`Uploading ${n + 1} of ${todo}… keep this page open.`, `بيرفع ${n + 1} من ${todo}… سيب الصفحة مفتوحة.`);
+    if (p.folder) { upP.i = n; upP.cur = p.file.name; upP.bad = bad; }
     if (!p.folder) { p.status = L('pick a type', 'اختار النوع'); continue; }
     try { p.status = L('uploading…', 'بيترفع…'); render();
       const path = p.path || Reports.pathFor(p.folder, p.period, p.file.name);
       await S.uploadReport(p.file, p.folder, Reports.byId[p.folder].mode === 'month' ? p.period : null, path); p.status = '✓'; p.done = true; n++;
     } catch (e) { p.status = '✗ ' + e.message; n++; bad++; }
   }
+  clearInterval(upTick); upP.i = n; upP.bad = bad; upP.done = true; upP.el = Date.now() - upP.t0;
   pending = pending.filter(p => !p.done); busy = false; repList = null;
-  pickMsg = bad ? L(`Finished: ${todo - bad} uploaded, ${bad} failed (see below).`, `خلص: اترفع ${todo - bad}، و${bad} فشلوا (شوفهم تحت).`) : L(`Done ✓ all ${todo} files uploaded. Now press “Update numbers now”.`, `تم ✓ اترفع ${todo} ملف كلهم. دلوقتي اضغط «حدّث الأرقام دلوقتي».`);
+  pickMsg = upP ? '' : bad ? L(`Finished: ${todo - bad} uploaded, ${bad} failed (see below).`, `خلص: اترفع ${todo - bad}، و${bad} فشلوا (شوفهم تحت).`) : L(`Done ✓ all ${todo} files uploaded. Now press “Update numbers now”.`, `تم ✓ اترفع ${todo} ملف كلهم. دلوقتي اضغط «حدّث الأرقام دلوقتي».`);
   render();
 }
 async function doRun() {
@@ -1377,8 +1392,8 @@ const APP_HTML = document.querySelector('.app').innerHTML;
 // ---------- events ----------
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.id === 'pick') { pickMsg = L(`${el.files.length} files chosen.`, `اخترت ${el.files.length} ملف.`); for (const f of el.files) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); return render(); }
-  if (el.id === 'pickdir') { const fs = [...el.files].sort((a, b) => a.lastModified - b.lastModified); const seen = {};
+  if (el.id === 'pick') { upP = null; pickMsg = L(`${el.files.length} files chosen.`, `اخترت ${el.files.length} ملف.`); for (const f of el.files) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); return render(); }
+  if (el.id === 'pickdir') { upP = null; const fs = [...el.files].sort((a, b) => a.lastModified - b.lastModified); const seen = {};
     for (const f of fs) { const m = Reports.fromFolderPath(f.webkitRelativePath || f.name); if (m) seen[m.path] = { file: f, folder: m.folder, period: m.period || thisMonth(), path: m.path }; }
     pending = Object.values(seen); pickMsg = L(`Found ${el.files.length} files in the folder, ${pending.length} recognised as reports.`, `لقيت ${el.files.length} ملف في الفولدر، منهم ${pending.length} اتعرفوا كتقارير.`); return render(); }
   if (el.dataset.pf !== undefined) { const p = pending[+el.dataset.pf]; p.folder = el.value; p.path = null; return render(); }
@@ -1430,7 +1445,7 @@ async function onClick(e) {
   if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
   if (b.id === 'out') { await S.signOut(); return loginView(); }
   if (b.id === 'up') return doUpload();
-  if (b.id === 'clr') { pending = []; return render(); }
+  if (b.id === 'clr') { pending = []; upP = null; return render(); }
   if (b.id === 'runPy') return doRun();
   if (b.id === 'permsDef') { const f = b.closest('form'); for (const p of S.get().people) for (const i of f.querySelectorAll(`input[name^="${CSS.escape(p.id + '|')}"]`)) { i.checked = permDef(p.role, i.name.split('|')[1]); i.parentElement.classList.remove('chg'); } return; }
   if (b.dataset.msec) { mSheet = mSheet === b.dataset.msec ? null : b.dataset.msec; return shell(); }
@@ -1546,7 +1561,7 @@ let newNote = null;
 document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('#drop')) { e.preventDefault(); e.target.closest('#drop').classList.add('over'); } });
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (!d) return; e.preventDefault();
-  for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
+  upP = null; for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
 window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
 window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render };   // helpers for js/daily.js
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'ready') me = S.me(); render(); });
