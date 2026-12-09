@@ -990,3 +990,4 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .tcov input[type=number]{width:74px;text-align:center}
 .tcov .chk{font-weight:500;color:var(--mut)}
 .tcov small{flex:1 1 100%}
+html.longrun .busyMark{opacity:0!important}html.longrun,html.longrun *{cursor:auto!important}html.longrun a,html.longrun button{cursor:pointer!important}

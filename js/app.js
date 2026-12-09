@@ -308,7 +308,7 @@ function reports() {
 }
 async function doUpload() {
   busy = true; const todo = pending.filter(p => p.folder).length; let n = 0, bad = 0; pickMsg = '';
-  upP = { total: todo, i: 0, cur: '', bad: 0, done: false, t0: Date.now() }; render();
+  upP = { total: todo, i: 0, cur: '', bad: 0, done: false, t0: Date.now() }; document.documentElement.classList.add('longrun'); render();
   clearInterval(upTick); upTick = setInterval(() => { const el = document.getElementById('upEl'); if (el && upP && !upP.done) el.textContent = fmtEl(Date.now() - upP.t0); }, 1000);
   for (const p of pending) {
     if (p.folder) { upP.i = n; upP.cur = p.file.name; upP.bad = bad; }
@@ -318,13 +318,13 @@ async function doUpload() {
       await S.uploadReport(p.file, p.folder, Reports.byId[p.folder].mode === 'month' ? p.period : null, path); p.status = '✓'; p.done = true; n++;
     } catch (e) { p.status = '✗ ' + e.message; n++; bad++; }
   }
-  clearInterval(upTick); document.title = TITLE0; upP.i = n; upP.bad = bad; upP.done = true; upP.el = Date.now() - upP.t0;
+  clearInterval(upTick); document.title = TITLE0; document.documentElement.classList.remove('longrun'); upP.i = n; upP.bad = bad; upP.done = true; upP.el = Date.now() - upP.t0;
   pending = pending.filter(p => !p.done); busy = false; repList = null;
   pickMsg = upP ? '' : bad ? L(`Finished: ${todo - bad} uploaded, ${bad} failed (see below).`, `خلص: اترفع ${todo - bad}، و${bad} فشلوا (شوفهم تحت).`) : L(`Done ✓ all ${todo} files uploaded. Now press “Update numbers now”.`, `تم ✓ اترفع ${todo} ملف كلهم. دلوقتي اضغط «حدّث الأرقام دلوقتي».`);
   render();
 }
 async function doRun() {
-  busy = true; runLog = []; runP = { st: 'engine', f: 0, t0: Date.now(), done: false, err: '' }; const log = m => { runLog.push(m); boxRefresh('runWrap', runBox); };
+  document.documentElement.classList.add('longrun'); busy = true; runLog = []; runP = { st: 'engine', f: 0, t0: Date.now(), done: false, err: '' }; const log = m => { runLog.push(m); boxRefresh('runWrap', runBox); };
   const prog = (st, f) => { runP.st = st; runP.f = f; boxRefresh('runWrap', runBox); };
   clearInterval(runTick); runTick = setInterval(() => { const el = document.getElementById('runEl'); if (el && runP && !runP.done) el.textContent = fmtEl(Date.now() - runP.t0); }, 1000);
   try {
@@ -336,7 +336,7 @@ async function doRun() {
     runP.done = true; runP.asOf = asOf; runP.n = Object.keys(out).length;
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
   } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); runP.err = (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, ''); runP.done = true; log('✗ ' + runP.err); }
-  clearInterval(runTick); runP.el = Date.now() - runP.t0; document.title = TITLE0;
+  clearInterval(runTick); runP.el = Date.now() - runP.t0; document.title = TITLE0; document.documentElement.classList.remove('longrun');
   busy = false; dsInfo = null; repList = null; lastUpd = null; for (const k of Object.keys(DS)) delete DS[k]; render();
 }
 
