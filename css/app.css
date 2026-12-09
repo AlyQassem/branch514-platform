@@ -869,7 +869,7 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .rpb-bar i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:999px;background:linear-gradient(90deg,#27B9AF,#2DA8E3);box-shadow:0 0 12px rgba(45,168,227,.45);transition:width .5s ease}
 [dir=rtl] .rpb-bar i{background:linear-gradient(270deg,#27B9AF,#2DA8E3)}
 .rpb.done:not(.err) .rpb-bar i{background:linear-gradient(90deg,#27B9AF,#2DA8E3 55%,#F39A1E)}
-.rpb.live .rpb-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:rpbSh 1.6s linear infinite}
+.rpb.live .rpb-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:rpbSh 2.8s ease-in-out infinite}
 @keyframes rpbSh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .rpb.err .rpb-bar i{background:var(--bad)}
 .rpb-dots{display:flex;gap:6px}

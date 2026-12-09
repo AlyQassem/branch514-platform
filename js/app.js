@@ -243,6 +243,11 @@ const RUN_ST = [['engine', 12, ['Preparing the engine', 'تجهيز المحرك
   ['build_platform_data', 16, ['Platform numbers', 'أرقام المنصة']], ['build_supervisor_data', 5, ['Supervisor view', 'عين المشرف']], ['build_tracking', 14, ['Follow-up lists', 'قوايم المتابعة']],
   ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['save', 5, ['Saving', 'الحفظ']]];
 const fmtEl = ms => { const s_ = Math.round(ms / 1000); return `${Math.floor(s_ / 60)}:${String(s_ % 60).padStart(2, '0')}`; };
+// redraw only the progress box (a full render replays the page animations and makes the screen flicker); also show % in the tab title
+const TITLE0 = document.title;
+function boxRefresh(id, fn) { const el = document.getElementById(id); if (!el) return render(); el.innerHTML = fn();
+  const pe = el.querySelector('.rpb-p'), live = el.querySelector('.rpb.live'); document.title = live && pe ? `${pe.textContent} · ${TITLE0}` : TITLE0;
+  const pre = el.querySelector('.rpb-log pre'); if (pre) pre.scrollTop = pre.scrollHeight; }
 function upBox() {
   if (!upP) return '';
   const pct = !upP.total ? 0 : upP.done ? Math.round((upP.total - upP.bad) / upP.total * 100) : Math.round(upP.i / upP.total * 100), fails = pending.filter(p => /^✗/.test(p.status || ''));
@@ -286,14 +291,14 @@ function reports() {
         <label class="btn ghost" style="cursor:pointer">📁 ${L('Choose the whole 514 Analysis folder (first time)', 'اختار فولدر 514 Analysis كله (أول مرة)')}<input type="file" id="pickdir" webkitdirectory hidden></label></div></div>
       ${pickMsg ? `<p class="note" style="color:var(--acc);font-weight:700;font-size:1.05em">${esc(pickMsg)}</p>` : ''}
       ${pending.length ? `<div class="row" style="margin-top:12px"><button class="btn" id="up" ${busy ? 'disabled' : ''}>${L('Upload', 'ارفع')} (${pending.length})</button><button class="btn ghost" id="clr" ${busy ? 'disabled' : ''}>${L('Clear', 'امسح')}</button></div>` : ''}
-      ${upBox()}
+      <div id="upWrap">${upBox()}</div>
       ${upP && !upP.done ? '' : `<div class="list" style="margin-top:12px">${pending.map((p, i) => `<div class="item"><div class="grow"><b>${esc(p.file.name)}</b><span>${(p.file.size / 1024).toFixed(0)} KB${p.status ? ' · ' + esc(p.status) : ''}</span></div>${folderSel(i, p.folder)}${Reports.byId[p.folder]?.mode === 'month' ? `<input type="month" data-pm="${i}" value="${p.period}">` : ''}</div>`).join('')}</div>`}
       <p class="note">${L('Monthly reports replace the same month’s file; stock, targets, list and Wasfaty replace the current file.', 'التقارير الشهرية بتستبدل ملف نفس الشهر، والمخزون والتارجت والليست ووصفتي بيستبدلوا الملف الحالي.')}</p>
 </div>
     <div class="card"><h2>${L('2 · Update the numbers', '٢ · حدّث الأرقام')}</h2>
       <p class="note">${L('Runs the same calculations as today’s platform, inside this browser. Best on the branch PC; takes a few minutes.', 'بيشغّل نفس حسابات المنصة الحالية جوه المتصفح ده. الأفضل من كمبيوتر الفرع، وبياخد كام دقيقة.')}</p>
       <button class="btn" id="runPy" ${busy || !(repList || []).length ? 'disabled' : ''}>${L('Update numbers now', 'حدّث الأرقام دلوقتي')}</button>
-      ${runBox()}</div>
+      <div id="runWrap">${runBox()}</div></div>
   </section>
   <section class="card"><h2><span>${L('Files on the platform', 'الملفات اللي على المنصة')}</span><small>${(repList || []).length}</small></h2>
     <div class="scroll"><table class="stack"><thead><tr><th>${L('Report', 'التقرير')}</th><th>${L('Files', 'ملفات')}</th><th>${L('Latest month', 'آخر شهر')}</th><th>${L('Last upload', 'آخر رفع')}</th></tr></thead><tbody>
@@ -308,19 +313,19 @@ async function doUpload() {
   for (const p of pending) {
     if (p.folder) { upP.i = n; upP.cur = p.file.name; upP.bad = bad; }
     if (!p.folder) { p.status = L('pick a type', 'اختار النوع'); continue; }
-    try { p.status = L('uploading…', 'بيترفع…'); render();
+    try { p.status = L('uploading…', 'بيترفع…'); boxRefresh('upWrap', upBox);
       const path = p.path || Reports.pathFor(p.folder, p.period, p.file.name);
       await S.uploadReport(p.file, p.folder, Reports.byId[p.folder].mode === 'month' ? p.period : null, path); p.status = '✓'; p.done = true; n++;
     } catch (e) { p.status = '✗ ' + e.message; n++; bad++; }
   }
-  clearInterval(upTick); upP.i = n; upP.bad = bad; upP.done = true; upP.el = Date.now() - upP.t0;
+  clearInterval(upTick); document.title = TITLE0; upP.i = n; upP.bad = bad; upP.done = true; upP.el = Date.now() - upP.t0;
   pending = pending.filter(p => !p.done); busy = false; repList = null;
   pickMsg = upP ? '' : bad ? L(`Finished: ${todo - bad} uploaded, ${bad} failed (see below).`, `خلص: اترفع ${todo - bad}، و${bad} فشلوا (شوفهم تحت).`) : L(`Done ✓ all ${todo} files uploaded. Now press “Update numbers now”.`, `تم ✓ اترفع ${todo} ملف كلهم. دلوقتي اضغط «حدّث الأرقام دلوقتي».`);
   render();
 }
 async function doRun() {
-  busy = true; runLog = []; runP = { st: 'engine', f: 0, t0: Date.now(), done: false, err: '' }; const log = m => { runLog.push(m); render(); };
-  const prog = (st, f) => { runP.st = st; runP.f = f; render(); };
+  busy = true; runLog = []; runP = { st: 'engine', f: 0, t0: Date.now(), done: false, err: '' }; const log = m => { runLog.push(m); boxRefresh('runWrap', runBox); };
+  const prog = (st, f) => { runP.st = st; runP.f = f; boxRefresh('runWrap', runBox); };
   clearInterval(runTick); runTick = setInterval(() => { const el = document.getElementById('runEl'); if (el && runP && !runP.done) el.textContent = fmtEl(Date.now() - runP.t0); }, 1000);
   try {
     const files = await S.listReports();
@@ -331,7 +336,7 @@ async function doRun() {
     runP.done = true; runP.asOf = asOf; runP.n = Object.keys(out).length;
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
   } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); runP.err = (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, ''); runP.done = true; log('✗ ' + runP.err); }
-  clearInterval(runTick); runP.el = Date.now() - runP.t0;
+  clearInterval(runTick); runP.el = Date.now() - runP.t0; document.title = TITLE0;
   busy = false; dsInfo = null; repList = null; lastUpd = null; for (const k of Object.keys(DS)) delete DS[k]; render();
 }
 
