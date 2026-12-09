@@ -3,7 +3,7 @@
 window.I18N = {
   en: {
     dir: 'ltr', br: 'Branch 514', loc: 'Jazan · Airport District',
-    nav: { inv: 'Invoices', home: 'Home', branch: 'Dashboard', daily: 'Daily reports', team: 'Pharmacists', cash: 'Cash', was: 'Wasfaty', ins: 'Insurance', numbers: 'My numbers', orders: 'Orders', stock: 'Stock', reports: 'Reports', shifts: 'Shifts', tasks: 'Tasks', settings: 'Settings' },
+    nav: { inv: 'Invoices', home: 'Home', branch: 'Dashboard', daily: 'Daily reports', team: 'Pharmacists', cash: 'Cash', was: 'Wasfaty', ins: 'Insurance', numbers: 'My numbers', orders: 'Orders', stock: 'Stock', reports: 'Reports', area: 'Branch reports', shifts: 'Shifts', tasks: 'Tasks', settings: 'Settings' },
     as: 'Signed in as (demo)', lang: 'Language', pal: 'Style',
     role: { admin: 'Admin', pharmacist: 'Pharmacist', assistant: 'Assistant', worker: 'Worker' },
     hi: n => `Good morning, ${n}`, onToday: 'On shift today', nobody: 'Nobody on the roster',
@@ -23,7 +23,7 @@ window.I18N = {
   },
   ar: {
     dir: 'rtl', br: 'فرع 514', loc: 'جازان · حي المطار',
-    nav: { inv: 'الفواتير', home: 'الرئيسية', branch: 'الداشبورد', daily: 'التقارير اليومية', team: 'الصيادلة', cash: 'الكاش', was: 'وصفتي', ins: 'التأمين', numbers: 'أرقامي', orders: 'الطلبيات', stock: 'المخزون', reports: 'التقارير', shifts: 'الشيفتات', tasks: 'المهام', settings: 'الإعدادات' },
+    nav: { inv: 'الفواتير', home: 'الرئيسية', branch: 'الداشبورد', daily: 'التقارير اليومية', team: 'الصيادلة', cash: 'الكاش', was: 'وصفتي', ins: 'التأمين', numbers: 'أرقامي', orders: 'الطلبيات', stock: 'المخزون', reports: 'التقارير', area: 'تقارير الفروع والصيادلة', shifts: 'الشيفتات', tasks: 'المهام', settings: 'الإعدادات' },
     as: 'داخل باسم (تجريبي)', lang: 'اللغة', pal: 'الستايل',
     role: { admin: 'أدمن', pharmacist: 'صيدلي', assistant: 'مساعد', worker: 'عامل' },
     hi: n => `صباح الخير يا ${n}`, onToday: 'في الشيفت النهارده', nobody: 'مفيش حد في الجدول',

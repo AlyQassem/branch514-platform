@@ -11,7 +11,7 @@ try { mini = localStorage.getItem('p514_mini') === '1'; } catch (e) {}
 try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 
 const ICON = {
-  home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
+  home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', area: 'M4 20V10m6 10V4m6 16v-7m4 7H2', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
   inv: 'M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21zM9 8h6M9 12h6M9 16h3', numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 10v4m12-4v4', was: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2', ins: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
@@ -48,17 +48,17 @@ const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
 // ---------- Permissions: role defaults, overridden per person by the admin (people.perms) ----------
-const PG_ALL = ['home', 'branch', 'daily', 'team', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'shifts', 'tasks'];
+const PG_ALL = ['home', 'branch', 'daily', 'team', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'shifts', 'tasks'];
 const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقارير وتحديث الأرقام'], ['track', 'Log follow-up results', 'تسجيل نتيجة المتابعة'], ['callWorker', 'Call a worker on WhatsApp', 'استدعاء عامل على الواتس'],
   ['cfgOrders', 'Edit order rules', 'تعديل إعدادات الطلبية'], ['cfgTrack', 'Edit follow-up rules', 'تعديل إعدادات التراكينج'], ['cfgTargets', 'Set KPI targets', 'تحديد التارجت']];
-const ROLE_DEF = { pharmacist: new Set([...PG_ALL, 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
+const ROLE_DEF = { pharmacist: new Set([...PG_ALL.filter(p => p !== 'area'), 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
 const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
 function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
 let mSheet = null;
 const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
   cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
   orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
-  reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
+  reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), area: () => L('Daily stores & pharmacists Excel → red-flag tables and images', 'إكسل الفروع والصيادلة اليومي ← جداول ملوّنة وصور'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
 function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
 // "Last update": when the numbers were last recalculated (newest data set, settings excluded)
 let lastUpd = null, lastUpdBusy = false;
@@ -82,7 +82,7 @@ function shell() {
   const cur = route();
   const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
   const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
-    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'shifts', 'tasks'], 'ad']];
+    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
   document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
@@ -140,7 +140,7 @@ function home() {
   const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')],
     ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')], ['inv', 'fu', L('Search invoices and customer profiles', 'دوّر على الفواتير وملف العميل')],
     ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
-    ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
+    ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
   const quick = isStaff(u) ? '' : `<section class="qa">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b><small>${esc(d)}</small></a>`).join('')}</section>`;
   return heroBlock(t('hi')(nm(u)), day) + quick + `
   <section class="grid2">
@@ -1375,7 +1375,7 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, shifts, tasks, settings };
+const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), shifts, tasks, settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div>`); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}

@@ -1,0 +1,2 @@
+xlsx-js-style 1.2.0 (https://github.com/gitbrent/xlsx-js-style), a fork of SheetJS Community Edition.
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0

@@ -991,3 +991,23 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;background-image:
 .tcov .chk{font-weight:500;color:var(--mut)}
 .tcov small{flex:1 1 100%}
 html.longrun .busyMark{opacity:0!important}html.longrun,html.longrun *{cursor:auto!important}html.longrun a,html.longrun button{cursor:pointer!important}
+/* «تقارير الفروع والصيادلة» (admin) */
+.nav a[data-pg=area]{--ic:#B79CFF}[data-pal=ivory] .nav a[data-pg=area]{--ic:#5B3FB0}
+.nav a[data-pg=area]:hover svg{animation:ic-bars .7s ease}
+@keyframes ic-bars{0%,100%{transform:scaleY(1)}40%{transform:scaleY(.7)}70%{transform:scaleY(1.12)}}
+.nav a[data-pg=area] svg{transform-origin:50% 100%}
+.ardrops{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ardrop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 14px;border:1.5px dashed color-mix(in srgb,var(--accent,#27B9AF) 45%,transparent);border-radius:16px;cursor:pointer;text-align:center;transition:background .2s,border-color .2s}
+.ardrop:hover,.ardrop.hover{background:color-mix(in srgb,var(--accent,#27B9AF) 10%,transparent)}
+.ardrop.ok{border-style:solid;border-color:color-mix(in srgb,#2ECC71 60%,transparent);background:color-mix(in srgb,#2ECC71 8%,transparent)}
+.ardrop .aric{font-size:28px}
+.artools{flex-wrap:wrap;gap:8px;margin-top:12px}
+.arwrap{margin-top:10px;border-radius:12px;background:#fff;padding:0}
+.artbl{border-collapse:collapse;width:max-content;min-width:100%;font:15px Calibri,Carlito,'Segoe UI',Arial,sans-serif;color:#000;direction:ltr}
+.artbl th{background:#D9E1F2;color:#000;font-weight:700;padding:6px 10px;border:1px solid #BFBFBF;text-align:center;white-space:nowrap;position:sticky;top:0}
+.artbl td{padding:5px 10px;border:1px solid #BFBFBF;white-space:nowrap;text-align:left}
+.artbl td.n{text-align:right;font-variant-numeric:tabular-nums}.artbl td.c{text-align:center}
+.artbl td.key{background:#EEECE1;font-weight:600}.artbl td.red{color:#FF0000}
+.artbl tbody tr:hover td{background:#F4F7FC}.artbl tbody tr:hover td.key{background:#E4E1D2}
+.argrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.note.bad{color:#E5484D}
