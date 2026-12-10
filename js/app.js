@@ -740,12 +740,12 @@ function filterBar(kd, { whoAll = true } = {}) {
   const people = [...new Set(kd.map(r => r.pharmacist))].sort();
   for (const p of [...fset('who')]) if (!people.includes(p)) fset('who').delete(p);
   const ar = AR(), MN = m => MON(`${F.year}-${m}`, ar);
-  const seg = (k, v, lab, on) => `<button type="button" class="seg ${on ? 'on' : ''}" data-fseg="${k}" data-fv="${esc(v)}">${esc(lab)}</button>`;
-  return `<section class="card filters fbar">
-    <div class="fb-row"><span class="fb-l">${L('Year', 'السنة')}</span><div class="segs">${years.map(y => seg('year', y, y, y === F.year)).join('')}</div>
-      <span class="fb-l">${L('Month', 'الشهر')}</span><div class="segs mon">${seg('month', 'all', L('All year', 'السنة كلها'), F.month === 'all')}${months.map(m => seg('month', m, MN(m), m === F.month)).join('')}</div></div>
-    ${whoAll ? `<div class="fb-row"><span class="fb-l">${L('Pharmacists', 'الصيادلة')}</span>${fChips('who', people.map(p => [p, pname(p)]), undefined).replace('<div class="fchips" role="group">', `<div class="fchips" role="group"><button type="button" class="fc fc-all ${fset('who').size ? '' : 'on'}" data-fca="who">${L('Whole team', 'الفريق كله')}</button>`)}</div>` : ''}
-  </section>`;
+  // Dr Ali 10 Dec: keep the original look (year / month / pharmacist boxes); pharmacist box is multi-select
+  return `<section class="card filters"><div class="row">
+    <label class="fld">${L('Year', 'السنة')}<select data-f="year">${years.map(y => `<option ${y === F.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
+    <label class="fld">${L('Month', 'الشهر')}<select data-f="month"><option value="all">${L('All', 'الكل')}</option>${months.map(m => `<option value="${m}" ${m === F.month ? 'selected' : ''}>${MN(m)}</option>`).join('')}</select></label>
+    ${whoAll ? `<div class="fld">${L('Pharmacist', 'الصيدلي')}${fDrop('who', '', people.map(p => [p, pname(p)])).replace('class="fdd ', 'class="fdd fsel ')}</div>` : ''}
+  </div></section>`;
 }
 const whoNames = () => [...fset('who')].map(pname).join('، ');
 const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${fset('who').size ? ' · ' + whoNames() : ''}`;

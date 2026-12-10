@@ -1298,3 +1298,8 @@ main h2:has(.h2ic)::before{display:none}
 .card:has(.fdd.open),section:has(.fdd.open){position:relative;z-index:40;overflow:visible!important}
 /* 10 Dec: tracker «today» pill */
 .todaypill{background:color-mix(in srgb,var(--hot) 22%,transparent)!important;border:1px solid color-mix(in srgb,var(--hot) 55%,transparent)!important;font-weight:800}
+/* 10 Dec: dashboard pharmacist box = multi-select that looks like the other select boxes */
+.fdd.fsel .fdd-b{min-height:42px;min-width:150px;font-size:16px;border-radius:10px;padding:0 10px;justify-content:space-between;font-weight:400}
+.fdd.fsel .fdd-b small{display:none}.fdd.fsel .fdd-b b{font-weight:400}
+.fdd.fsel.has .fdd-b{box-shadow:none}
+.fdd.fsel .fdd-s{display:none}.fdd.fsel .fdd-p{width:min(240px,86vw)}
