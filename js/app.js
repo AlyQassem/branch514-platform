@@ -141,14 +141,35 @@ function home() {
     ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')], ['inv', 'fu', L('Search invoices and customer profiles', 'دوّر على الفواتير وملف العميل')],
     ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
     ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
-  const quick = isStaff(u) ? '' : `<section class="qa">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b><small>${esc(d)}</small></a>`).join('')}</section>`;
-  return heroBlock(t('hi')(nm(u)), day) + quick + `
+  const quick = isStaff(u) ? '' : `<section class="card qwrap"><h2><span>${L('All pages', 'كل الصفحات')}</span></h2><div class="qa qa2">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}" title="${esc(d)}">${svg(ICON[p])}<b>${esc(tn(p))}</b></a>`).join('')}</div></section>`;
+  return heroBlock(t('hi')(nm(u)), dayLong(day)) + (isStaff(u) ? '' : todayPulse()) + `
   <section class="grid2">
     <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div><span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
     <div class="card" ${can('callWorker') ? '' : 'hidden'}><h2>${user().lang === 'ar' ? 'استدعاء عامل على الواتس' : 'Call a worker on WhatsApp'}</h2><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
     <p class="note" id="callNote">${user().lang === 'ar' ? 'الرسالة بتتبعت بالإنجليزي ولغة العامل. أرقام العمال تتضاف من الإعدادات.' : 'The message goes in English and the worker’s language. Add worker numbers in settings.'}</p></div>
   </section>
-  `;
+  ` + quick;
+}
+// «النهارده في الفرع»: target ring + what needs you today (non-blocking: shows skeletons until the data arrives)
+function dayLong(d) { const x = pDate(d); return x.toLocaleDateString(AR() ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function todayPulse() {
+  const ks = ['cash', 'was', 'ins'].filter(k => can(k)), wantDs = ['daily_cards', ...ks.map(k => 'trk_' + k), 'cfg_tracking', ...(ks.includes('was') ? ['was_all'] : []), ...(can('orders') ? ['urgent'] : [])];
+  if (S.isCloud()) need(wantDs);
+  const dc = DS.daily_cards, dk = dc ? Object.keys(dc).sort().pop() : null, c = dk ? dc[dk] : null, A = c && c.ach;
+  const ring = (pct, sz) => { const r = 46, C = 2 * Math.PI * r, p = Math.max(0, Math.min(pct, 1.5)), col = pct >= 1 ? '#2ECC71' : pct >= .9 ? '#F3B21E' : '#F0605D';
+    return `<svg viewBox="0 0 110 110" width="${sz}" height="${sz}" class="pr"><circle cx="55" cy="55" r="${r}" class="pr-bg"/><circle cx="55" cy="55" r="${r}" class="pr-fg" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - Math.min(p, 1))}" style="--c0:${C}"/></svg>`; };
+  const fmt = n => Math.round(n).toLocaleString('en-US'), pc = x => Math.round(x * 100) + '%';
+  const tgt = !A ? `<div class="pcard skel"><i></i><i></i><i></i></div>` : `<a class="pcard ptgt" href="#branch"><div class="pt-ring">${ring(A.Total.pct, 128)}<div class="pt-in"><b dir="ltr">${pc(A.Total.pct)}</b><small>${L('of target to date', 'من تارجت لحد النهارده')}</small></div></div>
+      <div class="pt-side"><small>${L('Sales month to date', 'مبيعات الشهر لحد دلوقتي')} · ${esc(dk.slice(8))}/${esc(dk.slice(5, 7))}</small><b class="pt-big" dir="ltr">${fmt(A.Total.act)} <span>${L('SAR', 'ريال')}</span></b>
+        <div class="pt-bars">${[['Cash', L('Cash', 'كاش')], ['Insurance', L('Insurance', 'تأمين')], ['Wasfaty', L('Wasfaty', 'وصفتي')]].filter(([k]) => A[k]).map(([k, n]) => { const v = A[k].pct, col = v >= 1 ? '#2ECC71' : v >= .9 ? '#F3B21E' : '#F0605D';
+          return `<div class="ptb"><span>${n}</span><i><em style="width:${Math.min(v, 1) * 100}%;background:${col}"></em></i><b dir="ltr">${pc(v)}</b></div>`; }).join('')}</div>
+        ${A.Total.need_day > 0 ? `<small class="pt-need">${L(`Needed per day for the month: ${fmt(A.Total.day_target + A.Total.need_day)} SAR`, `المطلوب يوميًا لحد آخر الشهر: ${fmt(A.Total.day_target + A.Total.need_day)} ريال`)}</small>` : `<small class="pt-need ok">${L('Ahead of the month target ✨', 'سابقين تارجت الشهر ✨')}</small>`}</div></a>`;
+  const NAMES = { cash: [L('Cash customers', 'عملاء الكاش'), '💵'], was: [L('Wasfaty Rx', 'وصفات وصفتي'), '📄'], ins: [L('Insurance refills', 'صرف التأمين'), '🛡️'] };
+  const item = (href, ic, n, v, sub) => `<a class="pitem" href="#${href}"><span class="pi-ic">${ic}</span><span class="pi-t"><b>${n}</b><small>${sub}</small></span><span class="pi-n ${v === null ? 'skel' : v ? '' : 'zero'}" dir="ltr">${v === null ? '' : v}</span></a>`;
+  const acts = ks.map(k => { const ready = DS['trk_' + k] && 'cfg_tracking' in DS && (k !== 'was' || 'was_all' in DS) && (!S.isCloud() || needActs(k)); let v = null; if (ready) { try { v = trkRows(k).length; } catch (x) { v = null; } }
+    return item(k, NAMES[k][1], NAMES[k][0], v, L('waiting for a call / message', 'مستنيين اتصال أو رسالة')); });
+  if (can('orders')) acts.push(item('orders', '🛒', L('Urgent order', 'الطلبية العاجلة'), 'urgent' in DS ? (DS.urgent || []).length : null, L('items to order', 'صنف محتاج يتطلب')));
+  return `<section class="pulse">${tgt}<div class="pcard pneed"><div class="pn-h"><b>⚡ ${L('Needs you today', 'محتاج منك النهارده')}</b></div>${acts.join('') || `<p class="note">${L('Nothing for you here.', 'مفيش حاجة ليك هنا.')}</p>`}</div></section>`;
 }
 function callLink(wid, cid) {
   const w = S.person(wid), c = S.get().calls.find(x => x.id === cid);
@@ -381,9 +402,12 @@ const nf = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleStrin
 const pf = (v, d = 1) => v == null || isNaN(v) ? '—' : (v * 100).toFixed(d) + '%';
 function waitBlock(title) {
   if (!S.isCloud()) return heroBlock(title, '') + `<section class="card"><p class="note">${L('Works on the live site after signing in.', 'بيشتغل على الموقع الحقيقي بعد الدخول.')}</p></section>`;
-  return heroBlock(title, '') + `<section class="card loadcard"><div class="mk sm spin">${MARK}</div><p class="note">${L('Loading…', 'بيحمّل…')}</p></section>`;
+  return heroBlock(title, '') + `<section class="skelpage" aria-label="${L('Loading…', 'بيحمّل…')}"><div class="skel sk-row"></div><div class="sk-grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div><div class="skel sk-big"></div></section>`;
 }
-const noData = title => heroBlock(title, '') + `<section class="card"><p class="note">${dsErr ? esc(L('Could not load: ', 'ماقدرتش أحمّل: ') + dsErr) : L('No numbers yet. Open Reports, upload the files and press “Update numbers now”.', 'لسه مفيش أرقام. افتح التقارير، ارفع الملفات ودوس «حدّث الأرقام دلوقتي».')}</p></section>`;
+// empty state: icon + title + one line + the next step as a button (review 10 Dec)
+function emptyState(ic, title, text, btn) { return `<section class="card estate"><div class="es-ic">${ic}</div><b>${esc(title)}</b><p>${esc(text)}</p>${btn ? `<a class="btn" href="#${btn[0]}">${esc(btn[1])}</a>` : ''}</section>`; }
+const noData = title => heroBlock(title, '') + (dsErr ? emptyState('⚠️', L('Could not load the numbers', 'ماقدرتش أحمّل الأرقام'), dsErr, null)
+  : emptyState('📊', L('No numbers yet', 'لسه مفيش أرقام'), L('Upload today’s files in Reports, then press “Update numbers now”.', 'ارفع ملفات النهارده في التقارير، وبعدين دوس «حدّث الأرقام دلوقتي».'), can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null));
 const asOfLine = () => DS._asof ? L(`Data to ${DS._asof}`, `البيانات لحد ${DS._asof}`) : '';
 
 // which POS name belongs to a person: the saved POS user, else the first name of the English name
@@ -1183,7 +1207,7 @@ function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
   if (k !== 'cash') needBP();
   if (!need(['trk_' + k, 'cfg_tracking', ...(k === 'was' ? ['was_all'] : [])]) || !needActs(k)) return waitBlock(title);
-  if (!DS['trk_' + k]) return heroBlock(title, '') + `<section class="card"><p class="note">${L('No list yet. Open Reports and press “Update numbers now” once; the follow-up lists are built with the numbers.', 'لسه مفيش قايمة. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ قوايم التراكينج بتتعمل مع الأرقام.')}</p></section>`;
+  if (!DS['trk_' + k]) return heroBlock(title, '') + emptyState('📋', L('No list yet', 'لسه مفيش قايمة'), L('The follow-up lists are built with the numbers: press “Update numbers now” once in Reports.', 'قوايم المتابعة بتتعمل مع الأرقام: دوس «حدّث الأرقام دلوقتي» مرة في التقارير.'), can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null);
   const c = tcfg(k), all = trkRows(k);
   let base = k === 'ins' && trkCo ? all.filter(r => r.company === trkCo) : all;
   const defs = trkChips(k, base), f = defs.find(d => d[0] === trkF[k]) || defs[0];

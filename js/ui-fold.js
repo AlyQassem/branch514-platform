@@ -6,7 +6,12 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   const id = h => (location.hash.slice(1) || 'home') + '|' + (h.querySelector('span') || h).textContent.replace(/\s+/g, ' ').trim().slice(0, 60);
   const heads = root => root.querySelectorAll('section.card > h2:first-child, form.card > h2:first-child');
+  // review 10 Dec: a heading that starts with an emoji gets it inside a tinted tile (section colour), like the menu icons
+  const EMO = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D(?:\p{Extended_Pictographic}))*)\s*/u;
+  function badge(h) { const sp = h.querySelector('span') || h; const n = sp.firstChild; if (!n || n.nodeType !== 3 || sp.querySelector('.h2ic')) return;
+    const m = n.nodeValue.match(EMO); if (!m) return; n.nodeValue = n.nodeValue.slice(m[0].length); const i = document.createElement('i'); i.className = 'h2ic'; i.textContent = m[1]; sp.insertBefore(i, n); }
   function prep(h) {
+    badge(h);
     if (h.dataset.fold) return; h.dataset.fold = '1';
     const sec = h.parentElement; if (sec.children.length < 2) return;   // nothing to fold
     h.classList.add('foldh'); h.setAttribute('role', 'button'); h.tabIndex = 0;
