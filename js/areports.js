@@ -106,7 +106,9 @@
     const isRed = col => { if (!col) return false; if (col.getAttribute('indexed') === '10' || col.getAttribute('indexed') === '2') return true; const h = (col.getAttribute('rgb') || '').slice(-6); if (h.length < 6) return false;
       const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return r >= 180 && g <= 90 && b <= 90; };
     const st = xml('xl/styles.xml'), fontsEl = by(st, 'fonts')[0], fonts = fontsEl ? by(fontsEl, 'font').map(f => isRed(by(f, 'color')[0])) : [];
-    const xfsEl = by(st, 'cellXfs')[0], xfs = xfsEl ? by(xfsEl, 'xf').map(x => !!fonts[+x.getAttribute('fontId') || 0]) : [];
+    const fillsEl = by(st, 'fills')[0], fills = fillsEl ? by(fillsEl, 'fill').map(f => { const fc = by(f, 'fgColor')[0]; if (isRed(fc)) return true; const h = fc ? (fc.getAttribute('rgb') || '').slice(-6) : '';
+      if (h.length < 6) return false; const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return r >= 230 && r - g >= 35 && r - b >= 35 && Math.abs(g - b) <= 40; }) : [];   // pink 'light red fill' counts too   // a hand-made report may mark red with the cell fill instead of the font
+    const xfsEl = by(st, 'cellXfs')[0], xfs = xfsEl ? by(xfsEl, 'xf').map(x => !!fonts[+x.getAttribute('fontId') || 0] || !!fills[+x.getAttribute('fillId') || 0]) : [];
     const rels = {}; if (get('xl/_rels/workbook.xml.rels')) by(xml('xl/_rels/workbook.xml.rels'), 'Relationship').forEach(r => { rels[r.getAttribute('Id')] = r.getAttribute('Target'); });
     by(xml('xl/workbook.xml'), 'sheet').forEach(s => { let t = rels[s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')]; if (!t) return;
       t = t.replace(/^\//, ''); if (!t.startsWith('xl/')) t = 'xl/' + t; if (!get(t)) return; const set = new Set();
