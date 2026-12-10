@@ -198,7 +198,7 @@ function shifts() {
   html += `
   <section class="grid2">
     <form class="card" id="fAway"><h2><span>${esc(t('awayT'))}</span><small>${esc(t('awayS'))}</small></h2>
-      <div class="row"><label class="fld">${esc(t('who'))}<select name="id">${opts()}</select></label>
+      <div class="row"><label class="fld">${esc(t('who'))}<select name="person">${opts()}</select></label>
       <label class="fld">${esc(t('from'))}<input type="date" name="from" required></label><label class="fld">${esc(t('to'))}<input type="date" name="to" required></label>
       <label class="fld">&nbsp;<select name="why">${Object.entries(t('why')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
       <label class="fld">${esc(t('where'))}<input name="where" size="5"></label><button class="btn">${esc(t('add'))}</button></div>
@@ -1710,7 +1710,7 @@ async function onSubmit(e) {
     const n = { perWeek: +v.perWeek || CFG0.perWeek, coverDays: +v.coverDays || CFG0.coverDays, minSold60: +v.minSold60 >= 0 ? +v.minSold60 : CFG0.minSold60,
       uniPerMonth: +v.uniPerMonth || CFG0.uniPerMonth, uniSafety: +v.uniSafety >= 0 ? +v.uniSafety : CFG0.uniSafety, packs };
     await S.saveConfig('cfg_orders', n); DS.cfg_orders = n; cfgOpen = false; return render(); }
-  if (f.id === 'fAway') { if (v.to < v.from) return; await S.addAway({ id: v.id, from: v.from, to: v.to, why: v.why, where: v.where }); }
+  if (f.id === 'fAway') { if (v.to < v.from) return; await S.addAway({ id: v.person, from: v.from, to: v.to, why: v.why, where: v.where }); }
   else if (f.id === 'fOv') { if (v.to < v.from) return; await S.addOverride({ from: v.from, to: v.to, shifts: grab(), note: v.note }); }
   else if (f.id === 'fBase') { await S.setWeek(grab(), [[v.a0, v.b0], [v.a1, v.b1]].filter(([a, b]) => a && b && a !== b)); }
   else if (f.id === 'fNew') { const id = v.en.toLowerCase().replace(/^dr\.?\s*/, '').split(/\s+/)[0].replace(/[^a-z]/g, '') + Date.now() % 1000;
