@@ -18,7 +18,7 @@ const ICON = {
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const TBI = { refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+const TBI = { search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-4.3-4.3', refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z', pal: 'M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 005-5c0-4.1-4-7.6-9-7.6zM7.5 12.5h0M9.5 8h0M14.5 8h0',
   gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
   out: 'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H3', dl: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14' };
@@ -107,6 +107,7 @@ function shell() {
   const tb = document.getElementById('topbar'); if (!tb) return;
   setH(tb, `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
+      <button class="tbb qkb" id="qkOpen" title="${AR() ? 'روح لأي صفحة بسرعة (Ctrl+K)' : 'Jump to any page (Ctrl+K)'}"><span class="ic">${tbi('search')}</span><span class="tl2">${AR() ? 'روح لـ…' : 'Go to…'}</span><kbd>Ctrl K</kbd></button>
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">${tbi('refresh')}</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
       <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${tbi(DARK.includes(u.pal) ? 'sun' : 'moon')}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
       <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">${tbi('pal')}</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
@@ -259,6 +260,27 @@ function beat() { if (S.isCloud() && S.me() && document.visibilityState === 'vis
 setInterval(beat, 120000); document.addEventListener('visibilitychange', beat);
 function ago(ts) { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000));
   if (m < 2) return L('now', 'دلوقتي'); if (m < 60) return L(`${m} min ago`, `من ${m} دقيقة`); const h = Math.round(m / 60); if (h < 24) return L(`${h} h ago`, `من ${h} ساعة`); const d = Math.round(h / 24); return L(`${d} d ago`, `من ${d} يوم`); }
+// admin «system check» (Dr Ali 10 Dec: which parts still need an SQL file or a run to work)
+let HC, hcBusy = false;
+const HC_SQL = [['03', 'Reports center (upload + storage)', 'مركز التقارير (الرفع والتخزين)'], ['04', 'Login by employee number', 'الدخول بالرقم الوظيفي'], ['08', 'Saving call results in the follow-up pages', 'حفظ نتايج الاتصال في صفحات المتابعة'],
+  ['09', 'Per-user permissions', 'صلاحيات كل يوزر'], ['10', 'Wasfaty bot login', 'حساب بوت وصفتي'], ['11', 'Bot jobs (run / stop from the platform)', 'تشغيل وإيقاف البوت من المنصة'], ['12', 'Bot results (open Rx, value)', 'نتايج البوت (الوصفات المفتوحة وقيمتها)'],
+  ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين']];
+const HC_DS = [['kpi_daily', 'Dashboard & pharmacists', 'الداشبورد والصيادلة'], ['daily_cards', 'Daily reports', 'التقارير اليومية'], ['trk_cash', 'Cash follow-up', 'تراكينج الكاش'], ['trk_was', 'Wasfaty follow-up', 'تراكينج وصفتي'], ['trk_ins', 'Insurance follow-up', 'تراكينج التأمين'],
+  ['was_all', 'Wasfaty search (all Rx)', 'البحث في كل وصفات وصفتي'], ['was_auth', 'Bot «full» run (Wasfaty file)', 'تشغيل البوت «الكامل» (ملف وصفتي)'], ['order_items', 'Orders (urgent / Unicharm)', 'الطلبيات (العاجلة / يونيشارم)'], ['order_season', 'Season orders', 'طلبيات المواسم'], ['inv_search', 'Invoices search', 'البحث في الفواتير']];
+function healthCard() {
+  if (HC === undefined && !hcBusy) { hcBusy = true; Promise.all([S.health(), S.datasetInfo().catch(() => [])]).then(([h, ds]) => { HC = { h: h || {}, ds: ds || [] }; }).catch(e => { HC = { h: {}, ds: [], err: e.message || String(e) }; }).finally(() => { hcBusy = false; if (route() === 'settings') render(); }); }
+  const head = `<section class="card hcard"><h2><span>🩺 ${L('System check', 'فحص المنصة')}</span><small>${L('what still needs a step from you', 'الحاجات اللي لسه محتاجة خطوة منك')}</small></h2>`;
+  if (!HC) return head + `<p class="note">${L('Checking…', 'بيفحص…')}</p></section>`;
+  const sql = HC_SQL.map(([f, en, ar]) => { const r = HC.h[f] || {}; return `<div class="hc ${r.ok ? 'ok' : 'bad'}"><i>${r.ok ? '✓' : '!'}</i><span>${L(en, ar)}</span><code>db/${f}_*.sql</code><small>${r.ok ? L('applied', 'شغّال') : L('run this file in Supabase → SQL Editor', 'شغّل الملف ده في Supabase ← SQL Editor')}</small></div>`; }).join('');
+  const now = Date.now(), dsMap = Object.fromEntries(HC.ds.map(d => [d.name, d]));
+  const dss = HC_DS.map(([k, en, ar]) => { const d = dsMap[k], age = d ? (now - new Date(d.updated_at)) / 864e5 : null, ok = d && age < 3;
+    return `<div class="hc ${ok ? 'ok' : d ? 'warn' : 'bad'}"><i>${ok ? '✓' : '!'}</i><span>${L(en, ar)}</span><code>${k}</code><small>${!d ? L('missing: press «Update numbers now» in Reports', 'ناقص: دوس «حدّث الأرقام دلوقتي» في التقارير') : ok ? L(`updated ${fmtDT(new Date(d.updated_at))}`, `اتحدّث ${fmtDT(new Date(d.updated_at))}`) : L(`old (${Math.floor(age)} days): update the numbers`, `قديم (${Math.floor(age)} يوم): حدّث الأرقام`)}</small></div>`; }).join('');
+  const nBad = HC_SQL.filter(([f]) => !(HC.h[f] || {}).ok).length;
+  return head + `<p class="note">${nBad ? L(`${nBad} SQL file(s) not applied yet. Files are in the repository’s db folder; run them in order.`, `فيه ${nBad} ملف SQL لسه متشغلوش. الملفات في فولدر db في الريبو، شغّلهم بالترتيب.`) : L('All SQL files are applied ✓', 'كل ملفات الـ SQL شغّالة ✓')}</p>
+    <h3 class="pkh">${L('Database (SQL)', 'قاعدة البيانات (SQL)')}</h3><div class="hcl">${sql}</div>
+    <h3 class="pkh">${L('Data (from «Update numbers now»)', 'البيانات (من «حدّث الأرقام دلوقتي»)')}</h3><div class="hcl">${dss}</div>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn sm ghost" id="hcAgain">🔄 ${L('Check again', 'افحص تاني')}</button></div></section>`;
+}
 function seenCard() {
   if (SEEN === undefined && !seenBusy) { seenBusy = true; S.seenList().then(r => { SEEN = r; }).catch(e => { SEEN = []; seenErr = e.message || String(e); }).finally(() => { seenBusy = false; if (route() === 'settings') render(); }); }
   const head = `<section class="card"><h2><span>🟢 ${L('Who is active', 'مين أونلاين')}</span><small>${Array.isArray(SEEN) ? SEEN.filter(x => Date.now() - new Date(x.last_seen) < 180000).length + ' ' + L('now', 'دلوقتي') : ''}</small></h2>`;
@@ -278,7 +300,7 @@ function settings() {
   return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="palgrid">${PALS.map(([id, g, n, na]) => `<button type="button" class="palcard" data-pick="${id}" aria-pressed="${id === u.pal}"><span class="pc-prev" style="background:${g}"><i></i><i></i><i></i></span><span class="pc-n">${esc(u.lang === 'ar' ? na : n)}</span></button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
-  ${u.role === 'admin' && S.isCloud() ? seenCard() : ''}
+  ${u.role === 'admin' && S.isCloud() ? healthCard() + seenCard() : ''}
   ${u.role === 'admin' ? permsCard() : ''}
   ${S.isCloud() && u.role === 'admin' ? `<form class="card" id="fAdminPw"><h2>${L('Set a team member’s password', 'غيّر باسورد حد في الفريق')}</h2><p class="note">${L('For a forgotten password or a new member. Send it privately; they can change it in My settings.', 'لو حد نسي الباسورد أو عضو جديد. ابعتهوله على الخاص، ويقدر يغيّره من إعداداتي.')}</p><div class="row"><label class="fld">${L('Who', 'مين')}<select name="who">${S.get().people.filter(p => p.active && p.id !== u.id).map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></label><label class="fld" style="flex:1">${L('New password (8+ characters)', 'باسورد جديد (٨ على الأقل)')}<input name="pw" minlength="8" required dir="ltr" autocomplete="off"></label><button class="btn">${esc(t('save'))}</button></div></form>` : ''}
   ${S.isCloud() ? `<section class="card"><h2><span>🚪 ${L('Sessions', 'الأجهزة المسجّل عليها')}</span></h2><p class="note">${L('«Sign out» in the top bar signs out THIS device only. Use this if you opened your account on a device you don’t trust: every device (this one too) is signed out within about an hour at most, most at once.', 'زرار «خروج» فوق بيخرّج الجهاز ده بس. استخدم الزرار ده لو فتحت حسابك على جهاز مش بتاعك: كل الأجهزة (والجهاز ده كمان) بتخرج، أغلبها على طول وأقصاها خلال ساعة.')}</p><div class="row"><button class="btn ghost" id="outAll">${L('Sign out of all devices', 'اخرج من كل الأجهزة')}</button></div></section>` : ''}
@@ -1597,6 +1619,7 @@ document.addEventListener('click', e => { const h_ = e.target.closest && e.targe
 document.addEventListener('click', e => { const t_ = e.target.closest && e.target.closest('[data-tc]'); if (!t_ || e.target.closest('a,button,input,select,textarea,label')) return; tcToggle(t_); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tc) { e.preventDefault(); tcToggle(e.target); } });
 async function onClick(e) {
+  if (e.target.closest('#hcAgain')) { HC = undefined; return render(); }
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
   if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
@@ -1731,6 +1754,40 @@ document.addEventListener('dragover', e => { if (e.target.closest && e.target.cl
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (!d) return; e.preventDefault();
   upP = null; for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
+
+// ---------- quick switcher (Dr Ali 10 Dec: «طريقة تنقل أسهل وأسرع»): Ctrl+K or «/», recent pages first, type to filter, ↑ ↓ Enter ----------
+let qkQ = '', qkSel = 0;
+const qkRecent = () => { try { return JSON.parse(localStorage.getItem('p514_recent') || '[]'); } catch (e) { return []; } };
+const qkPush = p => { try { const r = [p, ...qkRecent().filter(x => x !== p)].slice(0, 6); localStorage.setItem('p514_recent', JSON.stringify(r)); } catch (e) {} };
+const qkNorm = x => String(x || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+function qkList() { const pg = pages(), cur = route(), q = qkNorm(qkQ).trim(), rec = qkRecent().filter(p => pg.includes(p) && p !== cur);
+  const all = pg.map(p => ({ p, n: tn(p), d: PDESC[p] ? PDESC[p]() : '', sec: (document.querySelector(`#nav a[data-pg="${p}"]`)?.closest('.ngrp') || {}).dataset?.sec || '' }));
+  if (!q) return [...rec.map(p => ({ ...all.find(x => x.p === p), rec: true })), ...all.filter(x => !rec.includes(x.p) && x.p !== cur)];
+  return all.filter(x => qkNorm(x.n + ' ' + x.d + ' ' + x.p).includes(q)); }
+function qkDraw() { let el = document.getElementById('qk');
+  if (!el) { el = document.createElement('div'); el.id = 'qk'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
+  const list = qkList(); qkSel = Math.max(0, Math.min(qkSel, list.length - 1));
+  const items = list.map((x, i) => `<a href="#${x.p}" class="qki ${i === qkSel ? 'on' : ''}" data-sec="${x.sec}" data-qi="${i}"><span class="qic">${svg(ICON[x.p] || ICON.tasks)}</span><span class="qtx"><b>${esc(x.n)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}</span>${x.rec ? `<em>${L('recent', 'آخر زيارة')}</em>` : ''}${i < 9 && !qkQ ? `<kbd>${i + 1}</kbd>` : ''}</a>`).join('');
+  const inp = el.querySelector('#qkIn');
+  if (inp) { el.querySelector('.qkl').innerHTML = items || `<p class="note">${L('No page with this name', 'مفيش صفحة بالاسم ده')}</p>`; return; }
+  el.innerHTML = `<div class="qkbg" data-qkx="1"></div><div class="qkbox"><div class="qkh">${tbi('search')}<input id="qkIn" autocomplete="off" placeholder="${L('Type a page name… (dashboard, cash, orders…)', 'اكتب اسم الصفحة… (داشبورد، كاش، طلبيات…)')}" value="${esc(qkQ)}"><kbd>Esc</kbd></div><div class="qkl">${items}</div><div class="qkf"><span><kbd>↑</kbd><kbd>↓</kbd> ${L('move', 'تنقّل')}</span><span><kbd>Enter</kbd> ${L('open', 'افتح')}</span><span><kbd>1</kbd>–<kbd>9</kbd> ${L('quick jump', 'قفزة سريعة')}</span></div></div>`;
+  requestAnimationFrame(() => el.classList.add('open')); setTimeout(() => el.querySelector('#qkIn')?.focus(), 30); }
+function qkShow() { qkQ = ''; qkSel = 0; const el = document.getElementById('qk'); if (el) el.remove(); qkDraw(); }
+function qkHide() { const el = document.getElementById('qk'); if (el) { el.classList.remove('open'); setTimeout(() => el.remove(), 160); } }
+function qkGo(i) { const x = qkList()[i]; qkHide(); if (x) location.hash = '#' + x.p; }
+document.addEventListener('keydown', e => { const open = !!document.getElementById('qk');
+  if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return open ? qkHide() : qkShow(); }
+  if (!open && e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !document.activeElement?.isContentEditable && S.get() && (!S.isCloud() || S.me())) { e.preventDefault(); return qkShow(); }
+  if (!open) return;
+  if (e.key === 'Escape') { e.preventDefault(); return qkHide(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); qkSel += e.key === 'ArrowDown' ? 1 : -1; const n = qkList().length; qkSel = (qkSel + n) % Math.max(1, n); qkDraw(); document.querySelector('#qk .qki.on')?.scrollIntoView({ block: 'nearest' }); return; }
+  if (e.key === 'Enter') { e.preventDefault(); return qkGo(qkSel); }
+  if (!qkQ && /^[1-9]$/.test(e.key)) { e.preventDefault(); return qkGo(+e.key - 1); } });
+document.addEventListener('input', e => { if (e.target.id === 'qkIn') { qkQ = e.target.value; qkSel = 0; qkDraw(); } });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#qkOpen')) { e.preventDefault(); return qkShow(); }
+  if (e.target.closest && e.target.closest('[data-qkx]')) return qkHide();
+  const a = e.target.closest && e.target.closest('#qk .qki'); if (a) qkHide(); });
+addEventListener('hashchange', () => qkPush(location.hash.slice(1)));
 window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
 window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render };   // helpers for js/daily.js
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;

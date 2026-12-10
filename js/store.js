@@ -94,6 +94,15 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
     async changePassword(pw) { chk(await sb.auth.updateUser({ password: pw })); },
     async signOut(scope = 'local') { if (sb) await sb.auth.signOut({ scope }); myKey = null; },   // 'local' = this device only, 'global' = every device
     async touchSeen(deviceId, device, page) { if (!cloud || !myKey) return; try { await sb.rpc('touch_seen', { p_device_id: deviceId, p_device: device, p_page: page }); } catch (x) {} },
+    // admin «system check» (10 Dec): which db/*.sql files are applied, probed read-only
+    async health() { if (!cloud) return null;
+      const q = async (t, cols, f) => { try { let b = sb.from(t).select(cols).limit(1); if (f) b = f(b); const r = await b; return r.error ? { ok: false, err: r.error.message } : { ok: true, rows: r.data || [] }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
+      const out = {};
+      out['03'] = await q('report_files', 'path'); out['04'] = await q('people', 'emp_no'); out['08'] = await q('tracking_actions', 'id');
+      out['09'] = await q('people', 'perms'); const wb = await q('people', 'key', b => b.eq('key', 'wasbot')); out['10'] = wb.ok ? (wb.rows.length ? { ok: true } : { ok: false, err: 'no wasbot person' }) : wb;
+      const j = await q('bot_jobs', 'id'), st = await q('bot_status', '*'); out['11'] = j.ok && st.ok ? { ok: true } : (j.ok ? st : j);
+      out['12'] = await q('tracking_actions', 'extra'); out['13'] = await q('bot_phones', 'pkey'); out['15'] = await q('user_seen', 'key');
+      return out; },
     async seenList() { if (!cloud) return []; const r = await sb.from('user_seen').select('*').order('last_seen', { ascending: false });
       if (r.error) { if (/user_seen|does not exist|schema cache/i.test(r.error.message || '')) return null; throw r.error; } return r.data; },
     async reset() { if (!cloud) { db = clone(SEED); demoSave(); } },
