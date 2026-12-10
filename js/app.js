@@ -867,18 +867,43 @@ function branch() {
     const qT = names => { if (one) return null; const rs = qMs.map(m => (DS.targets || []).find(r => r.month === m && names.includes(r.type))); if (rs.some(r => !r)) return null;
       return rs.reduce((a, r) => a + (r.month === ym ? (ym === curM ? r.target_to_date : r.target_full) : r.target_full), 0); };
     const QT = [['Total', 'net', ['الإجمالي', 'Total']], ['Cash', 'cashAll', ['كاش', 'Cash']], ['Insurance', 'ins', ['تأمين', 'Insurance']], ['Wasfaty', 'was', ['وصفتي', 'Wasfaty']]];
+    // Dr Ali 10 Dec: each style family shows the statistics in its OWN layout (not just colours)
+    const ka = (...a) => a, FAMX = H.dataset.fam || 'royal';
+    const ach = a => !a ? null : a[8] || null, curV = a => val(a[4], a[2]);
+    const gro = a => a[5] !== undefined ? grw(curV(a), val(a[5], a[2]), a[3]) : a[6] ? grw(curV(a), val(a[6], a[2]), a[3]) : '';
+    const groL = a => a[5] !== undefined ? 'LMGR%' : a[6] ? 'LYGR%' : '';
+    const ringS = (f, cls) => { const R = 42, C = 2 * Math.PI * R, x = Math.max(0, Math.min(1, f || 0)); return `<svg viewBox="0 0 100 100" class="lx-ring ${cls}"><circle cx="50" cy="50" r="${R}" class="t"/><circle cx="50" cy="50" r="${R}" class="v" stroke-dasharray="${(x * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg>`; };
+    const nm = a => `<bdi dir="ltr">${esc(a[0])} <em class="per per-${a[1].toLowerCase()}">${a[1]}</em></bdi>`;
+    const grp = list => {
+      if (FAMX === 'royal') {   // executive ledger: one row per KPI
+        const hasT = list.some(ach);
+        return `<div class="lx-ledger${hasT ? ' t' : ''}"><div class="lx-lh"><span>${L('KPI', 'المؤشر')}</span><span>${L('Actual', 'الفعلي')}</span>${hasT ? `<span>${L('Target', 'التارجت')}</span><span>${L('Achieved', 'التحقيق')}</span>` : ''}<span>${L('Growth', 'النمو')}</span></div>${list.map(a => { const t = ach(a);
+          return `<div class="lx-lr ${t ? (t.a >= 1 ? 'ok' : 'warn') : ''}"><span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b>${hasT ? `<span class="tg">${t ? `<bdi>${nf(t.t)}</bdi>` : '—'}</span><span class="ac">${t ? `<b>${pf(t.a, 0)}</b><i class="bar ${t.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (t.a || 0) * 100)}%"></i></i>` : '—'}</span>` : ''}<span class="g">${gro(a)}<small dir="ltr">${groL(a)}</small></span></div>`; }).join('')}</div>`;
+      }
+      if (FAMX === 'ocean') {   // cockpit: rings for achievement, glass dials for facts
+        return `<div class="lx-dials">${list.map(a => { const t = ach(a);
+          return `<div class="lx-dial ${t ? (t.a >= 1 ? 'ok' : 'warn') : 'fact'}">${t ? `<div class="rw">${ringS(t.a, t.a >= 1 ? 'ok' : 'warn')}<b class="pc">${pf(t.a, 0)}</b></div>` : ''}<span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b>${t ? `<small>🎯 <bdi>${nf(t.t)}</bdi></small>` : ''}<span class="g">${gro(a)} <small dir="ltr">${groL(a)}</small></span></div>`; }).join('')}</div>`;
+      }
+      if (FAMX === 'saffron') {   // editorial: first KPI as a hero, the rest as bars (or a strip of big numbers for facts)
+        const [h, ...rest] = list, t = ach(h);
+        if (!list.some(ach)) return `<div class="lx-strip">${list.map(a => `<div><span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b><span class="g">${gro(a)}</span></div>`).join('')}</div>`;
+        return `<div class="lx-ed"><div class="lx-hero ${t && t.a >= 1 ? 'ok' : 'warn'}"><span class="n">${nm(h)}</span><b class="v">${fmtV(curV(h), h[3])}</b>${t ? `<div class="hb"><i style="width:${Math.min(100, (t.a || 0) * 100)}%"></i></div><div class="hm"><b>${pf(t.a, 0)}</b><span>🎯 <bdi>${nf(t.t)}</bdi></span><span class="g">${gro(h)} <small dir="ltr">${groL(h)}</small></span></div>` : `<span class="g">${gro(h)}</span>`}</div>
+          <div class="lx-bars">${rest.map(a => { const x = ach(a); return `<div class="lx-br ${x ? (x.a >= 1 ? 'ok' : 'warn') : ''}"><div class="top"><span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b><b class="pc">${x ? pf(x.a, 0) : ''}</b></div><div class="bb"><i style="width:${x ? Math.min(100, (x.a || 0) * 100) : 0}%"></i></div><div class="sub">${[x ? `🎯 <bdi>${nf(x.t)}</bdi>` : '', groL(a) ? `${gro(a)} <small dir="ltr">${groL(a)}</small>` : ''].filter(Boolean).join(' · ')}</div></div>`; }).join('')}</div></div>`;
+      }
+      return `<div class="kpis big pkg">${list.map(a => kc(...a)).join('')}</div>`;   // calm: quiet cards
+    };
     const qRow = one ? '' : `<h3 class="pkh">QTD ACH · ${L(`quarter ${qN} to date vs the quarter target`, `الربع ${qN} لحد النهارده مقارنة بتارجت الربع`)}</h3>
-      <div class="kpis big pkg">${QT.map(([n, kk, nm]) => { const t = qT(nm), v = val(P.qtd, kk);
-        return kc(n, 'QTD', kk, 0, P.qtd, undefined, P.lyq, t ? `🎯 <bdi>${nf(t)}</bdi>` : L('Quarter target incomplete', 'تارجت الربع ناقص'), t ? { t, a: v / t, fmt: x => nf(x) } : null); }).join('')}</div>`;
+      ${grp(QT.map(([n, kk, nm]) => { const t = qT(nm), v = val(P.qtd, kk);
+        return ka(n, 'QTD', kk, 0, P.qtd, undefined, P.lyq, t ? `🎯 <bdi>${nf(t)}</bdi>` : L('Quarter target incomplete', 'تارجت الربع ناقص'), t ? { t, a: v / t, fmt: x => nf(x) } : null); }))}`;
     perCard = `<section class="card pcmp"><h2><span>📊 ${L('KPIs', 'المؤشرات')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
       <h3 class="pkh">${L('Achievement · month to date', 'التحقيق · من أول الشهر')}</h3>
-      <div class="kpis big pkg">${[['Total', 'net', 'net'], ['Cash', 'cashAll', 'cash'], ['Insurance', 'ins', 'ins'], ['Wasfaty', 'was', 'was'], ['Avg/day', 'ads', 'ads']].map(([n, kk, tk]) => { const x = TG[tk], v = val(P.mtd, kk), df = x ? v - x.t : null;
-        return kc(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly, '', x && { ...x, a: x.t ? v / x.t : null }); }).join('')}</div>
+      ${grp([['Total', 'net', 'net'], ['Cash', 'cashAll', 'cash'], ['Insurance', 'ins', 'ins'], ['Wasfaty', 'was', 'was'], ['Avg/day', 'ads', 'ads']].map(([n, kk, tk]) => { const x = TG[tk], v = val(P.mtd, kk), df = x ? v - x.t : null;
+        return ka(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly, '', x && { ...x, a: x.t ? v / x.t : null }); }))}
       ${qRow}
       <h3 class="pkh">${L('Sales · year to date', 'المبيعات · من أول السنة')}</h3>
-      <div class="kpis big pkg">${SALES.map(([n, kk]) => kc(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy)).join('')}</div>
+      ${grp(SALES.map(([n, kk]) => ka(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy)))}
       <h3 class="pkh">${L('Performance KPIs', 'مؤشرات الأداء')}</h3>
-      <div class="kpis big pkg">${RAT.map(([n, kk, d]) => kc(n, 'MTD', kk, d, P.mtd, P.lm, P.ly)).join('')}</div>
+      ${grp(RAT.map(([n, kk, d]) => ka(n, 'MTD', kk, d, P.mtd, P.lm, P.ly)))}
       <details class="gloss"><summary>📖 ${L('What do these mean?', 'معنى المصطلحات')}</summary><dl>
         <dt dir="ltr">MTD</dt><dd>${L('Month to date: from the 1st of the month to the last day with data.', 'Month to date: من أول الشهر لحد آخر يوم فيه بيانات.')}</dd>
         <dt dir="ltr">QTD</dt><dd>${L('Quarter to date: from the start of the quarter (Jan, Apr, Jul, Oct) to the same day.', 'Quarter to date: من أول الربع (يناير، أبريل، يوليو، أكتوبر) لحد نفس اليوم.')}</dd>
