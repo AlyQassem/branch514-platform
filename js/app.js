@@ -1178,8 +1178,8 @@ function trkRows(k, allR = false) {
   const dayN = d => { d = d instanceof Date ? d : d ? pDate(String(d)) : null; return d && !isNaN(d) ? Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / dayMs) : Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / dayMs); };
   // Dr Ali 10 Dec: today's items first, then everything by amount (highest first)
   const tN = dayN(null);
-  for (const r of rows) { const dd = k === 'cash' ? r.due : k === 'ins' ? r.next : r.opens; r.isToday = !!dd && dayN(dd) === tN;
-    r.sort = [r.isToday ? 0 : 1, -(k === 'was' ? (r.openVal || r.cycle_value || 0) : k === 'cash' ? (r.value_last || 0) : (r.value || 0))]; }
+  for (const r of rows) { const dd = k === 'cash' ? r.due : k === 'ins' ? r.next : r.opens; r.isToday = !!dd && dayN(dd) === tN; r.dOff = dd ? dayN(dd) - tN : 0;   // days from today (− = overdue)
+    r.sort = [r.dOff === 0 ? 0 : r.dOff < 0 ? 1 : 2, Math.abs(r.dOff), -(k === 'was' ? (r.openVal || r.cycle_value || 0) : k === 'cash' ? (r.value_last || 0) : (r.value || 0))]; }
   const cmp = (a, b) => { for (let i = 0; i < a.sort.length; i++) if (a.sort[i] !== b.sort[i]) return a.sort[i] - b.sort[i]; return 0; };
   rows.sort(cmp);
   return rows;
@@ -1334,11 +1334,11 @@ function custTier(k, r) {
   return { n, rate, tot, rx, cls: t[0], lab: t[1], times };
 }
 // Wasfaty list in groups by prescription state: open now first, then past due, then opening soon
-function dayGroups(k, list) {   // cash / insurance: today first, then the rest by amount
-  const td = list.filter(r => r.isToday), rest = list.filter(r => !r.isToday);
-  if (!td.length) return `<div class="tgrid">${list.map(r => trkRow(k, r)).join('')}</div>`;
-  const blk = (cls, ic, lab, a) => !a.length ? '' : `<h3 class="tgh ${cls}"><span>${ic} ${esc(lab)}</span><b>${a.length}</b></h3><div class="tgrid">${a.map(r => trkRow(k, r)).join('')}</div>`;
-  return blk('open', '📅', L('Today', 'ميعادهم النهارده'), td) + blk('soon', '💰', L('The rest, by amount', 'الباقي بالترتيب حسب المبلغ'), rest);
+function dayGroups(k, list) {   // Dr Ali 10 Dec: grouped by day (today, then overdue, then coming days), highest amount first inside each day
+  const g = new Map(); for (const r of list) { const d = r.dOff || 0; if (!g.has(d)) g.set(d, []); g.get(d).push(r); }
+  if (g.size < 2) return `<div class="tgrid">${list.map(r => trkRow(k, r)).join('')}</div>`;
+  const lab = d => d === 0 ? ['📅', L('Today', 'النهارده'), 'open'] : d === -1 ? ['🔴', L('Yesterday (1 d overdue)', 'امبارح (فات بيوم)'), 'late'] : d < 0 ? ['🔴', L(`${-d} d overdue`, `فات ميعادهم بـ ${-d} يوم`), 'late'] : d === 1 ? ['⏳', L('Tomorrow', 'بكره'), 'soon'] : ['⏳', L(`In ${d} d`, `بعد ${d} يوم`), 'soon'];
+  return [...g.entries()].map(([d, a]) => { const [ic, t, cls] = lab(d); return `<h3 class="tgh ${cls}"><span>${ic} ${esc(t)}</span><b>${a.length}</b></h3><div class="tgrid">${a.map(r => trkRow(k, r)).join('')}</div>`; }).join('');
 }
 function wasGroups(list) {
   const g = { open: [], late: [], soon: [] };
