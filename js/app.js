@@ -64,7 +64,7 @@ function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
 let lastUpd = null, lastUpdBusy = false;
 function lastUpdText() {
   if (!S.isCloud() || isStaff(user())) return '';
-  if (lastUpd === null && !lastUpdBusy) { lastUpdBusy = true; S.datasetInfo().then(d => { const xs = (d || []).filter(x => !/^cfg_/.test(x.name) && x.updated_at); lastUpd = xs.reduce((a, x) => (!a || x.updated_at > a.updated_at ? x : a), null) || false; lastUpdBusy = false; shell(); }).catch(() => { lastUpd = false; lastUpdBusy = false; }); }
+  if (lastUpd === null && !lastUpdBusy) { lastUpdBusy = true; S.datasetInfo().then(d => { const xs = (d || []).filter(x => !/^cfg_/.test(x.name) && !['urgent_done', 'bot_runs'].includes(x.name) && x.updated_at); lastUpd = xs.reduce((a, x) => (!a || x.updated_at > a.updated_at ? x : a), null) || false; lastUpdBusy = false; shell(); if (route() === 'home') render(); }).catch(() => { lastUpd = false; lastUpdBusy = false; }); }
   if (!lastUpd) return '';
   const loc2 = AR() ? 'ar-EG-u-nu-latn' : 'en-GB', d = new Date(lastUpd.updated_at);
   const when = d.toLocaleString(loc2, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -144,7 +144,14 @@ function home() {
     ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
     ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
   const quick = isStaff(u) ? '' : `<section class="card qwrap"><h2><span>${L('All pages', 'كل الصفحات')}</span></h2><div class="qa qa2">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}" title="${esc(d)}">${svg(ICON[p])}<b>${esc(tn(p))}</b></a>`).join('')}</div></section>`;
-  return heroBlock(t('hi')(nm(u)), dayLong(day)) + (isStaff(u) ? '' : todayPulse()) + `
+  // review 10 Dec: warn when nobody updated the numbers for > 30 h, and remind the admin of the weekly backup
+  let warn = '';
+  if (S.isCloud() && !isStaff(u)) { if (lastUpd === null) lastUpdText();
+    if (lastUpd && Date.now() - new Date(lastUpd.updated_at) > 30 * 36e5) { const h_ = Math.floor((Date.now() - new Date(lastUpd.updated_at)) / 36e5);
+      warn += `<section class="card warnbox stale"><b>⏰ ${L(`The numbers are ${h_ >= 48 ? Math.floor(h_ / 24) + ' days' : h_ + ' hours'} old`, `الأرقام قديمة من ${h_ >= 48 ? Math.floor(h_ / 24) + ' يوم' : h_ + ' ساعة'}`)}</b><p class="note">${L('Upload today’s reports and press «Update numbers now» so the follow-up lists and cards are right.', 'ارفع تقارير النهارده ودوس «حدّث الأرقام دلوقتي» علشان قوايم المتابعة والكروت تبقى صح.')}</p>${can('upload') ? `<a class="btn sm" href="#reports">${L('Go to Reports', 'روح للتقارير')}</a>` : ''}</section>`; }
+    if (u.role === 'admin') { need(['cfg_backup']); const bk = DS.cfg_backup, ag = bk && bk.at ? (Date.now() - new Date(bk.at)) / 864e5 : null;
+      if (DS.cfg_backup !== undefined && (ag === null || ag > 7)) warn += `<section class="card warnbox stale"><b>💾 ${ag === null ? L('No backup yet', 'لسه مفيش نسخة احتياطية') : L(`Last backup ${Math.floor(ag)} days ago`, `آخر نسخة احتياطية من ${Math.floor(ag)} يوم`)}</b><p class="note">${L('One click in Settings downloads everything the team typed.', 'دوسة واحدة في الإعدادات بتحمّل كل اللي الفريق كتبه.')}</p><a class="btn sm" href="#settings">${L('Back up now', 'اعمل نسخة دلوقتي')}</a></section>`; } }
+  return heroBlock(t('hi')(nm(u)), dayLong(day)) + warn + (isStaff(u) ? '' : todayPulse()) + `
   <section class="grid2">
     <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div><span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
     <div class="card" ${can('callWorker') ? '' : 'hidden'}><h2>${user().lang === 'ar' ? 'استدعاء عامل على الواتس' : 'Call a worker on WhatsApp'}</h2><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
@@ -260,6 +267,15 @@ function beat() { if (S.isCloud() && S.me() && document.visibilityState === 'vis
 setInterval(beat, 120000); document.addEventListener('visibilitychange', beat);
 function ago(ts) { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000));
   if (m < 2) return L('now', 'دلوقتي'); if (m < 60) return L(`${m} min ago`, `من ${m} دقيقة`); const h = Math.round(m / 60); if (h < 24) return L(`${h} h ago`, `من ${h} ساعة`); const d = Math.round(h / 24); return L(`${d} d ago`, `من ${d} يوم`); }
+// weekly backup card (admin)
+let bkMsg = '';
+function backupCard() {
+  const last = DS.cfg_backup, age = last && last.at ? (Date.now() - new Date(last.at)) / 864e5 : null;
+  return `<section class="card bkcard"><h2><span>💾 ${L('Backup', 'النسخة الاحتياطية')}</span><small>${last && last.at ? L(`last: ${fmtDT(new Date(last.at))}`, `آخر نسخة: ${fmtDT(new Date(last.at))}`) : L('never made', 'لسه متعملتش')}</small></h2>
+    <p class="note">${L('The free Supabase plan keeps no backups. Once a week, download one file with everything the team typed (call results, shifts, tasks, settings, targets, users). Keep it on your PC or Drive: it contains patient names and mobiles, so do not share it.', 'خطة Supabase المجانية مفيهاش نسخ احتياطي. مرة في الأسبوع حمّل ملف واحد فيه كل اللي الفريق كتبه (نتايج الاتصال، الشيفتات، المهام، الإعدادات، التارجت، اليوزرات). احفظه على جهازك أو الدرايف، وماتبعتهوش لحد لأن فيه أسماء وأرقام مرضى.')}</p>
+    ${age === null || age > 7 ? `<p class="warnline">⚠️ ${age === null ? L('No backup yet.', 'لسه مفيش ولا نسخة.') : L(`The last backup is ${Math.floor(age)} days old.`, `آخر نسخة من ${Math.floor(age)} يوم.`)}</p>` : ''}
+    <div class="row"><button type="button" class="btn" id="bkGo">💾 ${L('Download backup now', 'حمّل نسخة دلوقتي')}</button>${bkMsg ? `<small class="note">${esc(bkMsg)}</small>` : ''}</div></section>`;
+}
 // admin «system check» (Dr Ali 10 Dec: which parts still need an SQL file or a run to work)
 let HC, hcBusy = false;
 const HC_SQL = [['03', 'Reports center (upload + storage)', 'مركز التقارير (الرفع والتخزين)'], ['04', 'Login by employee number', 'الدخول بالرقم الوظيفي'], ['08', 'Saving call results in the follow-up pages', 'حفظ نتايج الاتصال في صفحات المتابعة'],
@@ -296,11 +312,12 @@ function seenCard() {
     <div class="row" style="margin-top:12px"><button class="btn ghost sm" id="seenRf">🔄 ${L('Refresh', 'حدّث')}</button></div></section>`;
 }
 function settings() {
+  if (user().role === 'admin' && S.isCloud()) need(['cfg_backup']);
   const u = user(), staff = S.get().people.filter(p => p.active && isStaff(p));
   return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="palgrid">${PALS.map(([id, g, n, na]) => `<button type="button" class="palcard" data-pick="${id}" aria-pressed="${id === u.pal}"><span class="pc-prev" style="background:${g}"><i></i><i></i><i></i></span><span class="pc-n">${esc(u.lang === 'ar' ? na : n)}</span></button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
-  ${u.role === 'admin' && S.isCloud() ? healthCard() + seenCard() : ''}
+  ${u.role === 'admin' && S.isCloud() ? backupCard() + healthCard() + seenCard() : ''}
   ${u.role === 'admin' ? permsCard() : ''}
   ${S.isCloud() && u.role === 'admin' ? `<form class="card" id="fAdminPw"><h2>${L('Set a team member’s password', 'غيّر باسورد حد في الفريق')}</h2><p class="note">${L('For a forgotten password or a new member. Send it privately; they can change it in My settings.', 'لو حد نسي الباسورد أو عضو جديد. ابعتهوله على الخاص، ويقدر يغيّره من إعداداتي.')}</p><div class="row"><label class="fld">${L('Who', 'مين')}<select name="who">${S.get().people.filter(p => p.active && p.id !== u.id).map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></label><label class="fld" style="flex:1">${L('New password (8+ characters)', 'باسورد جديد (٨ على الأقل)')}<input name="pw" minlength="8" required dir="ltr" autocomplete="off"></label><button class="btn">${esc(t('save'))}</button></div></form>` : ''}
   ${S.isCloud() ? `<section class="card"><h2><span>🚪 ${L('Sessions', 'الأجهزة المسجّل عليها')}</span></h2><p class="note">${L('«Sign out» in the top bar signs out THIS device only. Use this if you opened your account on a device you don’t trust: every device (this one too) is signed out within about an hour at most, most at once.', 'زرار «خروج» فوق بيخرّج الجهاز ده بس. استخدم الزرار ده لو فتحت حسابك على جهاز مش بتاعك: كل الأجهزة (والجهاز ده كمان) بتخرج، أغلبها على طول وأقصاها خلال ساعة.')}</p><div class="row"><button class="btn ghost" id="outAll">${L('Sign out of all devices', 'اخرج من كل الأجهزة')}</button></div></section>` : ''}
@@ -1620,6 +1637,12 @@ document.addEventListener('click', e => { const t_ = e.target.closest && e.targe
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tc) { e.preventDefault(); tcToggle(e.target); } });
 async function onClick(e) {
   if (e.target.closest('#hcAgain')) { HC = undefined; return render(); }
+  if (e.target.closest('#bkGo')) { const b0 = e.target.closest('#bkGo'); b0.disabled = true;
+    try { const data = await S.backup(t_ => { b0.textContent = '⏳ ' + t_; }); const txt = JSON.stringify(data), n = Object.values(data.tables).reduce((a, x) => a + x.length, 0);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `branch514-backup-${todayStr()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      DS.cfg_backup = { at: data.made_at, by: me, rows: n }; bkMsg = L(`Saved ✓ ${nf(n)} rows${Object.keys(data.skipped).length ? ' · skipped: ' + Object.keys(data.skipped).join(', ') : ''}`, `اتحفظت ✓ ${nf(n)} صف${Object.keys(data.skipped).length ? ' · اتخطّى: ' + Object.keys(data.skipped).join('، ') : ''}`); }
+    catch (x) { bkMsg = L('Backup failed: ', 'النسخة فشلت: ') + (x.message || x); }
+    return render(); }
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
   if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }

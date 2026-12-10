@@ -1,6 +1,6 @@
 // Branch 514 app shell. Network first (always the newest version when online), cached copy when offline.
 // Only this site's own files are cached: logins, data and report files (Supabase) and the Python engine are never stored here.
-const CACHE = 'p514-v72';
+const CACHE = 'p514-v73';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

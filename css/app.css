@@ -1556,3 +1556,5 @@ html.calm main *,html.calm main *::before,html.calm main *::after{animation:none
 [data-fam=calm] main .heroMark{opacity:.55}
 [data-fam=royal] main .hero::after{inset:auto!important;left:24px!important;right:24px!important;bottom:0!important;top:auto!important;width:auto!important;height:2px!important;animation:none!important;transform:none!important;border-radius:0!important;opacity:1!important}
 [data-fam=saffron] main .hero::before{height:auto!important;width:6px!important;top:18px!important;bottom:18px!important;animation:none!important;filter:none!important;opacity:1!important}
+.warnbox.stale{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.warnbox.stale .note{flex:1 1 260px;margin:0}
+.bkcard .warnline{color:var(--hot);font-weight:700;margin:6px 0 10px}

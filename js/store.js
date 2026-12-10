@@ -103,6 +103,16 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       const j = await q('bot_jobs', 'id'), st = await q('bot_status', '*'); out['11'] = j.ok && st.ok ? { ok: true } : (j.ok ? st : j);
       out['12'] = await q('tracking_actions', 'extra'); out['13'] = await q('bot_phones', 'pkey'); out['15'] = await q('user_seen', 'key');
       return out; },
+    // weekly backup (10 Dec): everything that can't be rebuilt from the report files → one JSON file on the admin's device
+    async backup(progress) { if (!cloud) return null;
+      const T = ['people', 'roster_rotation', 'roster_overrides', 'roster_away', 'tasks', 'task_done', 'call_templates', 'tracking_actions', 'bot_phones', 'bot_jobs', 'report_files', 'report_types', 'user_seen'];
+      const out = { app: 'branch514-platform', made_at: new Date().toISOString(), made_by: myKey, tables: {}, skipped: {} };
+      const all = async (t, cols = '*', f) => { const rows = []; for (let from = 0; ; from += 1000) { let b = sb.from(t).select(cols).range(from, from + 999); if (f) b = f(b); const r = await b; if (r.error) throw r.error; rows.push(...(r.data || [])); if (!r.data || r.data.length < 1000) break; } return rows; };
+      for (const t of T) { if (progress) progress(t); try { out.tables[t] = await all(t); } catch (e) { out.skipped[t] = e.message || String(e); } }
+      if (progress) progress('datasets');   // only settings + team work; the big datasets are rebuilt by «Update numbers now»
+      try { out.tables.datasets = await all('datasets', '*', b => b.or('name.like.cfg_%,name.eq.urgent_done,name.eq.bot_runs')); } catch (e) { out.skipped.datasets = e.message || String(e); }
+      try { await sb.from('datasets').upsert({ name: 'cfg_backup', audience: 'pharm', data: { at: out.made_at, by: myKey, rows: Object.values(out.tables).reduce((a, x) => a + x.length, 0) }, updated_by: myKey, updated_at: out.made_at }); } catch (e) {}
+      return out; },
     async seenList() { if (!cloud) return []; const r = await sb.from('user_seen').select('*').order('last_seen', { ascending: false });
       if (r.error) { if (/user_seen|does not exist|schema cache/i.test(r.error.message || '')) return null; throw r.error; } return r.data; },
     async reset() { if (!cloud) { db = clone(SEED); demoSave(); } },
