@@ -225,20 +225,24 @@ function tasks() {
   const mine = isStaff(u) ? D.tasks.filter(x => x.who === u.id) : D.tasks;
   const visible = mine.filter(x => x.every === 'daily' || dow === 0 || D.done[day + '|' + x.id]);
   const n = visible.filter(x => D.done[day + '|' + x.id]).length;
-  return heroBlock(t('hi')(nm(u)), day) + `<section class="card"><h2><span>${esc(isStaff(u) ? t('tasksT') : t('allT'))}</span><small>${esc(t('doneN')(n, visible.length))}</small></h2>
+  const pct = visible.length ? Math.round(n / visible.length * 100) : 0;   // review 10 Dec: own title (staff keep the greeting) + progress bar
+  return heroBlock(isStaff(u) ? t('hi')(nm(u)) : tn('tasks'), dayLong(day)) + `<section class="card"><h2><span>${esc(isStaff(u) ? t('tasksT') : t('allT'))}</span><small>${esc(t('doneN')(n, visible.length))}</small></h2>
+  ${visible.length ? `<div class="tkprog"><i style="width:${pct}%"></i><b dir="ltr">${pct}%</b></div>` : ''}
   ${visible.length ? visible.map(x => { const ok = D.done[day + '|' + x.id]; const w = S.person(x.who);
     return `<div class="task"><span class="ic">${svg(ICON[x.icon] || ICON.tasks)}</span><div><b>${esc(loc(x.title))}</b>${u.lang !== 'en' && x.title.en !== loc(x.title) ? `<br><span class="note">${esc(x.title.en)}</span>` : ''}<br><span class="note">${esc(x.every === 'daily' ? t('daily') : t('weekly'))}${isStaff(u) ? '' : ' · ' + esc(w ? nm(w) : '')}</span></div><button class="check ${ok ? 'done' : ''}" data-task="${x.id}" aria-label="done" aria-pressed="${!!ok}">${ok ? '✓' : ''}</button></div>`; }).join('') : `<div class="empty">—</div>`}</section>`;
 }
 
 // ---------- Settings ----------
-function permsCard() {
+function permsCard() {   // review 10 Dec: one card per user with switches grouped like the menu (was a wide table with vertical headers)
   const ppl = S.get().people.filter(p => p.active && p.role !== 'admin');
-  const cols = [...PG_ALL.map(p => [p, tn(p)]), ...ACTS.map(([k, en, ar]) => [k, L(en, ar)])];
-  const cell = (p, k, i) => { const v = can(k, p), d = permDef(p.role, k); return `<td class="${i === PG_ALL.length ? 'sep' : ''}"><label class="pchk ${v !== d ? 'chg' : ''}" title="${esc(nm(p))} · ${esc(cols.find(c => c[0] === k)[1])}"><input type="checkbox" name="${esc(p.id)}|${k}" ${v ? 'checked' : ''}><i></i></label></td>`; };
+  const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock'], 'st'],
+    [L('Admin', 'الإدارة'), ['reports', 'area', 'shifts', 'tasks'], 'ad'], [L('Actions', 'الصلاحيات الإضافية'), ACTS.map(a => a[0]), 'act']];
+  const lbl = k => { const a = ACTS.find(x => x[0] === k); return a ? L(a[1], a[2]) : tn(k); };
+  const sw = (p, k) => { const v = can(k, p), d = permDef(p.role, k); return `<label class="psw ${v !== d ? 'chg' : ''}"><input type="checkbox" name="${esc(p.id)}|${k}" ${v ? 'checked' : ''}><i></i><span>${ICON[k] ? svg(ICON[k]) : ''}${esc(lbl(k))}</span></label>`; };
   return `<form class="card" id="fPerms"><h2><span>🔐 ${L('Permissions for each user', 'صلاحيات كل يوزر')}</span><small>${ppl.length}</small></h2>
-    <p class="note">${L('Tick what each person can open and do. The admin always has everything. A dot marks a change from the role’s default.', 'علّم على اللي كل واحد يقدر يفتحه ويعمله. الأدمن دايمًا معاه كل حاجة. النقطة معناها إنها متغيرة عن الافتراضي بتاع الدور.')}</p>
-    <div class="scroll"><table class="ptab"><thead><tr><th>${L('User', 'اليوزر')}</th>${cols.map(([k, n], i) => `<th class="${i === PG_ALL.length ? 'sep' : ''}"><span>${esc(n)}</span></th>`).join('')}</tr></thead>
-    <tbody>${ppl.map(p => `<tr><th><b>${esc(nm(p))}</b><small>${esc(t('role')[p.role])}</small></th>${cols.map(([k], i) => cell(p, k, i)).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="note">${L('Switch on what each person can open and do. The admin always has everything. An orange dot marks a change from the role’s default.', 'شغّل اللي كل واحد يقدر يفتحه ويعمله. الأدمن دايمًا معاه كل حاجة. النقطة البرتقاني معناها إنها متغيرة عن الافتراضي بتاع الدور.')}</p>
+    <div class="pcards">${ppl.map(p => `<div class="pucard"><div class="pu-h"><span class="av">${esc((nm(p).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><b>${esc(nm(p))}</b><small>${esc(t('role')[p.role])}</small><span class="pu-n">${[...PG_ALL, ...ACTS.map(a => a[0])].filter(k => can(k, p)).length}</span></div>
+      ${GR.map(([h, ks, sk]) => { const xs = ks.filter(k => PG_ALL.includes(k) || ACTS.some(a => a[0] === k)); return xs.length ? `<div class="pu-g" data-sec="${sk}"><small>${esc(h)}</small><div class="pu-sw">${xs.map(k => sw(p, k)).join('')}</div></div>` : ''; }).join('')}</div>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="permsDef">↺ ${L('Back to role defaults', 'رجّع الافتراضي')}</button></div>
     <p class="note">${L('Note: hiding a page is a screen-level control. The patient and sales data stay protected by the database rules for each role.', 'ملحوظة: إخفاء الصفحة تحكم على مستوى الشاشة. حماية بيانات المرضى والمبيعات نفسها في قواعد قاعدة البيانات حسب الدور.')}</p></form>`;
 }
@@ -268,7 +272,7 @@ function seenCard() {
 }
 function settings() {
   const u = user(), staff = S.get().people.filter(p => p.active && isStaff(p));
-  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n, na]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${esc(AR() ? na : n)}</button>`).join('')}</div>
+  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="palgrid">${PALS.map(([id, g, n, na]) => `<button type="button" class="palcard" data-pick="${id}" aria-pressed="${id === u.pal}"><span class="pc-prev" style="background:${g}"><i></i><i></i><i></i></span><span class="pc-n">${esc(u.lang === 'ar' ? na : n)}</span></button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
   ${u.role === 'admin' && S.isCloud() ? seenCard() : ''}
@@ -348,10 +352,12 @@ function reports() {
       <div id="runWrap">${runBox()}</div></div>
   </section>
   <section class="card"><h2><span>${L('Files on the platform', 'الملفات اللي على المنصة')}</span><small>${(repList || []).length}</small></h2>
-    <div class="scroll"><table class="stack"><thead><tr><th>${L('Report', 'التقرير')}</th><th>${L('Files', 'ملفات')}</th><th>${L('Latest month', 'آخر شهر')}</th><th>${L('Last upload', 'آخر رفع')}</th></tr></thead><tbody>
-    ${Reports.FOLDERS.map(f => { const r = byFolder[f.id] || []; const lu = r.reduce((a, x) => (!a || x.uploaded_at > a.uploaded_at ? x : a), null); const lm = r.map(x => x.period).filter(Boolean).sort().pop();
-      return `<tr><td>${esc(L(f.en, f.ar))}</td><td>${r.length || '—'}</td><td>${lm || (r.length ? '✓' : '—')}</td><td>${lu ? esc(lu.uploaded_at.slice(0, 16).replace('T', ' ') + ' · ' + lu.uploaded_by) : '—'}</td></tr>`; }).join('')}
-    </tbody></table></div></section>`;
+    ${(() => { const up = Reports.FOLDERS.filter(f => (byFolder[f.id] || []).length), no = Reports.FOLDERS.filter(f => !(byFolder[f.id] || []).length);   // review 10 Dec: uploaded types as cards, the rest folded
+      const card = f => { const r = byFolder[f.id]; const lu = r.reduce((a, x) => (!a || x.uploaded_at > a.uploaded_at ? x : a), null); const lm = r.map(x => x.period).filter(Boolean).sort().pop(); const age = lu ? (Date.now() - new Date(lu.uploaded_at)) / 864e5 : 99;
+        return `<div class="rfc ${age < 1.5 ? 'fresh' : age < 4 ? 'mid' : 'old'}"><b>${esc(L(f.en, f.ar))}</b><span class="rf-n">${r.length} ${L('files', 'ملف')}${lm ? ' · ' + esc(lm) : ''}</span><small>${lu ? esc(lu.uploaded_at.slice(0, 16).replace('T', ' ') + ' · ' + lu.uploaded_by) : ''}</small></div>`; };
+      return (up.length ? `<div class="rfgrid">${up.map(card).join('')}</div>` : `<p class="empty">${L('No files yet.', 'لسه مفيش ملفات.')}</p>`)
+        + (no.length ? `<details class="rfno"><summary>${L(`Not uploaded yet (${no.length})`, `لسه مارفعتش (${no.length})`)}</summary><div class="rfchips">${no.map(f => `<span>${esc(L(f.en, f.ar))}</span>`).join('')}</div></details>` : ''); })()}
+    </section>`;
 }
 async function doUpload() {
   busy = true; const todo = pending.filter(p => p.folder).length; let n = 0, bad = 0; pickMsg = '';
@@ -772,7 +778,7 @@ function branch() {
   const tgtTable = `<section class="card tgtcard"><h2><span>🎯 ${L('Targets', 'التارجت')}</span><small>${scopeLabel()}</small></h2>
     ${ym ? '' : `<p class="note">⚠️ ${L('Pick a month to compare with the sales targets.', 'اختار شهر عشان المقارنة بتارجت المبيعات.')}</p>`}
     <div class="ggrid sales">${TGL.slice(0, 5).map((r, i) => gcard([r[0], ['Total', 'Cash', 'Insurance', 'Wasfaty', 'Avg/day'][i]])).join('')}</div>
-    <p class="note">${L('Targets from the company target file. MTD target = month target × days passed ÷ days in month; the achievement is in the KPI cards below. Avg/day target = month target ÷ days in month. Cash includes online. The other KPIs below are actuals, not targets.', 'التارجت من ملف تارجت الشركة. تارجت الـ MTD = تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر، والتحقيق في كروت المؤشرات تحت. تارجت Avg/day = تارجت الشهر ÷ أيام الشهر. الكاش شامل الأونلاين. باقي المؤشرات تحت هي حقايق (الفعلي) مش تارجت.')}</p>
+    <details class="infonote"><summary>ⓘ ${L('How it is calculated', 'إزاي بتتحسب')}</summary><p class="note">${L('Targets from the company target file. MTD target = month target × days passed ÷ days in month; the achievement is in the KPI cards below. Avg/day target = month target ÷ days in month. Cash includes online. The other KPIs below are actuals, not targets.', 'التارجت من ملف تارجت الشركة. تارجت الـ MTD = تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر، والتحقيق في كروت المؤشرات تحت. تارجت Avg/day = تارجت الشهر ÷ أيام الشهر. الكاش شامل الأونلاين. باقي المؤشرات تحت هي حقايق (الفعلي) مش تارجت.')}</p></details>
 </section>`;
   const tiles = `<div class="kpis big">
     ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Month target', 'تارجت الشهر')} ${nf(tTot.target_full)} · ${L('to date', 'لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`)}
@@ -806,7 +812,7 @@ function branch() {
     const grw = (a, b, d) => { if (a == null || b == null || !b) return `<span class="note" title="${esc(L('No data for that period yet', 'مفيش بيانات للفترة دي'))}">—</span>`;
       if (d === 'p') { const x = (a - b) * 100; return `<b dir="ltr" class="${x >= 0 ? 'up' : 'dn'}">${x >= 0 ? '▲' : '▼'} ${nf(Math.abs(x), 1)} pt</b>`; }
       const g = a / b - 1; return `<b dir="ltr" class="${g >= 0 ? 'up' : 'dn'}">${g >= 0 ? '▲' : '▼'} ${pf(Math.abs(g), 1)}</b>`; };
-    const lyNote = !P.ly && !P.lyy ? `<p class="note">ℹ️ ${L('LYGR% needs last year’s data: the branch opened on 7 May 2026, so it starts showing from May 2027.', 'LYGR% محتاج بيانات السنة اللي فاتت: الفرع فتح ٧ مايو ٢٠٢٦، فهيبدأ يظهر من مايو ٢٠٢٧.')}</p>` : '';
+    const lyNote = !P.ly && !P.lyy ? `<details class="infonote"><summary>ⓘ ${L('About LYGR%', 'عن LYGR%')}</summary><p class="note">${L('LYGR% needs last year’s data: the branch opened on 7 May 2026, so it starts showing from May 2027.', 'LYGR% محتاج بيانات السنة اللي فاتت: الفرع فتح ٧ مايو ٢٠٢٦، فهيبدأ يظهر من مايو ٢٠٢٧.')}</p></details>` : '';
     const qN = Math.floor((mm - 1) / 3) + 1;
     // KPI cards named by period (Total Sales MTD / YTD …), each with its growth vs last month (LMGR%) and last year (LYGR%)
     const chip = (lab, a, b, d) => `<span class="gchip"><i dir="ltr">${lab}</i>${grw(a, b, d)}</span>`;
