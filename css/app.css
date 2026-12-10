@@ -1474,3 +1474,85 @@ html.calm main *,html.calm main *::before,html.calm main *::after{animation:none
 #qk .qkf{display:flex;flex-wrap:wrap;gap:14px;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
 @media (max-width:760px){#qk{padding-top:10px}#qk .qkf{display:none}#qk .qki kbd{display:none}}
 @media (prefers-reduced-motion: reduce){#qk,#qk .qkbox{transition:none}}
+/* ===== 10 Dec (Dr Ali): EVERY page changes character with the style family (not only colours) =====
+   royal = private-bank ledger · ocean = glass cockpit · saffron = bold editorial · calm = quiet paper */
+
+/* ---------- ROYAL: square-ish, hairlines, serif headings, gold rules, ledger tables ---------- */
+[data-fam=royal] main .card,[data-fam=royal] main .hero{border-radius:8px}
+[data-fam=royal] main .card{border:1px solid color-mix(in srgb,#C9A55A 26%,var(--line));box-shadow:0 1px 0 color-mix(in srgb,#C9A55A 22%,transparent),0 18px 40px -30px rgba(0,0,0,.55)}
+[data-fam=royal] main .hero{border:1px solid color-mix(in srgb,#C9A55A 30%,var(--line))}
+[data-fam=royal] main .hero::after{content:"";position:absolute;inset:auto 24px 0 24px;height:2px;background:linear-gradient(90deg,transparent,#C9A55A,var(--acc2),#C9A55A,transparent)}
+[data-fam=royal] main .hero h1{font-family:'Playfair Display','El Messiri',serif;letter-spacing:.01em}
+[dir=rtl][data-fam=royal] main .hero h1{font-family:'El Messiri','Playfair Display',serif}
+[data-fam=royal] main .card>h2{padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,#C9A55A 28%,transparent)}
+[data-fam=royal] main .card>h2>span:first-child{font-family:'Playfair Display','El Messiri',serif;letter-spacing:.02em}
+[dir=rtl][data-fam=royal] main .card>h2>span:first-child{font-family:'El Messiri','Playfair Display',serif}
+[data-fam=royal] main th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,#C9A55A 70%,var(--mut));border-bottom:1px solid color-mix(in srgb,#C9A55A 40%,transparent)}
+[data-fam=royal] main tbody tr:hover td{background:color-mix(in srgb,#C9A55A 6%,transparent)}
+[data-fam=royal] main td.num,[data-fam=royal] main .kpi b{font-family:'Playfair Display','El Messiri',serif;font-variant-numeric:tabular-nums lining-nums}
+[data-fam=royal] main .kpi{border-radius:6px;border:1px solid color-mix(in srgb,#C9A55A 26%,var(--line));text-align:center}
+[data-fam=royal] main .kpi::before{inset:0 0 auto 0;width:auto;height:2px;background:linear-gradient(90deg,transparent,#C9A55A,transparent)}
+[data-fam=royal] main .kpi>span{letter-spacing:.1em;text-transform:uppercase;font-size:11.5px}
+[data-fam=royal] main .btn{border-radius:6px;letter-spacing:.04em}
+[data-fam=royal] main .btn:not(.ghost){background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 92%,#fff),var(--acc));box-shadow:inset 0 0 0 1px color-mix(in srgb,#C9A55A 40%,transparent)}
+[data-fam=royal] main .pill,[data-fam=royal] main .tag,[data-fam=royal] main .fc{border-radius:4px}
+[data-fam=royal] main .trow,[data-fam=royal] main .ivc{border-radius:6px;border-inline-start:3px solid color-mix(in srgb,#C9A55A 60%,transparent)}
+[data-fam=royal] main input:not([type=checkbox]):not([type=radio]),[data-fam=royal] main select,[data-fam=royal] main textarea{border-radius:4px}
+[data-fam=royal][data-mode=day] main .card{background:#fff}
+
+/* ---------- OCEAN: glass, big radii, gradient borders, glow ---------- */
+[data-fam=ocean] main .card,[data-fam=ocean] main .hero{border-radius:26px;border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(140deg,color-mix(in srgb,#2DA8E3 55%,transparent),color-mix(in srgb,#27B9AF 10%,transparent) 45%,color-mix(in srgb,#2DA8E3 35%,transparent)) border-box;backdrop-filter:blur(18px) saturate(1.2)}
+[data-fam=ocean] main .hero{background:var(--hero) padding-box,linear-gradient(140deg,#2DA8E3,color-mix(in srgb,#27B9AF 30%,transparent) 50%,#2DA8E3) border-box}
+[data-fam=ocean] main .card>h2>span:first-child{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,#2DA8E3 70%,var(--ink)));-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-fam=ocean] main .kpi{border-radius:20px;border:1px solid color-mix(in srgb,#2DA8E3 30%,transparent);background:color-mix(in srgb,#2DA8E3 7%,var(--card2))}
+[data-fam=ocean] main .kpi::before{inset:auto -40px -60px auto;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,#2DA8E3 30%,transparent),transparent 70%)}
+[data-fam=ocean] main .kpi b{background:linear-gradient(90deg,#2DA8E3,#27B9AF);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-fam=ocean][data-mode=day] main .kpi b{background:linear-gradient(90deg,#0F7FB5,#14958C);-webkit-background-clip:text;background-clip:text}
+[data-fam=ocean] main th{background:color-mix(in srgb,#2DA8E3 9%,transparent);border-bottom:0}
+[data-fam=ocean] main thead th:first-child{border-start-start-radius:12px;border-end-start-radius:12px}[data-fam=ocean] main thead th:last-child{border-start-end-radius:12px;border-end-end-radius:12px}
+[data-fam=ocean] main td{border-bottom:1px solid color-mix(in srgb,#2DA8E3 12%,transparent)}
+[data-fam=ocean] main .btn:not(.ghost){background:linear-gradient(90deg,#2DA8E3,#27B9AF);color:#fff;box-shadow:0 10px 24px -12px color-mix(in srgb,#2DA8E3 80%,transparent)}
+[data-fam=ocean] main .btn.ghost{backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,#2DA8E3 35%,transparent)}
+[data-fam=ocean] main .trow,[data-fam=ocean] main .ivc{border-radius:22px;backdrop-filter:blur(12px);box-shadow:0 0 0 1px color-mix(in srgb,#2DA8E3 22%,transparent)}
+[data-fam=ocean] main .trow:hover{box-shadow:0 0 0 1px color-mix(in srgb,#2DA8E3 45%,transparent),0 18px 40px -20px color-mix(in srgb,#2DA8E3 55%,transparent)}
+[data-fam=ocean] main input:not([type=checkbox]):not([type=radio]),[data-fam=ocean] main select,[data-fam=ocean] main textarea{border-radius:14px;backdrop-filter:blur(8px)}
+
+/* ---------- SAFFRON: asymmetric corners, heavy type, warm bands, bars before headings ---------- */
+[data-fam=saffron] main .card{border-radius:22px 22px 22px 6px;border:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,#F39A1E 22%,transparent),0 22px 40px -30px rgba(120,60,0,.55)}
+[dir=rtl][data-fam=saffron] main .card{border-radius:22px 22px 6px 22px}
+[data-fam=saffron] main .hero{border-radius:28px 28px 28px 8px;background:linear-gradient(120deg,color-mix(in srgb,#F39A1E 26%,var(--card)),var(--card) 55%)}
+[dir=rtl][data-fam=saffron] main .hero{border-radius:28px 28px 8px 28px}
+[data-fam=saffron] main .hero h1{font-weight:900;letter-spacing:-.02em;font-size:clamp(28px,3.6vw,44px)}
+[data-fam=saffron] main .hero::before{content:"";position:absolute;inset-inline-start:0;top:18px;bottom:18px;width:6px;border-radius:0 6px 6px 0;background:linear-gradient(180deg,#F39A1E,#FFC04D)}
+[dir=rtl][data-fam=saffron] main .hero::before{border-radius:6px 0 0 6px}
+[data-fam=saffron] main .card>h2>span:first-child{font-weight:900}
+[data-fam=saffron] main .card>h2>span:first-child::before{content:"";display:inline-block;width:16px;height:6px;border-radius:3px;background:linear-gradient(90deg,#F39A1E,#FFC04D);margin-inline-end:8px;vertical-align:middle}
+[data-fam=saffron] main .kpi{border:0;border-radius:16px 16px 16px 4px;background:linear-gradient(135deg,color-mix(in srgb,#F39A1E 12%,var(--card2)),var(--card2) 60%)}
+[dir=rtl][data-fam=saffron] main .kpi{border-radius:16px 16px 4px 16px}
+[data-fam=saffron] main .kpi::before{inset:auto 0 0 0;width:auto;height:5px;background:linear-gradient(90deg,#F39A1E,#FFC04D)}
+[data-fam=saffron] main .kpi b{font-weight:900;letter-spacing:-.02em}
+[data-fam=saffron] main th{background:linear-gradient(90deg,color-mix(in srgb,#F39A1E 18%,transparent),transparent);font-weight:900;border-bottom:2px solid #F39A1E}
+[data-fam=saffron] main tbody tr:nth-child(even) td{background:color-mix(in srgb,#F39A1E 4%,transparent)}
+[data-fam=saffron] main .btn:not(.ghost){background:linear-gradient(135deg,#F39A1E,#FFC04D);color:#2a1600;border-radius:14px 14px 14px 4px;font-weight:900}
+[dir=rtl][data-fam=saffron] main .btn:not(.ghost){border-radius:14px 14px 4px 14px}
+[data-fam=saffron] main .trow,[data-fam=saffron] main .ivc{border-radius:18px 18px 18px 4px;border-top:4px solid #F39A1E}
+[dir=rtl][data-fam=saffron] main .trow,[dir=rtl][data-fam=saffron] main .ivc{border-radius:18px 18px 4px 18px}
+[data-fam=saffron] main .pill,[data-fam=saffron] main .fc{border-radius:10px 10px 10px 3px}
+
+/* ---------- CALM: no frames, soft fills, light weights, generous space ---------- */
+[data-fam=calm] main .card{border:0;box-shadow:none;border-radius:18px;background:color-mix(in srgb,var(--card) 80%,transparent);padding:22px}
+[data-fam=calm] main .hero{border:0;box-shadow:none;border-radius:18px;background:transparent;padding-inline:4px}
+[data-fam=calm] main .hero h1{font-weight:600;letter-spacing:-.02em}
+[data-fam=calm] main .card>h2>span:first-child{font-weight:600}
+[data-fam=calm] main .kpi{border:0;border-radius:14px;background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:none}
+[data-fam=calm] main .kpi::before{inset:16px auto auto 14px;width:7px;height:7px;border-radius:50%}
+[dir=rtl][data-fam=calm] main .kpi::before{inset:16px 14px auto auto}
+[data-fam=calm] main .kpi>span{padding-inline-start:14px}
+[data-fam=calm] main .kpi b{font-weight:600}
+[data-fam=calm] main th{font-weight:600;color:var(--mut);border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+[data-fam=calm] main td{border-bottom:1px solid color-mix(in srgb,var(--ink) 5%,transparent)}
+[data-fam=calm] main .btn:not(.ghost){box-shadow:none;font-weight:700}
+[data-fam=calm] main .trow,[data-fam=calm] main .ivc{border:0;box-shadow:none;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+[data-fam=calm] main .heroMark{opacity:.55}
+[data-fam=royal] main .hero::after{inset:auto!important;left:24px!important;right:24px!important;bottom:0!important;top:auto!important;width:auto!important;height:2px!important;animation:none!important;transform:none!important;border-radius:0!important;opacity:1!important}
+[data-fam=saffron] main .hero::before{height:auto!important;width:6px!important;top:18px!important;bottom:18px!important;animation:none!important;filter:none!important;opacity:1!important}
