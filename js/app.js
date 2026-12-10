@@ -153,7 +153,7 @@ function home() {
 // «النهارده في الفرع»: target ring + what needs you today (non-blocking: shows skeletons until the data arrives)
 function dayLong(d) { const x = pDate(d); return x.toLocaleDateString(AR() ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); }
 function todayPulse() {
-  const ks = ['cash', 'was', 'ins'].filter(k => can(k)), wantDs = ['daily_cards', ...ks.map(k => 'trk_' + k), 'cfg_tracking', ...(ks.includes('was') ? ['was_all'] : []), ...(can('orders') ? ['urgent'] : [])];
+  const ks = ['cash', 'was', 'ins'].filter(k => can(k)), wantDs = ['daily_cards', ...ks.map(k => 'trk_' + k), 'cfg_tracking', ...(ks.includes('was') ? ['was_all'] : []), ...(can('orders') ? ['urgent', 'urgent_done'] : [])];
   if (S.isCloud()) need(wantDs);
   const dc = DS.daily_cards, dk = dc ? Object.keys(dc).sort().pop() : null, c = dk ? dc[dk] : null, A = c && c.ach;
   const ring = (pct, sz) => { const r = 46, C = 2 * Math.PI * r, p = Math.max(0, Math.min(pct, 1.5)), col = pct >= 1 ? '#2ECC71' : pct >= .9 ? '#F3B21E' : '#F0605D';
@@ -168,7 +168,9 @@ function todayPulse() {
   const item = (href, ic, n, v, sub) => `<a class="pitem" href="#${href}"><span class="pi-ic">${ic}</span><span class="pi-t"><b>${n}</b><small>${sub}</small></span><span class="pi-n ${v === null ? 'skel' : v ? '' : 'zero'}" dir="ltr">${v === null ? '' : v}</span></a>`;
   const acts = ks.map(k => { const ready = DS['trk_' + k] && 'cfg_tracking' in DS && (k !== 'was' || 'was_all' in DS) && (!S.isCloud() || needActs(k)); let v = null; if (ready) { try { v = trkRows(k).length; } catch (x) { v = null; } }
     return item(k, NAMES[k][1], NAMES[k][0], v, L('waiting for a call / message', 'مستنيين اتصال أو رسالة')); });
-  if (can('orders')) acts.push(item('orders', '🛒', L('Urgent order', 'الطلبية العاجلة'), 'urgent' in DS ? (DS.urgent || []).length : null, L('items to order', 'صنف محتاج يتطلب')));
+  if (can('orders')) { const ud = 'urgent_done' in DS ? urgToday() : null;
+    acts.push(ud ? `<a class="pitem" href="#orders"><span class="pi-ic">🛒</span><span class="pi-t"><b>${L('Urgent order', 'الطلبية العاجلة')}</b><small>${L('done by ', 'اتعملت بواسطة ')}${esc((S.person(ud.by) ? fn1(nm(S.person(ud.by))) : ud.by))} · ${esc(ud.at.slice(11, 16))}</small></span><span class="pi-n zero">✓</span></a>`
+      : item('orders', '🛒', L('Urgent order', 'الطلبية العاجلة'), 'urgent' in DS ? (DS.urgent || []).length : null, L('items to order · not reported yet', 'صنف محتاج يتطلب · لسه مااتبلّغش'))); }
   return `<section class="pulse">${tgt}<div class="pcard pneed"><div class="pn-h"><b>⚡ ${L('Needs you today', 'محتاج منك النهارده')}</b></div>${acts.join('') || `<p class="note">${L('Nothing for you here.', 'مفيش حاجة ليك هنا.')}</p>`}</div></section>`;
 }
 function callLink(wid, cid) {
@@ -536,9 +538,15 @@ function orderLines() {
   if (ordTab === 'uni') return uniRows().rows.map(r => ({ ...r, q: uniEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
   return urgentRows().filter(r => (!ordOnlyOut || r.out) && catOk(r)).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
 }
+// «اتعملت الطلبية العاجلة» (Dr Ali 10 Dec, until a tasks page with completion reports exists): a log in dataset urgent_done (last 90)
+const urgToday = () => (DS.urgent_done || []).find(x => x.day === todayStr());
+function urgDoneBar() { const d = urgToday(), last = (DS.urgent_done || [])[0], who = k => { const p = S.person(k); return p ? fn1(nm(p)) : k; };
+  if (d) return `<div class="urgdone ok"><span class="ud-ic">✅</span><div><b>${L('Urgent order done today', 'الطلبية العاجلة اتعملت النهارده')}</b><small>${esc(who(d.by))} · ${esc(d.at.slice(11, 16))} · ${d.n} ${L('items', 'صنف')}${d.note ? ' · ' + esc(d.note) : ''}</small></div>${user().role === 'admin' || d.by === user().id ? `<button class="btn ghost sm" id="urgUndo">${L('Undo', 'تراجع')}</button>` : ''}</div>`;
+  return `<div class="urgdone"><span class="ud-ic">⏳</span><div><b>${L('Not reported yet today', 'لسه محدش بلّغ إنها اتعملت النهارده')}</b><small>${last ? L('Last time: ', 'آخر مرة: ') + esc(last.day.slice(5).split('-').reverse().join('/')) + ' · ' + esc(who(last.by)) : L('Copy the order, place it on OPEX, then press the button.', 'انسخ الطلبية واعملها على OPEX، وبعدين دوس الزرار.')}</small></div>
+    <input id="urgNote" placeholder="${L('note (optional)', 'ملاحظة (اختياري)')}"><button class="btn" id="urgDone">✅ ${L('Done on OPEX', 'اتعملت على OPEX')}</button></div>`; }
 function orders() {
   const title = L('Orders', 'الطلبيات');
-  if (!need(['order_items', 'urgent', 'cfg_orders', 'order_season'])) return waitBlock(title);
+  if (!need(['order_items', 'urgent', 'cfg_orders', 'order_season', 'urgent_done'])) return waitBlock(title);
   if (!DS.order_items && !DS.urgent) return noData(title);
   const c = cfg(), lines = orderLines(), uni = ordTab === 'uni';
   const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${ordTab === 'urgent'}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${uni}">🧷 ${L('Unicharm', 'يونيشارم')}</button><button data-otab="season" aria-pressed="${ordTab === 'season'}">🌙 ${L('Seasons', 'السيزونات')}</button></div>`;
@@ -554,6 +562,7 @@ function orders() {
     <div class="kpi"><span>${L('Units', 'وحدات')}</span><b id="oUnits">${nf(lines.reduce((a, r) => a + r.q, 0))}</b></div>
     <div class="kpi"><span>${L('Est. value (SAR)', 'القيمة التقديرية (ريال)')}</span><b id="oVal">${nf(val)}</b></div>
     ${uni ? `<div class="kpi"><span>${L('Next order', 'الطلبية الجاية')}</span><b>${nextUniDate().slice(5)}</b><small>${L('cover', 'تغطية')} ${uniRows().cover} ${L('days', 'يوم')}</small></div>` : ''}</div>
+    ${ordTab === 'urgent' ? urgDoneBar() : ''}
     ${catSel}<div class="row" style="margin-top:14px"><button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
       ${uni || ordTab === 'season' ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
       ${Object.keys(uni ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}
@@ -1565,6 +1574,10 @@ async function onClick(e) {
   if (b.dataset.tres !== undefined) { trkOpen = b.dataset.tres && trkOpen !== b.dataset.tres ? b.dataset.tres : null; render(); const f = document.getElementById('fTrk'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (b.id === 'trkCfgDef') { try { const all = { ...(DS.cfg_tracking || {}) }; delete all[b.dataset.trk]; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; } catch (x) { errBox(x); } return render(); }
   if (b.id === 'copyOrd' && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
+  if (b.id === 'urgDone') { const ls = orderLines(), note = (document.getElementById('urgNote') || {}).value || '';
+    const e = { day: todayStr(), at: new Date().toLocaleString('sv-SE').slice(0, 16), by: user().id, n: ls.length, units: ls.reduce((a, r) => a + (+r.q || 0), 0), codes: ls.map(r => r.code + ',' + r.q).join(' '), note: note.trim().slice(0, 120) };
+    const all = [e, ...(DS.urgent_done || []).filter(x => x.day !== e.day)].slice(0, 90); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; } catch (x) { errBox(x); } return render(); }
+  if (b.id === 'urgUndo') { const all = (DS.urgent_done || []).filter(x => x.day !== todayStr()); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; } catch (x) { errBox(x); } return render(); }
   if (b.id === 'copyOrd') { const txt = orderLines().map(r => r.code + ',' + r.q).join('\n'); const n = document.getElementById('copyNote');
     try { await navigator.clipboard.writeText(txt); n.textContent = L(`Copied ✓ ${orderLines().length} lines. Paste them into OPEX.`, `اتنسخ ✓ ${orderLines().length} سطر. الصقهم في OPEX.`); }
     catch (x) { n.innerHTML = `<textarea readonly rows="6" style="width:100%" dir="ltr">${esc(txt)}</textarea>`; n.querySelector('textarea').select(); }
