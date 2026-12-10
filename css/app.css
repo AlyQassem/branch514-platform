@@ -1311,3 +1311,5 @@ main h2:has(.h2ic)::before{display:none}
 @keyframes tickSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.tickMark.on .mk{animation:none}}
 @media (max-width:760px){.tickMark{top:64px}}
+/* 10 Dec: same-page update: nothing in the page replays its entry animation (no «flicker») */
+html.calm main *,html.calm main *::before,html.calm main *::after{animation:none!important;transition:none!important}

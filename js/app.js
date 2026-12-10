@@ -74,19 +74,20 @@ function lastUpdText() {
   return `<small class="upd" title="${esc(full)}">🕒 <span class="updl">${esc(AR() ? 'آخر تحديث' : 'Last update')}: </span><b>${esc(when)}</b>${asOf ? `<span class="updx"> · ${esc(AR() ? 'البيانات لحد' : 'data to')} ${esc(asOf)}</span>` : ''}${byN ? `<span class="updx"> · ${esc(byN)}</span>` : ''}</small>`;
 }
 
+const setH = (el, h) => { if (el && el.__h !== h) { el.innerHTML = h; el.__h = h; } };   // re-render only what changed (no flicker)
 function shell() {
   const u = user(), L = I18N[u.lang] || I18N.en;
   H.lang = u.lang; H.dir = L.dir || 'ltr'; setPal(u.pal);
   document.querySelector('.app').classList.toggle('mini', mini);
-  document.getElementById('brand').innerHTML = `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`;
+  setH(document.getElementById('brand'), `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`);
   const cur = route();
   const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
   const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
     [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
-  document.getElementById('nav').innerHTML = isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
-    return `<div class="ngrp ${open ? 'open' : ''}" data-sec="${sk}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join('');
+  setH(document.getElementById('nav'), isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
+    return `<div class="ngrp ${open ? 'open' : ''}" data-sec="${sk}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join(''));
   // phone: big bottom tab bar (one button per menu section) + a sheet with that section's pages as large tiles
   let mb = document.getElementById('mbar'); if (!mb) { mb = document.createElement('nav'); mb.id = 'mbar'; mb.className = 'mbar'; document.body.appendChild(mb); }
   const SEC_IC = { ov: 'branch', fu: 'cash', st: 'orders', ad: 'reports' };
@@ -96,15 +97,15 @@ function shell() {
     for (const [h, ps, sk] of NAVG) { const xs = ps.filter(p => pg.includes(p) && p !== 'home'); if (!xs.length) continue;
       slots.push(xs.length === 1 ? { href: xs[0], ic: xs[0], lab: tn(xs[0]), on: cur === xs[0], sec: sk } : { sheet: sk, ic: SEC_IC[sk], lab: ({ st: AR() ? 'المخزون' : 'Stock' })[sk] || h, on: xs.includes(cur), sec: sk, xs }); } }
   const sh = mSheet && slots.find(x => x.sheet === mSheet);
-  mb.innerHTML = (sh ? `<div class="msheet-bg" data-mclose="1"></div><div class="msheet" data-sec="${sh.sec}" role="dialog"><div class="msh-h"><b>${esc(sh.lab)}</b><button class="msh-x" data-mclose="1" aria-label="close">✕</button></div>
+  setH(mb, (sh ? `<div class="msheet-bg" data-mclose="1"></div><div class="msheet" data-sec="${sh.sec}" role="dialog"><div class="msh-h"><b>${esc(sh.lab)}</b><button class="msh-x" data-mclose="1" aria-label="close">✕</button></div>
       <div class="msh-g">${sh.xs.map(p => `<a class="mtile ${p === cur ? 'on' : ''}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b>${PDESC[p] ? `<small>${esc(PDESC[p]())}</small>` : ''}</a>`).join('')}</div></div>` : '')
     + `<div class="mtabs" style="--n:${slots.length}">${slots.map(x => x.sheet
       ? `<button class="mtab ${x.on ? 'on' : ''} ${mSheet === x.sheet ? 'open' : ''}" data-msec="${x.sheet}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></button>`
-      : `<a class="mtab ${x.on ? 'on' : ''}" href="#${x.href}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></a>`).join('')}</div>`;
+      : `<a class="mtab ${x.on ? 'on' : ''}" href="#${x.href}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></a>`).join('')}</div>`);
   // quick controls live in a bar at the top of every page (easy to reach), not at the bottom of the menu
   const pgA = document.querySelector('#nav a.on'), here = pgA ? pgA.textContent.trim() : tn(cur);
   const tb = document.getElementById('topbar'); if (!tb) return;
-  tb.innerHTML = `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
+  setH(tb, `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">${tbi('refresh')}</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
       <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${tbi(DARK.includes(u.pal) ? 'sun' : 'moon')}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
@@ -115,7 +116,7 @@ function shell() {
       ${isStaff(u) ? '' : `<a class="tbb" href="#settings" title="${esc(tn('settings'))}"><span class="ic">${tbi('gear')}</span><span class="tl2">${esc(tn('settings'))}</span></a>`}
       ${S.isCloud() ? `<span class="tbme"><span class="av">${esc((nm(u).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><span class="tl2"><b>${esc(nm(u))}</b><small>${esc(t('role')[u.role])}</small></span></span><button class="tbb out" id="out" title="${esc(t('out'))}"><span class="ic">${tbi('out')}</span><span class="tl2">${esc(t('out'))}</span></button>`
         : `<select id="who" title="${esc(t('as'))}">${S.get().people.filter(p => p.active).map(p => `<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${esc(nm(p))} · ${esc(t('role')[p.role])}</option>`).join('')}</select>`}
-    </div>`;
+    </div>`);
   document.getElementById('meBox').innerHTML = '';
 }
 // ---------- install as an app ----------
@@ -1484,9 +1485,9 @@ function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) d
   m.innerHTML = VIEWS[r]();
   if (!same) { if (!m.classList.contains('enter') || Date.now() - enterAt < 30) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); } return; }
   // Dr Ali 10 Dec: a filter / choice on the same page must not re-animate the page; a small spinning United mark shows instead
-  m.classList.remove('enter'); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+  m.classList.remove('enter'); const H0 = document.documentElement; H0.classList.add('calm'); clearTimeout(calmT); calmT = setTimeout(() => H0.classList.remove('calm'), 900); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
   const tm = document.querySelector('.tickMark'); if (tm) { tm.classList.remove('on'); void tm.offsetWidth; tm.classList.add('on'); } }
-let lastR = null, tickT = 0, enterAt = 0;
+let lastR = null, tickT = 0, enterAt = 0, calmT = 0;
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
 function loginView(err, info) {   // «legendary» sign-in: animated United mark stage + glass card (calm motion, reduced-motion aware)
   hideSplash();
