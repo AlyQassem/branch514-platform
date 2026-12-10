@@ -31,10 +31,11 @@
     const hdr = ['Store', 'Ach_Pct', 'Cash Ach', 'RSP', 'APT', 'BSU', 'Private_Label', 'LY_Growth'];
     const data = out.map(x => {
       const achRed = x.Ach !== null && r1(x.Ach) < tAch, gRed = x.Growth !== null && x.Growth < tG;
-      return [{ v: sv(x.Store), red: gRed, fill: 'EEECE1', align: 'left' }, { v: x.Ach === null ? '' : Math.round(x.Ach * 10) / 1000, fmt: '0.0%', red: achRed },
-        { v: x.CashAch === null ? '' : rnd(x.CashAch) / 100, fmt: '0%', red: x.CashAch !== null && r0(x.CashAch) < tCash },
-        { v: x.RSP, red: x.RSP !== null && x.RSP < tRsp }, { v: x.APT, red: x.APT !== null && x.APT < tApt }, { v: x.BSU },
-        { v: x.PL, red: x.PL !== null && x.PL < tPl }, { v: x.GrowthTxt, red: gRed, align: x.Growth === null ? 'center' : 'left' }];
+      const A = k => c[k] === 'avg';
+      return [{ v: sv(x.Store), red: gRed, fill: 'EEECE1', align: 'left', n: x.Growth, th: tG, avg: A('st_growth'), name: 'growth' }, { v: x.Ach === null ? '' : Math.round(x.Ach * 10) / 1000, fmt: '0.0%', red: achRed, n: r1(x.Ach), th: tAch, avg: A('st_ach') },
+        { v: x.CashAch === null ? '' : rnd(x.CashAch) / 100, fmt: '0%', red: x.CashAch !== null && r0(x.CashAch) < tCash, n: r0(x.CashAch), th: tCash, avg: A('st_cash') },
+        { v: x.RSP, red: x.RSP !== null && x.RSP < tRsp, n: x.RSP, th: tRsp, avg: A('st_rsp') }, { v: x.APT, red: x.APT !== null && x.APT < tApt, n: x.APT, th: tApt, avg: A('st_apt') }, { v: x.BSU },
+        { v: x.PL, red: x.PL !== null && x.PL < tPl, n: x.PL, th: tPl, avg: A('st_pl') }, { v: x.GrowthTxt, red: gRed, align: x.Growth === null ? 'center' : 'left', n: x.Growth, th: tG, avg: A('st_growth') }];
     });
     return { hdr, data };
   }
@@ -49,9 +50,10 @@
     const data = out.map(x => {
       const fa = x.APT !== null && x.APT < T.apt, fr = x.RSP !== null && x.RSP < T.rsp, fp = x.PL !== null && x.PL < T.pl, fn = x.NC !== null && x.NC < T.nc;
       const fm = x.Mak !== null && x.Mak < T.mak, fo = x.Promo !== null && x.Promo < T.promo, flags = fa + fr + fp + fn + fm + fo;
-      return [{ v: x.Ph, red: +c.ph_name > 0 && flags >= +c.ph_name }, { v: sv(x.Store), align: 'left' }, { v: x.APT, red: fa }, { v: x.RSP, red: fr }, { v: x.BSU },
-        { v: x.Mak === null ? '' : rnd(x.Mak) / 100, fmt: '0%', red: fm }, { v: x.Promo === null ? '' : rnd(x.Promo) / 100, fmt: '0%', align: 'left', red: fo },
-        { v: x.PL, red: fp }, { v: x.NC, red: fn }];
+      const A = k => c[k] === 'avg';
+      return [{ v: x.Ph, red: +c.ph_name > 0 && flags >= +c.ph_name, n: flags, th: +c.ph_name > 0 ? +c.ph_name : -Infinity, name: 'flags' }, { v: sv(x.Store), align: 'left' }, { v: x.APT, red: fa, n: x.APT, th: T.apt, avg: A('ph_apt') }, { v: x.RSP, red: fr, n: x.RSP, th: T.rsp, avg: A('ph_rsp') }, { v: x.BSU },
+        { v: x.Mak === null ? '' : rnd(x.Mak) / 100, fmt: '0%', red: fm, n: x.Mak, th: T.mak, avg: A('ph_mak') }, { v: x.Promo === null ? '' : rnd(x.Promo) / 100, fmt: '0%', align: 'left', red: fo, n: x.Promo, th: T.promo, avg: A('ph_promo') },
+        { v: x.PL, red: fp, n: x.PL, th: T.pl, avg: A('ph_pl') }, { v: x.NC, red: fn, n: x.NC, th: T.nc, avg: A('ph_nc') }];
     });
     return { hdr, data };
   }
@@ -134,42 +136,105 @@
       cols.forEach((c, j) => { if (ci[j] < 0) return; const dp = typeof c[2] === 'number' ? c[2] : 0, pct = !!c[3];
         if (c[2] !== 'key') { const a = c[2] === 'txt' ? nkey(o.rw[j].v) : normV(o.rw[j].v, dp, pct), b = c[2] === 'txt' ? nkey(getCol(t.r, c[1])) : normV(getCol(t.r, c[1]), dp, pct);
           const same = (a === null && b === null) || (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 10 ** -dp / 2 + 1e-9 : String(a ?? '') === String(b ?? ''));
-          if (!same) { res.vals.push({ row: String(o.rw[0].v), col: c[0], ours: c[2] === 'txt' ? o.rw[j].v : showV(a, pct), theirs: c[2] === 'txt' ? getCol(t.r, c[1]) : showV(b, pct) }); res.cells.add(o.i + '|' + j); } }
-        if (hasRed) { const tr = reds.has(X.utils.encode_cell({ r: t.i + 1, c: ci[j] })); if (tr !== !!o.rw[j].red) { res.red.push({ row: String(o.rw[0].v), col: c[0], ours: !!o.rw[j].red, theirs: tr }); res.cells.add(o.i + '|' + j); } } }); }
+          if (!same) { res.vals.push({ row: String(o.rw[0].v), col: c[0], j, i: o.i, a, b, dp, pct, ours: c[2] === 'txt' ? o.rw[j].v : showV(a, pct), theirs: c[2] === 'txt' ? getCol(t.r, c[1]) : showV(b, pct) }); res.cells.add(o.i + '|' + j); } }
+        if (hasRed) { const tr = reds.has(X.utils.encode_cell({ r: t.i + 1, c: ci[j] })); if (tr !== !!o.rw[j].red) { res.red.push({ row: String(o.rw[0].v), col: c[0], ours: !!o.rw[j].red, theirs: tr, j, i: o.i, ti: t.i, cell: o.rw[j], trow: ci.map((cc, jj) => cc >= 0 && jj > 0 && reds.has(X.utils.encode_cell({ r: t.i + 1, c: cc }))).filter(Boolean).length }); res.cells.add(o.i + '|' + j); } } }); }
     res.noRed = !hasRed; res.missCols = cols.filter((c, j) => ci[j] < 0).map(c => c[0]);
     const both = ours.data.map(rw => nkey(rw[0].v)).filter(x => theirsBy.has(x)), theirOrder = [...theirsBy.keys()].filter(x => oursBy.has(x));
     const at = both.findIndex((x, i) => x !== theirOrder[i]); if (at >= 0) res.order = { at: at + 1, ours: ours.data[oursBy.get(both[at]).i][0].v, theirs: getCol(theirsBy.get(theirOrder[at]).r, cols[0][1]) };
     res.total = res.missing.length + res.extra.length + res.vals.length + res.red.length + (res.order ? 1 : 0);
+    analyse(k, ours, res);
     return res;
   }
-  function handleCmp(file) {
+  // ---------- why: a likely cause for every difference + a short summary (rule-based, a hint, not proof) ----------
+  const f2 = v => v === null || v === undefined ? '—' : (Math.round(v * 100) / 100).toString();
+  const simName = (a, b) => { const n = s => nkey(s).replace(/[^a-z0-9؀-ۿ ]/g, '').split(' ').filter(w => w.length > 1); const A = n(a), B = n(b);
+    if (A.join('') === B.join('')) return true; return A.filter(w => B.includes(w)).length >= Math.min(2, Math.min(A.length, B.length)); };
+  function analyse(k, ours, res) {
+    const cnt = {}, add = c => { cnt[c] = (cnt[c] || 0) + 1; };
+    // names written differently: pair a missing row with an extra row that looks like the same store / person
+    res.missing = res.missing.map(m => { const e = res.extra.find(x => simName(x, m)); return e ? { t: m, why: L(`probably the same as “${e}” in your file, written differently`, `غالبًا هو نفسه «${e}» في ملفك بس مكتوب بشكل مختلف`), c: 'spell' }
+      : { t: m, why: L('in today’s supervisor file but not in yours: probably skipped while copying', 'موجود في ملف المشرف بتاع النهارده ومش في ملفك: غالبًا اتنسى وإنت بتنقل'), c: 'skip' }; });
+    res.extra = res.extra.map(x => res.missing.some(m => m.c === 'spell' && m.why.includes(x)) ? { t: x, why: L('see the matching missing name', 'شوف الاسم المقابل في الناقصين'), c: 'spell2' }
+      : { t: x, why: L('not in today’s supervisor file: maybe left from another day’s report', 'مش موجود في ملف المشرف بتاع النهارده: ممكن فاضل من تقرير يوم تاني'), c: 'old' });
+    res.missing.forEach(m => add(m.c)); res.extra.forEach(x => { if (x.c !== 'spell2') add(x.c); });
+    // values
+    for (const v of res.vals) { const a = v.a, b = v.b; let c = 'other', why = L('differs from the supervisor’s file: check this number in the original', 'مختلف عن ملف المشرف: راجع الرقم ده في الملف الأصلي');
+      if (typeof a === 'number' && typeof b === 'number') {
+        const otherRow = ours.data.find((rw, i) => i !== v.i && typeof rw[v.j].v === 'number' && Math.abs(normV(rw[v.j].v, v.dp, v.pct) - b) < 1e-9);
+        const otherCol = ours.data[v.i].findIndex((cc, jj) => jj !== v.j && jj > 0 && typeof cc.v === 'number' && Math.abs(normV(cc.v, v.dp, !!COLS[k][jj][3]) - b) < 10 ** -v.dp);
+        const unit = 10 ** -v.dp;
+        if (v.pct && (Math.abs(b - a / 100) < unit || Math.abs(b - a * 100) < unit * 100)) { c = 'fmt'; why = L('same number in another format (fraction vs %)', 'نفس الرقم بس بصيغة تانية (كسر مقابل نسبة %)'); }
+        else if (Math.abs(a - b) <= unit * 1.01) { c = 'round'; why = L('rounding difference only', 'فرق تقريب بس'); }
+        else if (otherRow) { c = 'row'; why = L(`this is the value of ${otherRow[0].v}: probably copied into the wrong row`, `ده رقم ${otherRow[0].v}: غالبًا اتنقل في صف غلط`); }
+        else if (otherCol > 0) { c = 'col'; why = L(`this is the ${ours.hdr[otherCol]} value: probably the wrong column`, `ده رقم عمود ${ours.hdr[otherCol]}: غالبًا اتنقل في عمود غلط`); }
+        else if (String(a).replace(/\D/g, '').split('').sort().join('') === String(b).replace(/\D/g, '').split('').sort().join('')) { c = 'typo'; why = L('same digits in a different order: a typing slip', 'نفس الأرقام بترتيب مختلف: غلطة كتابة'); }
+        else if (v.col === 'Cash Ach') { c = 'calc'; why = L('Cash Ach = Cash ÷ Tgt_Cash: check the formula or which cash column you used', 'Cash Ach = Cash ÷ Tgt_Cash: راجع المعادلة أو عمود الكاش اللي استخدمته'); }
+      } else if (a === null || b === null) { c = 'empty'; why = b === null ? L('empty in your file', 'فاضي في ملفك') : L('empty in the supervisor’s file but filled in yours', 'فاضي في ملف المشرف ومليان في ملفك'); }
+      v.why = why; v.c = c; add(c); }
+    // red marks
+    const isNear = (n, th) => Math.abs(n - th) <= Math.max(Math.abs(th) * 0.01, 0.05);
+    for (const r of res.red) { const cl = r.cell, n = cl.n, th = cl.th; let c, why;
+      if (th === undefined) { c = 'norule'; why = L('this column is not part of the red rules', 'العمود ده مش من شروط الأحمر أصلاً'); }
+      else if (th === -Infinity) { c = 'off'; why = L('this rule is switched off (off) in the thresholds; switch it on if the supervisor wants it', 'الشرط ده مقفول (off) في الحدود تحت؛ لو المشرف عايزه افتحه'); }
+      else if (cl.name === 'flags') { c = 'name'; why = L(`the name turns red at ${th}+ red cells; the tool counts ${n}, your row has ${r.trow}`, `الاسم بيتلوّن لو ${th} خانات حمرا أو أكتر؛ الأداة عدّت ${n} وصفّك فيه ${r.trow}`); }
+      else if (cl.name === 'growth') { c = 'name'; why = L(`the store name is red only when LY_Growth is below ${f2(th)}% (it is ${n === null ? '—' : f2(n) + '%'})`, `اسم الفرع بيتلوّن بس لما LY_Growth أقل من ${f2(th)}% (هو ${n === null ? '—' : f2(n) + '%'})`); }
+      else if (n === null) { c = 'empty'; why = L('no value in the supervisor’s file', 'مفيش قيمة في ملف المشرف'); }
+      else if (r.theirs && Math.abs(n - th) < 1e-9) { c = 'equal'; why = L(`value ${f2(n)} equals the limit exactly: the tool marks only “below” (<), you marked “below or equal” (≤)`, `القيمة ${f2(n)} بتساوي الحد بالظبط: الأداة بتلوّن «أقل من» بس (<) وإنت لوّنت «أقل من أو يساوي» (≤)`); }
+      else if (cl.avg) { c = 'avg'; why = L(`the limit here is the column average (${f2(th)}) and the value is ${f2(n)}: maybe your average left out rows or you used a fixed number`, `الحد هنا متوسط العمود (${f2(th)}) والقيمة ${f2(n)}: ممكن المتوسط عندك اتحسب من غير كل الصفوف أو استخدمت رقم ثابت`); }
+      else if (isNear(n, th)) { c = 'near'; why = L(`very close to the limit (${f2(n)} vs ${f2(th)}): probably read after rounding`, `قريبة جدًا من الحد (${f2(n)} مقابل ${f2(th)}): غالبًا اتقرت بعد التقريب`); }
+      else if (r.theirs) { c = 'extra'; why = L(`${f2(n)} is clearly above the limit ${f2(th)}: probably coloured by mistake`, `${f2(n)} أعلى من الحد ${f2(th)} بوضوح: غالبًا اتلوّنت بالغلط`); }
+      else { c = 'miss'; why = L(`${f2(n)} is below the limit ${f2(th)}: missed`, `${f2(n)} أقل من الحد ${f2(th)}: اتفوّتت`); }
+      r.why = why; r.c = c; }
+    // a wrong-row colour: yours red here and the tool red on the row next to it (same column)
+    for (const r of res.red) if (r.theirs && (r.c === 'extra' || r.c === 'near')) { const nb = res.red.find(x => !x.theirs && x.j === r.j && Math.abs(x.i - r.i) === 1);
+      if (nb) { r.c = nb.c = 'shift'; r.why = L(`you probably coloured this instead of ${nb.row} next to it`, `غالبًا لوّنت دي بدل ${nb.row} اللي جنبها`); nb.why = L(`the colour went to ${r.row} next to it`, `اللون راح لـ ${r.row} اللي جنبها`); } }
+    res.red.forEach(r => add(r.c));
+    if (res.order) { add('order'); res.order.why = k === 'st' ? (cfg().st_sort === 'rsp' ? L('the tool sorts stores by RSP (highest first)', 'الأداة بترتب الفروع بـ RSP من الأعلى') : L('the tool sorts stores by store number', 'الأداة بترتب الفروع برقم الفرع'))
+      : L('the tool sorts by store, then APT highest first (then RSP)', 'الأداة بترتب بالفرع، وجوه الفرع بـ APT من الأعلى (وبعدين RSP)'); }
+    const S = { skip: L('rows skipped while copying', 'صفوف اتنسيت وإنت بتنقل'), spell: L('names written differently (same row)', 'أسماء مكتوبة بشكل مختلف (نفس الصف)'), old: L('rows that are not in today’s file', 'صفوف مش في ملف النهارده'),
+      fmt: L('same number, other format', 'نفس الرقم بصيغة تانية'), round: L('rounding only', 'تقريب بس'), row: L('value copied into the wrong row', 'رقم اتنقل في صف غلط'), col: L('value from the wrong column', 'رقم من عمود غلط'),
+      typo: L('typing slips', 'غلطات كتابة'), calc: L('Cash Ach calculated differently', 'Cash Ach محسوب بطريقة مختلفة'), empty: L('empty cells', 'خانات فاضية'), other: L('values that differ from the supervisor’s file', 'أرقام مختلفة عن ملف المشرف'),
+      norule: L('red on a column without a rule', 'أحمر على عمود ملوش شرط'), off: L('red on a rule that is off', 'أحمر على شرط مقفول'), name: L('name colour rule', 'قاعدة لون الاسم'),
+      equal: L('value equal to the limit: you use ≤, the tool uses <', 'قيمة بتساوي الحد: إنت بتستخدم ≤ والأداة <'), avg: L('average limit calculated differently', 'حد المتوسط محسوب بشكل مختلف'),
+      near: L('values right at the limit (rounding)', 'قيم على الحد بالظبط تقريبًا (تقريب)'), extra: L('coloured by mistake', 'اتلوّنت بالغلط'), miss: L('below the limit but not coloured', 'تحت الحد ومش متلوّنة'),
+      shift: L('colour on the neighbouring row', 'اللون على الصف اللي جنبه'), order: L('different order', 'ترتيب مختلف') };
+    const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]);
+    res.summary = top.map(([c, n]) => `${S[c] || c} (${n})`);
+    const sys = (cnt.equal || 0) + (cnt.avg || 0) + (cnt.off || 0) + (cnt.norule || 0) + (cnt.calc || 0) + (cnt.name || 0), hand = (cnt.skip || 0) + (cnt.row || 0) + (cnt.col || 0) + (cnt.typo || 0) + (cnt.extra || 0) + (cnt.miss || 0) + (cnt.shift || 0) + (cnt.spell || 0);
+    res.verdict = !top.length ? '' : sys > hand ? L('Mostly a difference in the RULE you and the tool apply, not copying mistakes. Agree the exact rule with the supervisor, then set it in the thresholds below.', 'أغلب الفرق في الشرط نفسه اللي إنت والأداة بتطبّقوه، مش غلط نقل. اتفق مع المشرف على الشرط بالظبط، وبعدين اظبطه في الحدود تحت.')
+      : hand > 0 ? L('Mostly hand-work slips (copying, colouring, skipped rows). The tool’s report is the safer one to send.', 'أغلب الفرق غلطات شغل يدوي (نقل، تلوين، صفوف متنسية). الأضمن تبعت تقرير الأداة.')
+      : L('Mostly rounding / format: the reports agree in substance.', 'أغلب الفرق تقريب أو صيغة: التقريرين متفقين في الجوهر.');
+  }
+  function handleCmp(file, slot) {   // slot 'st' | 'ph': the button it was dropped on (a file with both sheets fills both)
     const fr = new FileReader();
-    fr.onload = e => { try { const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', bookFiles: true }), reds = redCells(wb), c = cfg(), res = {};
+    fr.onload = e => { cmp = cmp || { res: {}, names: {}, err: {} }; try { const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', bookFiles: true }), reds = redCells(wb), c = cfg(), got = [];
         for (const sn of wb.SheetNames) { const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }); if (!aoa.length) continue;
           const hdr = aoa[0].map(String), hk = hdr.join(',').toLowerCase(), k = hk.includes('pharmacist') ? 'ph' : (hk.includes('store') && (hk.includes('ach') || hk.includes('growth')) ? 'st' : null);
-          if (!k || res[k]) continue; const ours = raw[k] ? (k === 'st' ? buildStores(raw[k], c) : buildPharm(raw[k], c)) : null;
-          res[k] = ours ? compareOne(k, ours, XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }), reds[sn], hdr) : { noOurs: true }; res[k].sheet = sn; }
-        cmp = { name: file.name, res, err: Object.keys(res).length ? '' : L('No stores or pharmacists sheet found in this file (check the column names).', 'مالقيتش في الملف شيت فروع ولا صيادلة (راجع أسماء الأعمدة).') };
-        if (res.st && !res.ph) tab = 'st'; else if (res.ph && !res.st) tab = 'ph';
-      } catch (x) { cmp = { name: file.name, res: {}, err: L('Could not read the file: ', 'مش قادر أقرا الملف: ') + x.message }; } P().render(); };
+          if (!k || got.includes(k)) continue; got.push(k); const ours = raw[k] ? (k === 'st' ? buildStores(raw[k], c) : buildPharm(raw[k], c)) : null;
+          cmp.res[k] = ours ? compareOne(k, ours, XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }), reds[sn], hdr) : { noOurs: true }; cmp.res[k].sheet = sn; cmp.names[k] = file.name; cmp.err[k] = ''; }
+        if (!got.length) cmp.err[slot] = L(`“${file.name}”: no stores or pharmacists sheet found (check the column names).`, `«${file.name}»: مالقيتش شيت فروع ولا صيادلة (راجع أسماء الأعمدة).`);
+        else if (!got.includes(slot)) cmp.err[slot] = L(`“${file.name}” is a ${got[0] === 'st' ? 'stores' : 'pharmacists'} report, so it was compared there.`, `«${file.name}» تقرير ${got[0] === 'st' ? 'فروع' : 'صيادلة'}، فاتقارن في مكانه.`);
+        if (got.length === 1) tab = got[0];
+      } catch (x) { cmp.err[slot] = L('Could not read the file: ', 'مش قادر أقرا الملف: ') + x.message; } P().render(); };
     fr.readAsArrayBuffer(file);
   }
   function cmpCard() {
-    const box = `<label class="drop ardrop cmp" data-ark="cmp"><span class="aric">🔍</span><b>${L('Compare a report', 'قارن تقرير')}</b><span class="note">${cmp ? '📄 ' + esc(cmp.name) : L('Drop the finished report (Excel) to check it against the tool', 'اسحب التقرير الجاهز (Excel) عشان يتقارن بنتيجة الأداة')}</span><input type="file" class="arfile" accept=".xlsx,.xls" hidden></label>`;
+    const box = (k, ic, t) => { const r = cmp && cmp.res[k], ok = r && !r.noOurs && r.total === 0;
+      return `<label class="drop ardrop cmp ${r && !r.noOurs ? (ok ? 'ok' : 'diffd') : ''}" data-ark="cmp" data-slot="${k}"><span class="aric">${ic}</span><b>${t}</b><span class="note">${r ? '📄 ' + esc(cmp.names[k]) + (r.noOurs ? '' : ' · ' + (ok ? '✅' : '⚠️ ' + r.total)) : L('Drop your hand-made report (Excel) or tap to choose', 'اسحب تقريرك اليدوي (Excel) أو اضغط للاختيار')}</span><input type="file" class="arfile" accept=".xlsx,.xls" hidden></label>`; };
     let body = '';
-    if (cmp && cmp.err) body = `<p class="note bad">${esc(cmp.err)}</p>`;
-    else if (cmp) body = ['st', 'ph'].filter(k => cmp.res[k]).map(k => { const r = cmp.res[k], nm = k === 'st' ? L('Stores', 'الفروع') : L('Pharmacists', 'الصيادلة');
+    if (cmp) body = ['st', 'ph'].filter(k => cmp.err[k]).map(k => `<p class="note bad">${esc(cmp.err[k])}</p>`).join('') + ['st', 'ph'].filter(k => cmp.res[k]).map(k => { const r = cmp.res[k], nm = k === 'st' ? L('Stores', 'الفروع') : L('Pharmacists', 'الصيادلة');
       if (r.noOurs) return `<div class="cmpres warn"><b>${k === 'st' ? '🏬' : '💊'} ${nm}</b><span>${k === 'st' ? L('Add today’s stores file above first.', 'ضيف ملف الفروع بتاع النهارده فوق الأول.') : L('Add today’s pharmacists file above first.', 'ضيف ملف الصيادلة بتاع النهارده فوق الأول.')}</span></div>`;
       const ok = r.total === 0, li = (t, xs) => xs.length ? `<details ${xs.length <= 8 ? 'open' : ''}><summary>${t} <b>${xs.length}</b></summary><ul>${xs.join('')}</ul></details>` : '';
       return `<div class="cmpres ${ok ? 'ok' : 'bad'}"><b>${k === 'st' ? '🏬' : '💊'} ${nm} · ${esc(r.sheet)}</b><span class="cmpbig">${ok ? L('✅ Matches the tool', '✅ مطابق للأداة') : L(`⚠️ ${r.total} difference${r.total > 1 ? 's' : ''}`, `⚠️ ${r.total} اختلاف`)}</span>
         <small class="note">${L(`${r.rows} rows checked`, `اتراجع ${r.rows} صف`)}${r.noRed ? L(' · no red text found in the file, so colours were not compared', ' · مفيش خط أحمر في الملف، فالألوان ماتقارنتش') : ''}${r.missCols.length ? L(' · columns not in the file: ', ' · أعمدة مش موجودة في الملف: ') + esc(r.missCols.join(', ')) : ''}</small>
-        ${li(L('Missing in your file', 'ناقصين في ملفك'), r.missing.map(x => `<li>${esc(x)}</li>`))}${li(L('Extra in your file', 'زيادة في ملفك'), r.extra.map(x => `<li>${esc(x)}</li>`))}
-        ${li(L('Different values', 'قيم مختلفة'), r.vals.map(x => `<li><b>${esc(x.row)}</b> · ${esc(x.col)}: ${L('yours', 'ملفك')} <span class="cv" dir="ltr">${esc(String(x.theirs))}</span> · ${L('tool', 'الأداة')} <span class="cv" dir="ltr">${esc(String(x.ours))}</span></li>`))}
-        ${li(L('Different red marks', 'اختلاف في الأحمر'), r.red.map(x => `<li><b>${esc(x.row)}</b> · ${esc(x.col)}: ${x.theirs ? L('red in yours, not in the tool', 'أحمر عندك ومش أحمر في الأداة') : L('red in the tool, not in yours', 'أحمر في الأداة ومش أحمر عندك')}</li>`))}
-        ${r.order ? `<p class="note">↕️ ${L(`Order differs from row ${r.order.at}: yours ${r.order.theirs}, tool ${r.order.ours}`, `الترتيب مختلف من الصف ${r.order.at}: عندك ${r.order.theirs} والأداة ${r.order.ours}`)}</p>` : ''}</div>`; }).join('');
-    return `<section class="card"><h2><span>🔍 ${L('Compare', 'مقارنة')}</span><small>${cmp && !cmp.err ? Object.values(cmp.res).reduce((a, r) => a + (r.total || 0), 0) + ' ' + L('diff', 'اختلاف') : ''}</small></h2>
-      <p class="note">${L('Upload a report made elsewhere (same layout: sheets Stores / Pharmacists). It is checked row by row against what the tool built from today’s files: missing or extra rows, values, red marks and order. Differing cells are outlined in the table above.', 'ارفع تقرير معمول برّه الأداة (نفس الشكل: شيت Stores و/أو Pharmacists). بيتراجع صف صف قدام اللي الأداة طلّعته من ملفات النهارده: صفوف ناقصة أو زيادة، القيم، الأحمر، والترتيب. الخانات المختلفة بتتعلّم في الجدول فوق.')}</p>
-      <div class="ardrops">${box}</div>${body}${cmp ? `<div class="row artools"><button class="btn ghost" id="arCmpClr">${L('Clear comparison', 'امسح المقارنة')}</button></div>` : ''}</section>`;
+        ${r.summary && r.summary.length ? `<div class="cmpwhy"><b>🧠 ${L('Analysis', 'التحليل')}</b><span>${esc(r.verdict)}</span><small>${esc(r.summary.join(' · '))}</small></div>` : ''}
+        ${li(L('Missing in your file', 'ناقصين في ملفك'), r.missing.map(x => `<li>${esc(x.t)}<i class="why">${esc(x.why)}</i></li>`))}${li(L('Extra in your file', 'زيادة في ملفك'), r.extra.map(x => `<li>${esc(x.t)}<i class="why">${esc(x.why)}</i></li>`))}
+        ${li(L('Different values', 'قيم مختلفة'), r.vals.map(x => `<li><b>${esc(x.row)}</b> · ${esc(x.col)}: ${L('yours', 'ملفك')} <span class="cv" dir="ltr">${esc(String(x.theirs))}</span> · ${L('tool', 'الأداة')} <span class="cv" dir="ltr">${esc(String(x.ours))}</span><i class="why">${esc(x.why || '')}</i></li>`))}
+        ${li(L('Different red marks', 'اختلاف في الأحمر'), r.red.map(x => `<li><b>${esc(x.row)}</b> · ${esc(x.col)}: ${x.theirs ? L('red in yours, not in the tool', 'أحمر عندك ومش أحمر في الأداة') : L('red in the tool, not in yours', 'أحمر في الأداة ومش أحمر عندك')}<i class="why">${esc(x.why || '')}</i></li>`))}
+        ${r.order ? `<p class="note">↕️ ${L(`Order differs from row ${r.order.at}: yours ${r.order.theirs}, tool ${r.order.ours}`, `الترتيب مختلف من الصف ${r.order.at}: عندك ${r.order.theirs} والأداة ${r.order.ours}`)}${r.order.why ? ' · ' + esc(r.order.why) : ''}</p>` : ''}</div>`; }).join('');
+    return `<section class="card"><h2><span>🔍 ${L('Compare', 'مقارنة')}</span><small>${cmp ? Object.values(cmp.res).reduce((a, r) => a + (r.total || 0), 0) + ' ' + L('diff', 'اختلاف') : ''}</small></h2>
+      <p class="note">${L('Upload the reports you made by hand from the supervisor’s files: one button for stores, one for pharmacists (or one file with both sheets). Each is checked row by row against what the tool built from today’s files, with a likely cause for every difference. Differing cells are outlined in the table above.', 'ارفع التقارير اللي عملتها بإيدك من ملفات المشرف: زرار للفروع وزرار للصيادلة (أو ملف واحد فيه الشيتين). كل واحد بيتراجع صف صف قدام اللي الأداة طلّعته من ملفات النهارده، ومع كل اختلاف سببه المحتمل. الخانات المختلفة بتتعلّم في الجدول فوق.')}</p>
+      <div class="ardrops">${box('st', '🏬', L('Compare stores report', 'قارن تقرير الفروع'))}${box('ph', '💊', L('Compare pharmacists report', 'قارن تقرير الصيادلة'))}</div>${body}${cmp ? `<div class="row artools"><button class="btn ghost" id="arCmpClr">${L('Clear comparison', 'امسح المقارنة')}</button></div>` : ''}</section>`;
   }
 
   // ---------- page ----------
@@ -212,10 +277,10 @@
   // ---------- events ----------
   const reps = () => { const c = cfg(); return { st: raw.st ? buildStores(raw.st, c) : null, ph: raw.ph ? buildPharm(raw.ph, c) : null }; };
   const fname = k => (k === 'st' ? 'Stores-' : 'Pharmacists-') + today() + '.png';
-  document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('arfile')) { const cm = e.target.closest('[data-ark=cmp]'); [...e.target.files].forEach(cm ? handleCmp : handle); e.target.value = ''; } });
+  document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('arfile')) { const cm = e.target.closest('[data-ark=cmp]'); [...e.target.files].forEach(f => cm ? handleCmp(f, cm.dataset.slot) : handle(f)); e.target.value = ''; } });
   document.addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('.ardrop'); if (d) { e.preventDefault(); d.classList.add('hover'); } });
   document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('.ardrop'); if (d) d.classList.remove('hover'); });
-  document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('.ardrop'); if (!d) return; e.preventDefault(); e.stopPropagation(); d.classList.remove('hover'); [...e.dataTransfer.files].forEach(d.dataset.ark === 'cmp' ? handleCmp : handle); }, true);
+  document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('.ardrop'); if (!d) return; e.preventDefault(); e.stopPropagation(); d.classList.remove('hover'); [...e.dataTransfer.files].forEach(f => d.dataset.ark === 'cmp' ? handleCmp(f, d.dataset.slot) : handle(f)); }, true);
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('button'); if (!b) return;
     if (b.dataset.artab) { tab = b.dataset.artab; return P().render(); }
