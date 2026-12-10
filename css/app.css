@@ -1303,3 +1303,11 @@ main h2:has(.h2ic)::before{display:none}
 .fdd.fsel .fdd-b small{display:none}.fdd.fsel .fdd-b b{font-weight:400}
 .fdd.fsel.has .fdd-b{box-shadow:none}
 .fdd.fsel .fdd-s{display:none}.fdd.fsel .fdd-p{width:min(240px,86vw)}
+/* 10 Dec: same-page update = small spinning United mark (top centre), no page animation */
+.tickMark{position:fixed;top:70px;left:50%;z-index:60;padding:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);backdrop-filter:blur(12px);pointer-events:none;opacity:0;translate:-50% 0}
+.tickMark .mk{--mks:26px}
+.tickMark.on{animation:tickIn .7s ease-out both}.tickMark.on .mk{animation:tickSpin .7s cubic-bezier(.45,0,.2,1) both}
+@keyframes tickIn{0%{opacity:0;transform:translateY(-6px) scale(.85)}18%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+@keyframes tickSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.tickMark.on .mk{animation:none}}
+@media (max-width:760px){.tickMark{top:64px}}

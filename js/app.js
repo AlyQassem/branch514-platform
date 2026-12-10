@@ -1480,7 +1480,13 @@ document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia 
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
 const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), shifts, tasks, settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
-function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div>`); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
+function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div><div class="tickMark" aria-hidden="true"><div class="mk">${MARK}</div></div>`); const m = M(), r = route(), same = r === lastR && Date.now() - enterAt > 450; if (r !== lastR) enterAt = Date.now(); lastR = r; const y = window.scrollY;
+  m.innerHTML = VIEWS[r]();
+  if (!same) { if (!m.classList.contains('enter') || Date.now() - enterAt < 30) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); } return; }
+  // Dr Ali 10 Dec: a filter / choice on the same page must not re-animate the page; a small spinning United mark shows instead
+  m.classList.remove('enter'); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+  const tm = document.querySelector('.tickMark'); if (tm) { tm.classList.remove('on'); void tm.offsetWidth; tm.classList.add('on'); } }
+let lastR = null, tickT = 0, enterAt = 0;
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
 function loginView(err, info) {   // «legendary» sign-in: animated United mark stage + glass card (calm motion, reduced-motion aware)
   hideSplash();
