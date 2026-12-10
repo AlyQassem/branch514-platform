@@ -1296,3 +1296,5 @@ main h2:has(.h2ic)::before{display:none}
 .fa-clr{margin-inline-start:auto;border:0;background:transparent;color:var(--sec,var(--acc));font-weight:800;font-size:12.5px;cursor:pointer;text-decoration:underline}
 @media(max-width:760px){.fchips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}.fc{flex:none}.fb-l{min-width:0;width:100%}}
 .card:has(.fdd.open),section:has(.fdd.open){position:relative;z-index:40;overflow:visible!important}
+/* 10 Dec: tracker «today» pill */
+.todaypill{background:color-mix(in srgb,var(--hot) 22%,transparent)!important;border:1px solid color-mix(in srgb,var(--hot) 55%,transparent)!important;font-weight:800}
