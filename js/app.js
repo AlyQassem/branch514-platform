@@ -488,7 +488,7 @@ const SEAS = { ramadan: ['Ramadan', 'رمضان', '🌙', ['2027-02-01', '2028-0
   eid_adha: ['Eid al-Adha', 'عيد الأضحى', '🐑', ['2027-05-07', '2028-04-25']], summer: ['Summer', 'الصيف', '☀️', ['2027-06-15']], school: ['Back to school', 'رجوع المدارس', '🎒', ['2027-08-10']],
   national_day: ['National Day', 'اليوم الوطني', '🇸🇦', ['2027-09-17']], winter: ['Winter / flu', 'الشتا والبرد', '❄️', ['2026-11-15', '2027-11-15']] };
 const DIV = { '1': ['Medicines', 'أدوية'], '2': ['Cosmetics & care', 'تجميل وعناية'], '3': ['Milk & baby food', 'حليب وأغذية أطفال'], '4': ['Diapers', 'حفاضات'] };
-const catOk = r => !ordCat || (ordCat.startsWith('d:') ? String(r.code)[0] === ordCat.slice(2) : (r.category || '') === ordCat);
+const catOk = r => fAny('odiv', (x, v) => String(x.code)[0] === v)(r) && fAny('ocat', (x, v) => (x.category || '') === v)(r);
 function seasonRows() {
   const all = DS.order_season || [], end = all.reduce((a, r) => r.to > a ? r.to : a, ''), withH = Object.keys(SEAS).filter(x => all.some(r => r.season === x));
   const active = withH.find(x => all.some(r => r.season === x && r.to === end)), nextOf = x => (SEAS[x][3] || []).find(d => d >= todayStr()) || '9999';
@@ -553,9 +553,10 @@ function orders() {
   const cats = [...new Set((DS.order_items || []).map(r => r.category).filter(Boolean))].sort();
   const cbase = uni ? [] : ordTab === 'season' ? seasonRows().rows : urgentRows().filter(r => !ordOnlyOut || r.out);
   const cnt = f => cbase.filter(f).length, cc = {}; cbase.forEach(r => { if (r.category) cc[r.category] = (cc[r.category] || 0) + 1; });
-  const chip = (v, lab, n) => `<button type="button" data-ocat="${esc(v)}" aria-pressed="${ordCat === v}">${esc(lab)} <small>${nf(n)}</small></button>`;
-  const catSel = uni ? '' : `<div class="ocats"><div class="chips" style="margin-top:0"><b class="ocl">${L('Division', 'القسم')}</b>${chip('', L('All', 'الكل'), cbase.length)}${Object.entries(DIV).map(([k, v]) => chip('d:' + k, L(...v), cnt(r => String(r.code)[0] === k))).join('')}</div>
-    <div class="chips"><b class="ocl">${L('Category', 'الكاتيجوري')}</b>${Object.entries(cc).sort((a, b) => b[1] - a[1]).map(([k, n]) => chip(k, k, n)).join('') || `<span class="note">${L('No categories in this list', 'مفيش كاتيجوري في القايمة دي')}</span>`}</div></div>`;
+  const divOpts = Object.entries(DIV).map(([k, v]) => [k, L(...v), cnt(r => String(r.code)[0] === k)]), catOpts = Object.entries(cc).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, k, n]);
+  const catSel = uni ? '' : `<div class="ocats fbar"><div class="fb-row"><span class="fb-l">${L('Division', 'القسم')}</span>${fChips('odiv', divOpts, cbase.length)}</div>
+    <div class="fb-row"><span class="fb-l">${L('Category', 'الكاتيجوري')}</span>${catOpts.length > 8 ? fDrop('ocat', L('Category', 'الكاتيجوري'), catOpts) : catOpts.length ? fChips('ocat', catOpts) : `<span class="note">${L('No categories in this list', 'مفيش كاتيجوري في القايمة دي')}</span>`}</div>
+    ${fActive([['odiv', L('Division', 'القسم'), divOpts], ['ocat', L('Category', 'الكاتيجوري'), catOpts]], cbase.filter(catOk).length, cbase.length)}</div>`;
   const val = lines.reduce((a, r) => a + r.q * (r.unit ?? r.price ?? ((r.value || 0) / (r.qty || 1))), 0);
   const head = `<div class="kpis">
     <div class="kpi"><span>${L('Items', 'أصناف')}</span><b id="oItems">${nf(lines.length)}</b></div>
@@ -699,10 +700,35 @@ function kpiAgg(rows) {
   return { ...s, days: d, phDays, ncDays: ncDays.size, ads: div(s.net, d), adt: div(s.inv, d), apt: div(s.cr_net, s.cr_inv), rsp: div(s.cr_net, s.cr_units),
     bsu: div(s.cr_units, s.cr_inv), plShare: div(s.pl, s.net), ncRate: div(s.nc, phDays), ncDayRate: div(ncDays.size, d), onlineShare: div(s.online, s.net) };
 }
-// shared filter bar: year · month · pharmacist (or all together)
-const F = { year: null, month: null, who: 'all' };   // month null = not chosen yet → opens on the current month
-function filterRows(rows, { who = F.who } = {}) {
-  return rows.filter(r => { const d = dstr(r); return d.startsWith(F.year) && (F.month === 'all' || d.slice(5, 7) === F.month) && (who === 'all' || r.pharmacist === who); });
+// ---------- filters (Dr Ali 10 Dec: «كل الفلاتر في كل الصفحات»): multi-select chips, searchable multi-select drop-down,
+// and a strip of active filters with ✕ and «clear all». Within one group = any of (OR); between groups = all of (AND).
+const FS = {}, fset = k => FS[k] || (FS[k] = new Set());
+let fddOpen = null; const fddQ = {};
+function fChips(key, opts, allN) {   // opts: [[id, label, count]]; chips with count 0 are hidden unless selected
+  const S0 = fset(key);
+  return `<div class="fchips" role="group">${allN !== undefined ? `<button type="button" class="fc fc-all ${S0.size ? '' : 'on'}" data-fca="${esc(key)}">${L('All', 'الكل')}<small>${nf(allN)}</small></button>` : ''}${opts.filter(([id, , n]) => n || S0.has(id) || n === undefined).map(([id, lab, n]) =>
+    `<button type="button" class="fc ${S0.has(id) ? 'on' : ''}" data-fc="${esc(key)}" data-fv="${esc(id)}" aria-pressed="${S0.has(id)}"><i class="fck"></i>${esc(lab)}${n !== undefined ? `<small>${nf(n)}</small>` : ''}</button>`).join('')}</div>`;
+}
+function fDrop(key, label, opts) {   // long lists: one button that opens a panel with search + checkboxes
+  const S0 = fset(key), open = fddOpen === key, sel = opts.filter(o => S0.has(o[0])), q = (fddQ[key] || '').toLowerCase();
+  const sum = !sel.length ? L('All', 'الكل') : sel.length === 1 ? sel[0][1] : `${sel[0][1]} +${sel.length - 1}`;
+  return `<div class="fdd ${open ? 'open' : ''} ${sel.length ? 'has' : ''}"><button type="button" class="fdd-b" data-fdd="${esc(key)}"><small>${esc(label)}</small><b>${esc(sum)}</b><i>▾</i></button>${open ? `<div class="fdd-p">
+    <input class="fdd-s" data-fds="${esc(key)}" value="${esc(fddQ[key] || '')}" placeholder="${L('Search…', 'دوّر…')}" autocomplete="off">
+    <div class="fdd-l">${opts.map(([id, lab, n]) => `<label class="fdd-o" ${q && !String(lab).toLowerCase().includes(q) ? 'hidden' : ''} data-txt="${esc(String(lab).toLowerCase())}"><input type="checkbox" data-fo="${esc(key)}" value="${esc(id)}" ${S0.has(id) ? 'checked' : ''}><i class="fck"></i><span>${esc(lab)}</span>${n !== undefined ? `<small>${nf(n)}</small>` : ''}</label>`).join('')}</div>
+    <div class="fdd-f"><button type="button" class="btn ghost sm" data-fca="${esc(key)}">${L('Clear', 'امسح')}</button><button type="button" class="btn sm" data-fdd="${esc(key)}">${L('Done', 'تم')}</button></div></div>` : ''}</div>`;
+}
+function fActive(groups, shown, total) {   // groups: [[key, label, opts]] → removable chips of what is on
+  const on = groups.flatMap(([k, g, opts]) => [...fset(k)].map(v => [k, v, g, (opts.find(o => o[0] === v) || [v, v])[1]]));
+  if (!on.length) return '';
+  return `<div class="factive"><span class="fa-n">${L(`Showing ${nf(shown)} of ${nf(total)}`, `ظاهر ${nf(shown)} من ${nf(total)}`)}</span>${on.map(([k, v, g, lab]) => `<button type="button" class="fa" data-fxk="${esc(k)}" data-fxv="${esc(v)}"><small>${esc(g)}</small>${esc(lab)}<i>✕</i></button>`).join('')}<button type="button" class="fa-clr" data-fxa="${esc(groups.map(g => g[0]).join(','))}">${L('Clear all', 'امسح الكل')}</button></div>`;
+}
+const fAny = (key, test) => { const S0 = fset(key); return r => !S0.size || [...S0].some(v => test(r, v)); };
+
+// shared filter bar: year · month (one period, the targets need it) · pharmacists (any number)
+const F = { year: null, month: null };
+const whoOk = p => !fset('who').size || fset('who').has(p);   // month null = not chosen yet → opens on the current month
+function filterRows(rows, { who } = {}) {
+  return rows.filter(r => { const d = dstr(r); return d.startsWith(F.year) && (F.month === 'all' || d.slice(5, 7) === F.month) && (who === 'all' || whoOk(r.pharmacist)); });
 }
 function filterBar(kd, { whoAll = true } = {}) {
   const years = [...new Set(kd.map(r => dstr(r).slice(0, 4)))].sort();
@@ -712,15 +738,17 @@ function filterBar(kd, { whoAll = true } = {}) {
   const months = [...new Set(kd.filter(r => dstr(r).startsWith(F.year)).map(r => dstr(r).slice(5, 7)))].sort();
   if (F.month !== 'all' && !months.includes(F.month)) F.month = months.includes(openYm.slice(5, 7)) && F.year === openYm.slice(0, 4) ? openYm.slice(5, 7) : 'all';
   const people = [...new Set(kd.map(r => r.pharmacist))].sort();
-  if (F.who !== 'all' && !people.includes(F.who)) F.who = 'all';
+  for (const p of [...fset('who')]) if (!people.includes(p)) fset('who').delete(p);
   const ar = AR(), MN = m => MON(`${F.year}-${m}`, ar);
-  return `<section class="card filters"><div class="row">
-    <label class="fld">${L('Year', 'السنة')}<select data-f="year">${years.map(y => `<option ${y === F.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
-    <label class="fld">${L('Month', 'الشهر')}<select data-f="month"><option value="all">${L('All', 'الكل')}</option>${months.map(m => `<option value="${m}" ${m === F.month ? 'selected' : ''}>${MN(m)}</option>`).join('')}</select></label>
-    ${whoAll ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select data-f="who"><option value="all">${L('All', 'الكل')}</option>${people.map(p => `<option value="${esc(p)}" ${p === F.who ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select></label>` : ''}
-  </div></section>`;
+  const seg = (k, v, lab, on) => `<button type="button" class="seg ${on ? 'on' : ''}" data-fseg="${k}" data-fv="${esc(v)}">${esc(lab)}</button>`;
+  return `<section class="card filters fbar">
+    <div class="fb-row"><span class="fb-l">${L('Year', 'السنة')}</span><div class="segs">${years.map(y => seg('year', y, y, y === F.year)).join('')}</div>
+      <span class="fb-l">${L('Month', 'الشهر')}</span><div class="segs mon">${seg('month', 'all', L('All year', 'السنة كلها'), F.month === 'all')}${months.map(m => seg('month', m, MN(m), m === F.month)).join('')}</div></div>
+    ${whoAll ? `<div class="fb-row"><span class="fb-l">${L('Pharmacists', 'الصيادلة')}</span>${fChips('who', people.map(p => [p, pname(p)]), undefined).replace('<div class="fchips" role="group">', `<div class="fchips" role="group"><button type="button" class="fc fc-all ${fset('who').size ? '' : 'on'}" data-fca="who">${L('Whole team', 'الفريق كله')}</button>`)}</div>` : ''}
+  </section>`;
 }
-const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${F.who === 'all' ? '' : ' · ' + pname(F.who)}`;
+const whoNames = () => [...fset('who')].map(pname).join('، ');
+const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${fset('who').size ? ' · ' + whoNames() : ''}`;
 
 // donut with legend (share + amount)
 function donut(parts, centerVal, centerLab) {
@@ -748,7 +776,7 @@ function branch() {
   const title = L('Pharmacy dashboard', 'داشبورد الصيدلية'), ar = AR();
   if (!need(['kpi_daily', 'targets', 'payments', 'hours', 'daily', 'cfg_targets'])) return waitBlock(title);
   const kd = DS.kpi_daily; if (!kd) return DS.daily ? heroBlock(title, '') + `<section class="card"><p class="note">${L('Press “Update numbers now” once on the Reports page to build the new dashboard.', 'دوس «حدّث الأرقام دلوقتي» مرة من صفحة التقارير عشان الداشبورد الجديد يتبني.')}</p></section>` : noData(title);
-  const bar = filterBar(kd), rows = filterRows(kd), K = kpiAgg(rows), one = F.who !== 'all';
+  const bar = filterBar(kd), rows = filterRows(kd), K = kpiAgg(rows), one = fset('who').size > 0;
   const lastDay = kd.reduce((a, r) => dstr(r) > a ? dstr(r) : a, ''), curM = lastDay.slice(0, 7);
   const ym = F.month === 'all' ? null : `${F.year}-${F.month}`, dim = ym ? new Date(+F.year, +F.month, 0).getDate() : null;
   const tg = ym && !one ? (DS.targets || []).filter(r => r.month === ym) : [];
@@ -757,7 +785,7 @@ function branch() {
   // previous period for growth arrows (same filter one month earlier, same days)
   let prevK = null;
   if (ym) { const pd = new Date(+F.year, +F.month - 2, 1), pym = `${pd.getFullYear()}-${pad(pd.getMonth() + 1)}`, maxDay = ym === curM ? +lastDay.slice(8) : 31;
-    const pr = kd.filter(r => dstr(r).startsWith(pym) && +dstr(r).slice(8) <= maxDay && (!one || r.pharmacist === F.who)); if (pr.length) prevK = kpiAgg(pr); }
+    const pr = kd.filter(r => dstr(r).startsWith(pym) && +dstr(r).slice(8) <= maxDay && (!one || whoOk(r.pharmacist))); if (pr.length) prevK = kpiAgg(pr); }
   const gr = (k, lowerBetter = false) => { if (!prevK || prevK[k] == null || K[k] == null || !prevK[k]) return ''; const g = K[k] / prevK[k] - 1, good = lowerBetter ? g < 0 : g >= 0;
     return `<em class="${good ? 'up' : 'dn'}">${g >= 0 ? '▲' : '▼'} ${pf(Math.abs(g), 0)}</em>`; };
   const vsLM = prevK ? `<small class="note">${L('Arrows = LMGR% (vs the same days of last month)', 'الأسهم = LMGR% (مقارنة بنفس أيام الشهر اللي فات)')}</small>` : '';
@@ -807,7 +835,7 @@ function branch() {
   let perCard = '';
   if (ym) {
     const yy = +F.year, mm = +F.month, endD = ym === curM ? lastDay : `${ym}-${pad(dim)}`, endDay = +endD.slice(8);
-    const inRange = (a, b) => kd.filter(r => { const d = dstr(r); return d >= a && d <= b && (!one || r.pharmacist === F.who); });
+    const inRange = (a, b) => kd.filter(r => { const d = dstr(r); return d >= a && d <= b && (!one || whoOk(r.pharmacist)); });
     const agg = (a, b) => { const xs = inRange(a, b); return xs.length ? kpiAgg(xs) : null; };
     const shiftY = d => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
     const pm = new Date(yy, mm - 2, 1), pym = `${pm.getFullYear()}-${pad(pm.getMonth() + 1)}`, pdim = new Date(pm.getFullYear(), pm.getMonth() + 1, 0).getDate();
@@ -878,7 +906,7 @@ function branch() {
   let acc = 0; const cum = ym ? dates.map(d => [+d.slice(8), acc += byDate[d].net]) : [];
   const pace = tTot ? [[1, tTot.target_full / dim], [dim, tTot.target_full]] : [];
   // Trend has its own month picker: any months of any years (default = every month of the chosen year)
-  const byM = {}; for (const r of kd.filter(r => !one || r.pharmacist === F.who)) { const m = dstr(r).slice(0, 7); (byM[m] = byM[m] || []).push(r); }
+  const byM = {}; for (const r of kd.filter(r => !one || whoOk(r.pharmacist))) { const m = dstr(r).slice(0, 7); (byM[m] = byM[m] || []).push(r); }
   const allM = Object.keys(byM).sort(), yM = allM.filter(m => m.startsWith(F.year));
   const tF = trFrom && allM.includes(trFrom) ? trFrom : (yM[0] || allM[0]), tT = trTo && allM.includes(trTo) ? trTo : (yM[yM.length - 1] || allM[allM.length - 1]);
   const selM = allM.filter(m => m >= tF && m <= tT);
@@ -923,7 +951,7 @@ function branch() {
   </section>` : ''}
   <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span><small>${scopeLabel()}</small></h2>
     ${barChart(dates.slice(-31).map(d => ({ x: d.slice(8), label: d, vals: [byDate[d].cash, byDate[d].ins, byDate[d].was, byDate[d].online] })), chN, { xEvery: 3, W: 1100, h: 260 })}${legend(chN.map((n, i) => [n, SER[i]]))}</section>
-  <section class="card"><h2><span>📈 Trend</span><small>${nf(selM.length)} ${L('months', 'شهور')}${one ? ' · ' + esc(pname(F.who)) : ''}</small></h2>
+  <section class="card"><h2><span>📈 Trend</span><small>${nf(selM.length)} ${L('months', 'شهور')}${one ? ' · ' + esc(whoNames()) : ''}</small></h2>
     ${trPick}${!mk.length ? `<p class="empty">${L('“From” must be before “To”.', '«من» لازم تبقى قبل «إلى».')}</p>` : ''}
     <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('rsp', 'RSP', 1)}${trend('bsu', 'BSU', 2)}</div>${rspNote}</section>
   <section class="grid2">
@@ -946,7 +974,7 @@ function team() {
   const bar = filterBar(kd), all = filterRows(kd, { who: 'all' }), B = kpiAgg(all);
   const mine = posMatch(user(), [...new Set(kd.map(r => r.pharmacist))]);
   const ppl = [...new Set(all.map(r => r.pharmacist))].map(p => ({ p, k: kpiAgg(all.filter(r => r.pharmacist === p)) })).filter(x => x.k.days > 0).sort((a, b) => b.k.net - a.k.net);
-  const show = F.who === 'all' ? ppl : ppl.filter(x => x.p === F.who);
+  const show = ppl.filter(x => whoOk(x.p));
   // pharmacists are compared with the average pharmacist (not the branch, whose ADS / ADT add everyone's sales together)
   const TA = {}; for (const k of ['ads', 'adt', 'apt', 'rsp', 'bsu', 'plShare', 'ncDayRate']) { const v = ppl.map(x => x.k[k]).filter(v => v != null); TA[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
   const fmt = (k, v, d) => k === 'plShare' ? pf(v, d) : nf(v, d);
@@ -957,7 +985,7 @@ function team() {
     return `<div><h3>${lab}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: pname(x.p), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   <section class="pcards">${show.map(card).join('')}</section>
-  ${F.who === 'all' && ppl.length > 1 ? `<section class="card"><h2><span>${L('Side by side', 'مقارنة الفريق')}</span><small>${L('line = average pharmacist (Near Care: every day)', 'الخط = متوسط الصيادلة (نير كير: كل يوم)')}</small></h2><div class="multi">${multiples}</div></section>` : ''}
+  ${show.length > 1 ? `<section class="card"><h2><span>${L('Side by side', 'مقارنة الفريق')}</span><small>${L('line = average pharmacist (Near Care: every day)', 'الخط = متوسط الصيادلة (نير كير: كل يوم)')}</small></h2><div class="multi">${multiples}</div></section>` : ''}
   <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Sales', 'المبيعات')}</th>${PKPI.map(([, lab]) => `<th class="num">${lab}</th>`).join('')}</tr></thead><tbody>
     ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(pname(x.p))}</td><td class="num">${nf(x.k.net)}</td>${PKPI.map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
     <tr class="tot"><td><b>${L('Branch', 'الفرع')}</b></td><td class="num"><b>${nf(B.net)}</b></td>${PKPI.map(([k, , d]) => `<td class="num"><b>${fmt(k, B[k], d)}</b></td>`).join('')}</tr></tbody></table></div>
@@ -1224,8 +1252,8 @@ function trkPage(k) {
   if (!need(['trk_' + k, 'cfg_tracking', ...(k === 'was' ? ['was_all'] : [])]) || !needActs(k)) return waitBlock(title);
   if (!DS['trk_' + k]) return heroBlock(title, '') + emptyState('📋', L('No list yet', 'لسه مفيش قايمة'), L('The follow-up lists are built with the numbers: press “Update numbers now” once in Reports.', 'قوايم المتابعة بتتعمل مع الأرقام: دوس «حدّث الأرقام دلوقتي» مرة في التقارير.'), can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null);
   const c = tcfg(k), all = trkRows(k);
-  let base = k === 'ins' && trkCo ? all.filter(r => r.company === trkCo) : all;
-  const defs = trkChips(k, base), f = defs.find(d => d[0] === trkF[k]) || defs[0];
+  let base = k === 'ins' ? all.filter(fAny('co_ins', (r, v) => r.company === v)) : all;
+  const defs = trkChips(k, base).filter(d => d[0] !== 'all'), fk = 'trk_' + k, f = [null, null, fAny(fk, (r, v) => { const d = defs.find(x => x[0] === v); return d ? d[2](r) : false; })];
   const live = base.filter(r => !r.held), held = base.filter(r => r.held);
   const Q = qNorm(trkSearch), srch = Q.d.length >= 3 || Q.t.length >= 2;
   let list = srch ? trkRows(k, true).filter(r => trkHit(r, Q)) : (trkShowHeld ? held : live).filter(f[2]);
@@ -1251,10 +1279,11 @@ function trkPage(k) {
   if (k === 'cash') kp = stat(L('To call', 'محتاجين اتصال'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Due today', 'ميعادهم النهارده'), cnt(r => r.late === 0)) + stat(L('Value of last purchase (SAR)', 'قيمة آخر شراء (ريال)'), live.reduce((a, r) => a + (r.value_last || 0), 0));
   else if (k === 'was') kp = stat(L('Prescriptions', 'وصفات'), live.length) + stat(L('🤖 Open on Wasfaty (bot)', '🤖 مفتوحة على وصفتي (البوت)'), cnt(r => r.botOpen), 'ok') + stat(L('Open now (estimate)', 'مفتوحة دلوقتي (تقدير)'), cnt(r => !r.botOpen && (r.prio === 1 || r.prio === 2))) + stat(L('Past due', 'فات ميعادها'), cnt(r => r.prio === 3), 'warn') + stat(L('Opening soon', 'بتفتح قريب'), cnt(r => r.prio === 0)) + stat(L('Missing phone', 'من غير جوال'), cnt(r => !r.phone));
   else kp = stat(L('Patients', 'مرضى'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Today / tomorrow', 'النهارده / بكره'), cnt(r => r.late === 0 || r.late === -1)) + stat(L('Missing national ID', 'ناقص رقم هوية'), cnt(r => !r.nid));
-  const chips = `<div class="chips">${defs.map(([id, lab, fn]) => { const n = (trkShowHeld ? held : live).filter(fn).length; return (id === 'all' || n) ? `<button data-tf="${esc(id)}" aria-pressed="${id === f[0]}">${esc(tv(lab))} <small>${n}</small></button>` : ''; }).join('')}</div>`;
-  const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [];
+  const pool = trkShowHeld ? held : live, fopts = defs.map(([id, lab, fn]) => [id, tv(lab), pool.filter(fn).length]);
+  const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [], coOpts = cos.map(x => [x, x, all.filter(r => r.company === x && !r.held).length]);
+  const chips = fChips(fk, fopts, pool.length) + (srch ? '' : fActive([[fk, L('Type', 'النوع'), fopts], ...(k === 'ins' ? [['co_ins', L('Company', 'الشركة'), coOpts]] : [])], list.length, (trkShowHeld ? trkRows(k).filter(r => r.held) : trkRows(k).filter(r => !r.held)).length));
   const tools = `<div class="trktools"><input id="trkQ" type="search" value="${esc(trkSearch)}" placeholder="${L('🔎 Search all: ID, mobile, Rx / approval / invoice no., name', '🔎 دوّر في الكل: الهوية، الجوال، رقم الوصفة / الموافقة / الفاتورة، الاسم')}">
-    ${k === 'ins' ? `<select id="trkCo"><option value="">${L('All', 'الكل')}</option>${cos.map(x => `<option ${x === trkCo ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    ${k === 'ins' ? fDrop('co_ins', L('Insurance company', 'شركة التأمين'), coOpts) : ''}
     <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
     ${can('cfgTrack') ? `<button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
   const num = (n, v, lab, hint) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" style="width:110px">${hint ? `<small class="note">${esc(hint)}</small>` : ''}</label>`;
@@ -1484,7 +1513,7 @@ document.addEventListener('change', e => {
     pending = Object.values(seen); pickMsg = L(`Found ${el.files.length} files in the folder, ${pending.length} recognised as reports.`, `لقيت ${el.files.length} ملف في الفولدر، منهم ${pending.length} اتعرفوا كتقارير.`); return render(); }
   if (el.dataset.pf !== undefined) { const p = pending[+el.dataset.pf]; p.folder = el.value; p.path = null; return render(); }
   if (el.dataset.pm !== undefined) { const p = pending[+el.dataset.pm]; p.period = el.value; p.path = null; return; }
-  if (el.id === 'trkCo') { trkCo = el.value; return render(); }
+  if (el.dataset.fo) { const S0 = fset(el.dataset.fo); el.checked ? S0.add(el.value) : S0.delete(el.value); const sc = document.querySelector('.fdd.open .fdd-l'), top = sc ? sc.scrollTop : 0; render(); const n = document.querySelector('.fdd.open .fdd-l'); if (n) n.scrollTop = top; return; }
   if (el.dataset.f) { F[el.dataset.f] = el.value; return render(); }
   if (el.id === 'dashWho') { dashWho = el.value; return render(); }
   if (el.id === 'dashYear') { dashYear = el.value; return render(); }
@@ -1562,7 +1591,12 @@ async function onClick(e) {
     return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».')); }
   if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
   if (b.dataset.otab) { ordTab = b.dataset.otab; return render(); }
-  if (b.dataset.ocat !== undefined) { ordCat = b.dataset.ocat; return render(); }
+  if (b.dataset.fc) { const S0 = fset(b.dataset.fc), v = b.dataset.fv; S0.has(v) ? S0.delete(v) : S0.add(v); return render(); }
+  if (b.dataset.fca) { fset(b.dataset.fca).clear(); return render(); }
+  if (b.dataset.fdd) { fddOpen = fddOpen === b.dataset.fdd ? null : b.dataset.fdd; render(); const si = document.querySelector('.fdd.open .fdd-s'); if (si && !matchMedia('(pointer:coarse)').matches) si.focus(); return; }
+  if (b.dataset.fxk) { fset(b.dataset.fxk).delete(b.dataset.fxv); return render(); }
+  if (b.dataset.fxa) { b.dataset.fxa.split(',').forEach(k => fset(k).clear()); return render(); }
+  if (b.dataset.fseg) { F[b.dataset.fseg] = b.dataset.fv; return render(); }
   if (b.id === 'cfgToggle') { cfgOpen = !cfgOpen; return render(); }
   if (b.id === 'cfgDefault') { try { await S.saveConfig('cfg_orders', {}); DS.cfg_orders = {}; } catch (x) { errBox(x); } return render(); }
   if (b.dataset.stk) { stkGroup = b.dataset.stk; return render(); }
@@ -1660,4 +1694,8 @@ window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render }
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));
   if (st === 'ready') { me = S.me(); beat(); } render(); });
+// filters: search inside a drop-down (no re-render) + close an open drop-down by tapping outside it
+document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.fds) return; fddQ[i.dataset.fds] = i.value; const q = i.value.toLowerCase();
+  i.closest('.fdd-p').querySelectorAll('.fdd-o').forEach(o => { o.hidden = !!q && !o.dataset.txt.includes(q); }); });
+document.addEventListener('click', e => { if (fddOpen && !e.target.closest('.fdd')) { fddOpen = null; render(); } });
 }
