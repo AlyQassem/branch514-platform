@@ -967,6 +967,7 @@ function branch() {
 }
 
 // ---------- Pharmacists: every KPI per pharmacist ----------
+const TCH = [['cash', 'Cash', 'الكاش'], ['ins', 'Insurance', 'التأمين'], ['was', 'Wasfaty', 'وصفتي'], ['online', 'Online', 'الأونلاين']];   // Dr Ali 10 Dec: sales by type in the team table
 const PKPI = [['days', 'Working Days', 0], ['ads', 'ADS', 0], ['adt', 'ADT', 0], ['apt', 'APT', 1], ['rsp', 'RSP', 1], ['bsu', 'BSU', 2], ['nc', 'Near Care', 0], ['plShare', 'PL', 1]];
 function team() {
   const title = L('Pharmacists', 'الصيادلة');
@@ -987,10 +988,10 @@ function team() {
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   <section class="pcards">${show.map(card).join('')}</section>
   ${show.length > 1 ? `<section class="card"><h2><span>${L('Side by side', 'مقارنة الفريق')}</span><small>${L('line = average pharmacist (Near Care: every day)', 'الخط = متوسط الصيادلة (نير كير: كل يوم)')}</small></h2><div class="multi">${multiples}</div></section>` : ''}
-  <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Sales', 'المبيعات')}</th>${PKPI.map(([, lab]) => `<th class="num">${lab}</th>`).join('')}</tr></thead><tbody>
-    ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(pname(x.p))}</td><td class="num">${nf(x.k.net)}</td>${PKPI.map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
-    <tr class="tot"><td><b>${L('Branch', 'الفرع')}</b></td><td class="num"><b>${nf(B.net)}</b></td>${PKPI.map(([k, , d]) => `<td class="num"><b>${fmt(k, B[k], d)}</b></td>`).join('')}</tr></tbody></table></div>
-    <p class="note">${L('Same definitions as the daily KPI cards: ADS = all sales ÷ working days, ADT = sales invoices ÷ days, APT / RSP / BSU on cash including cash returns, PL = private label ÷ total sales, Near Care = prescriptions (branch: per pharmacist-day).', 'نفس تعريفات الكارت اليومي: ADS = كل المبيعات ÷ أيام الشغل، ADT = فواتير البيع ÷ الأيام، APT وRSP وBSU على الكاش بالمرتجع، PL = البراند الخاص ÷ إجمالي المبيعات، نير كير = عدد الروشتات (للفرع: لكل يوم صيدلي).')}</p></section>`;
+  <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Working days', 'أيام العمل')}</th><th class="num">${L('Total', 'التوتال')}</th>${TCH.map(([, en, ar]) => `<th class="num">${L(en, ar)}</th>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([, lab]) => `<th class="num">${lab}</th>`).join('')}</tr></thead><tbody>
+    ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(pname(x.p))}</td><td class="num">${nf(x.k.days)}</td><td class="num">${nf(x.k.net)}</td>${TCH.map(([c]) => `<td class="num">${nf(x.k[c])}</td>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
+    <tr class="tot"><td><b>${L('Branch', 'الفرع')}</b></td><td class="num"><b>${nf(B.days)}</b></td><td class="num"><b>${nf(B.net)}</b></td>${TCH.map(([c]) => `<td class="num"><b>${nf(B[c])}</b></td>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([k, , d]) => `<td class="num"><b>${fmt(k, B[k], d)}</b></td>`).join('')}</tr></tbody></table></div>
+    <p class="note">${L('Same definitions as the daily KPI cards: ADS = all sales ÷ working days, ADT = sales invoices ÷ days, APT / RSP / BSU on cash including cash returns, PL = private label ÷ total sales, Cash excludes Online, Near Care = prescriptions (branch: per pharmacist-day).', 'نفس تعريفات الكارت اليومي: ADS = كل المبيعات ÷ أيام الشغل، ADT = فواتير البيع ÷ الأيام، APT وRSP وBSU على الكاش بالمرتجع، PL = البراند الخاص ÷ إجمالي المبيعات، الكاش من غير الأونلاين، نير كير = عدد الروشتات (للفرع: لكل يوم صيدلي).')}</p></section>`;
 }
 
 // ---------- follow-up lists: cash repurchase, Wasfaty refills, insurance chronic refills ----------
