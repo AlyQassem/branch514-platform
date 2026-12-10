@@ -71,7 +71,8 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
     person: id => db.people.find(p => p.id === id),
     // returns 'demo' | 'login' | 'ready'
     async init() {
-      if (C.url && C.key && root.supabase) {
+      if (C.url && C.key) {   // live site: never fall back to the demo account (it opened as «د. علي» on a device with no connection)
+        if (!root.supabase) return 'offline';
         try {
           sb = root.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true } });
           const { data } = await sb.auth.getSession();
@@ -79,7 +80,7 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
           if (!data.session) return 'login';
           if (!(await whoAmI())) { await sb.auth.signOut(); return 'login'; }
           await cloudLoad(); return 'ready';
-        } catch (e) { console.warn('cloud unavailable, demo mode', e); cloud = false; }
+        } catch (e) { console.warn('cloud unavailable', e); cloud = false; return 'offline'; }
       }
       demoLoad(); return 'demo';
     },
@@ -91,7 +92,10 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
     },
     async adminSetPassword(key, pw) { chk(await sb.rpc('admin_set_password', { p_key: key, p_pass: pw })); },
     async changePassword(pw) { chk(await sb.auth.updateUser({ password: pw })); },
-    async signOut() { if (sb) await sb.auth.signOut(); myKey = null; },
+    async signOut(scope = 'local') { if (sb) await sb.auth.signOut({ scope }); myKey = null; },   // 'local' = this device only, 'global' = every device
+    async touchSeen(deviceId, device, page) { if (!cloud || !myKey) return; try { await sb.rpc('touch_seen', { p_device_id: deviceId, p_device: device, p_page: page }); } catch (x) {} },
+    async seenList() { if (!cloud) return []; const r = await sb.from('user_seen').select('*').order('last_seen', { ascending: false });
+      if (r.error) { if (/user_seen|does not exist|schema cache/i.test(r.error.message || '')) return null; throw r.error; } return r.data; },
     async reset() { if (!cloud) { db = clone(SEED); demoSave(); } },
     async savePerms(key, perms) {
       if (!cloud) { const x = db.people.find(q => q.id === key); if (x) x.perms = perms; return demoSave(); }

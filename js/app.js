@@ -221,13 +221,39 @@ function permsCard() {
     <div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="permsDef">↺ ${L('Back to role defaults', 'رجّع الافتراضي')}</button></div>
     <p class="note">${L('Note: hiding a page is a screen-level control. The patient and sales data stay protected by the database rules for each role.', 'ملحوظة: إخفاء الصفحة تحكم على مستوى الشاشة. حماية بيانات المرضى والمبيعات نفسها في قواعد قاعدة البيانات حسب الدور.')}</p></form>`;
 }
+// ---------- who is active (admin): heartbeat from every signed-in browser → table user_seen (db/15_seen.sql) ----------
+let SEEN, seenBusy = false, seenErr = '';
+const DEV_ID = (() => { try { let d = localStorage.getItem('p514_dev'); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); localStorage.setItem('p514_dev', d); } return d; } catch (x) { return 'nostore' + Math.random().toString(36).slice(2, 8); } })();
+function devLabel() { const ua = navigator.userAgent, os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : '?';
+  const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+  const app = matchMedia('(display-mode: standalone)').matches ? ' · App' : ''; return `${os}${br ? ' · ' + br : ''}${app}`; }
+function beat() { if (S.isCloud() && S.me() && document.visibilityState === 'visible') S.touchSeen(DEV_ID, devLabel(), route()); }
+setInterval(beat, 120000); document.addEventListener('visibilitychange', beat);
+function ago(ts) { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000));
+  if (m < 2) return L('now', 'دلوقتي'); if (m < 60) return L(`${m} min ago`, `من ${m} دقيقة`); const h = Math.round(m / 60); if (h < 24) return L(`${h} h ago`, `من ${h} ساعة`); const d = Math.round(h / 24); return L(`${d} d ago`, `من ${d} يوم`); }
+function seenCard() {
+  if (SEEN === undefined && !seenBusy) { seenBusy = true; S.seenList().then(r => { SEEN = r; }).catch(e => { SEEN = []; seenErr = e.message || String(e); }).finally(() => { seenBusy = false; if (route() === 'settings') render(); }); }
+  const head = `<section class="card"><h2><span>🟢 ${L('Who is active', 'مين أونلاين')}</span><small>${Array.isArray(SEEN) ? SEEN.filter(x => Date.now() - new Date(x.last_seen) < 180000).length + ' ' + L('now', 'دلوقتي') : ''}</small></h2>`;
+  if (SEEN === undefined) return head + `<p class="note">${L('Loading…', 'بيحمّل…')}</p></section>`;
+  if (SEEN === null) return head + `<p class="note">${L('Run db/15_seen.sql once in the Supabase SQL Editor to switch this on.', 'شغّل ملف db/15_seen.sql مرة واحدة في Supabase (SQL Editor) عشان الكارت ده يشتغل.')}</p></section>`;
+  const by = {}; SEEN.forEach(x => { (by[x.key] = by[x.key] || []).push(x); });
+  const ppl = S.get().people.filter(p => p.active).sort((a, b) => { const la = by[a.id] ? new Date(by[a.id][0].last_seen) : 0, lb = by[b.id] ? new Date(by[b.id][0].last_seen) : 0; return lb - la; });
+  const st = ts => { const m = (Date.now() - new Date(ts)) / 60000; return m < 3 ? 'on' : m < 30 ? 'idle' : 'off'; };
+  return head + `<p class="note">${L('Every signed-in device reports every 2 minutes while the page is open. Green = active now, amber = within 30 min.', 'كل جهاز داخل بيبلّغ كل دقيقتين طول ما الصفحة مفتوحة. أخضر = شغّال دلوقتي، برتقاني = آخر ٣٠ دقيقة.')}</p>
+    ${seenErr ? `<p class="note bad">${esc(seenErr)}</p>` : ''}<div class="seen">${ppl.map(p => { const ds = by[p.id] || [], s0 = ds[0] ? st(ds[0].last_seen) : 'never';
+      return `<div class="seenp ${s0}"><div class="sp-h"><span class="sp-dot"></span><span class="av">${esc((nm(p).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><b>${esc(fn1(nm(p)))}</b><small>${ds[0] ? ago(ds[0].last_seen) : L('not seen yet', 'لسه مادخلش')}</small>${ds.length ? `<span class="sp-n">${ds.length} ${L(ds.length > 1 ? 'devices' : 'device', ds.length > 1 ? 'أجهزة' : 'جهاز')}</span>` : ''}</div>
+        ${ds.length ? `<ul>${ds.map(d => `<li class="${st(d.last_seen)}"><span>📱 ${esc(d.device || '?')}${d.device_id === DEV_ID ? ` <em>${L('this device', 'الجهاز ده')}</em>` : ''}</span><span>${esc(tn(d.page) || d.page || '')}</span><span>${ago(d.last_seen)}</span></li>`).join('')}</ul>` : ''}</div>`; }).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost sm" id="seenRf">🔄 ${L('Refresh', 'حدّث')}</button></div></section>`;
+}
 function settings() {
   const u = user(), staff = S.get().people.filter(p => p.active && isStaff(p));
   return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="pal">${PALS.map(([id, g, n, na]) => `<button data-pick="${id}" aria-pressed="${id === u.pal}"><i style="background:${g}"></i>${esc(AR() ? na : n)}</button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
+  ${u.role === 'admin' && S.isCloud() ? seenCard() : ''}
   ${u.role === 'admin' ? permsCard() : ''}
   ${S.isCloud() && u.role === 'admin' ? `<form class="card" id="fAdminPw"><h2>${L('Set a team member’s password', 'غيّر باسورد حد في الفريق')}</h2><p class="note">${L('For a forgotten password or a new member. Send it privately; they can change it in My settings.', 'لو حد نسي الباسورد أو عضو جديد. ابعتهوله على الخاص، ويقدر يغيّره من إعداداتي.')}</p><div class="row"><label class="fld">${L('Who', 'مين')}<select name="who">${S.get().people.filter(p => p.active && p.id !== u.id).map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></label><label class="fld" style="flex:1">${L('New password (8+ characters)', 'باسورد جديد (٨ على الأقل)')}<input name="pw" minlength="8" required dir="ltr" autocomplete="off"></label><button class="btn">${esc(t('save'))}</button></div></form>` : ''}
+  ${S.isCloud() ? `<section class="card"><h2><span>🚪 ${L('Sessions', 'الأجهزة المسجّل عليها')}</span></h2><p class="note">${L('«Sign out» in the top bar signs out THIS device only. Use this if you opened your account on a device you don’t trust: every device (this one too) is signed out within about an hour at most, most at once.', 'زرار «خروج» فوق بيخرّج الجهاز ده بس. استخدم الزرار ده لو فتحت حسابك على جهاز مش بتاعك: كل الأجهزة (والجهاز ده كمان) بتخرج، أغلبها على طول وأقصاها خلال ساعة.')}</p><div class="row"><button class="btn ghost" id="outAll">${L('Sign out of all devices', 'اخرج من كل الأجهزة')}</button></div></section>` : ''}
   ${S.isCloud() ? `<form class="card" id="fPw"><h2>${L('Change my password', 'غيّر الباسورد بتاعي')}</h2><div class="row"><label class="fld" style="flex:1">${L('New password (at least 8 characters)', 'باسورد جديد (٨ حروف أو أرقام على الأقل)')}<input name="pw" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><label class="fld" style="flex:1">${L('Repeat it', 'اكتبه تاني')}<input name="pw2" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><button class="btn">${esc(t('save'))}</button></div></form>`
     : `<p class="note">${esc(t('demo'))} <button class="btn sm ghost" id="reset">${esc(t('reset'))}</button></p>`}`;
 }
@@ -1379,17 +1405,33 @@ const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders,
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div>`); const m = M(); m.innerHTML = VIEWS[route()](); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
-function loginView(err) {
+function loginView(err, info) {   // «legendary» sign-in: animated United mark stage + glass card (calm motion, reduced-motion aware)
   hideSplash();
-  const L = I18N[loginLang]; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight';
-  document.querySelector('.app').innerHTML = `<main class="loginpage">
-    <form class="card loginbox" id="fLogin"><div class="brand login"><span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(L.br)}</b><span>${esc(L.loc)}</span></div></div>
-    <h1>${loginLang === 'ar' ? 'تسجيل الدخول' : 'Sign in'}</h1>
-    <label class="fld">${esc(L.user)}<input name="u" autocomplete="username" required dir="ltr" autocapitalize="none" placeholder="0000"></label>
-    <label class="fld">${esc(L.pass)}<span class="pwrow"><input name="p" id="pw" type="password" autocomplete="current-password" required dir="ltr"><button type="button" class="eye" id="showPw" aria-label="${loginLang === 'ar' ? 'إظهار الباسورد' : 'Show password'}">👁</button></span></label>
-    ${err ? `<p class="note" style="color:var(--bad)">${esc(err)}</p>` : ''}
-    <button class="btn">${esc(L.signin)}</button>
-    <div class="pal">${LANGS.slice(0, 2).map(([id, n]) => `<button type="button" data-llang="${id}" aria-pressed="${id === loginLang}">${n}</button>`).join('')}</div></form></main>`;
+  const L = I18N[loginLang], ar = loginLang === 'ar'; H.lang = loginLang; H.dir = L.dir; H.dataset.pal = 'midnight'; delete H.dataset.tone;
+  const hr = new Date().getHours(), hello = ar ? (hr < 12 ? 'صباح الخير' : 'مساء الخير') : (hr < 12 ? 'Good morning' : 'Good evening');
+  document.querySelector('.app').innerHTML = `<main class="lg">
+    <div class="lg-aur" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="lg-grid" aria-hidden="true"></div>
+    <section class="lg-stage" aria-hidden="true">
+      <div class="lg-mark"><span class="lg-halo"></span><img class="t" src="assets/mark-t.png" alt="" draggable="false"><img class="b" src="assets/mark-b.png" alt="" draggable="false"><img class="o" src="assets/mark-o.png" alt="" draggable="false"></div>
+      <div class="lg-word"><b>${ar ? 'صيدلية المتحدة' : 'United Pharmacy'}</b><span>${esc(L.br)} · ${esc(L.loc)}</span></div>
+      <ul class="lg-feat"><li><i>📊</i>${ar ? 'أرقام الفرع لحظة بلحظة' : 'Branch numbers, live'}</li><li><i>💬</i>${ar ? 'متابعة العملاء والوصفات' : 'Customer & Rx follow-up'}</li><li><i>📦</i>${ar ? 'الطلبيات والمخزون' : 'Orders & stock'}</li></ul>
+    </section>
+    <form class="lg-card" id="fLogin" autocomplete="on">
+      <div class="lg-spot" aria-hidden="true"></div>
+      <div class="lg-top"><span class="lg-logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div class="pal lg-lang">${LANGS.slice(0, 2).map(([id, n]) => `<button type="button" data-llang="${id}" aria-pressed="${id === loginLang}">${n}</button>`).join('')}</div></div>
+      <div class="lg-hi"><small>${hello} 👋</small><h1>${ar ? 'أهلاً بيك في منصة الفرع' : 'Welcome to the branch platform'}</h1><p>${ar ? 'سجّل دخولك بالرقم الوظيفي' : 'Sign in with your employee number'}</p></div>
+      <label class="lg-f"><input name="u" autocomplete="username" required dir="ltr" autocapitalize="none" inputmode="text" placeholder=" "><span>${esc(L.user)}</span><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0"/></svg></label>
+      <label class="lg-f"><input name="p" id="pw" type="password" autocomplete="current-password" required dir="ltr" placeholder=" "><span>${esc(L.pass)}</span><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 018 0v3"/></svg>
+        <button type="button" class="eye" id="showPw" aria-label="${ar ? 'إظهار الباسورد' : 'Show password'}"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
+      <p class="lg-caps" id="lgCaps" hidden>⇪ ${ar ? 'الـ Caps Lock شغّال' : 'Caps Lock is on'}</p>
+      ${info ? `<p class="lg-msg info">${esc(info)}</p>` : ''}${err ? `<p class="lg-msg bad">${esc(err)}</p>` : ''}
+      <button class="lg-btn" id="lgGo"><span class="lg-bt">${esc(L.signin)}</span><span class="lg-spin" aria-hidden="true"></span><svg class="lg-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      <p class="lg-foot">🔒 ${ar ? 'اتصال آمن · الحسابات بيعملها الأدمن بس' : 'Secure connection · accounts are created by the admin only'}</p>
+    </form></main>`;
+  const card = document.getElementById('fLogin');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) card.addEventListener('pointermove', e => { const r = card.getBoundingClientRect(); card.style.setProperty('--mx', (e.clientX - r.left) + 'px'); card.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+  card.addEventListener('keyup', e => { const c = document.getElementById('lgCaps'); if (c && e.getModifierState) c.hidden = !e.getModifierState('CapsLock'); });
+  if (err) card.classList.add('shake');
 }
 function errBox(e) { const n = document.createElement('p'); n.className = 'note'; n.style.color = 'var(--bad)'; n.textContent = (user().lang === 'ar' ? 'حصلت مشكلة: ' : 'Something went wrong: ') + (e.message || e); M().prepend(n); }
 const APP_HTML = document.querySelector('.app').innerHTML;
@@ -1448,7 +1490,9 @@ async function onClick(e) {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
   if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
-  if (b.id === 'out') { await S.signOut(); return loginView(); }
+  if (b.id === 'out') { await S.signOut('local'); return loginView(); }
+  if (b.id === 'outAll') { if (!confirm(L('Sign out of every device, including this one?', 'تخرج من كل الأجهزة، ومنها الجهاز ده؟'))) return; await S.signOut('global'); return loginView(null, L0('Signed out of all devices.', 'خرجت من كل الأجهزة.')); }
+  if (b.id === 'seenRf') { SEEN = undefined; return render(); }
   if (b.id === 'up') return doUpload();
   if (b.id === 'clr') { pending = []; upP = null; return render(); }
   if (b.id === 'runPy') return doRun();
@@ -1514,7 +1558,8 @@ async function onClick(e) {
 document.addEventListener('submit', e => { e.preventDefault(); withBusy(e, onSubmit); });
 async function onSubmit(e) {
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f));
-  if (f.id === 'fLogin') { try { await S.signIn(v.u, v.p); me = S.me(); document.querySelector('.app').innerHTML = APP_HTML; render(); }
+  if (f.id === 'fLogin') { const go = document.getElementById('lgGo'); if (go) { if (go.classList.contains('busy')) return; go.classList.add('busy'); }
+    try { await S.signIn(v.u, v.p); me = S.me(); if (go) { go.classList.replace('busy', 'done'); await new Promise(r => setTimeout(r, 650)); } document.querySelector('.app').innerHTML = APP_HTML; render(); beat(); }
     catch (x) { const m = String(x.message || x); loginView(m === 'not-linked' ? I18N[loginLang].notLinked : /invalid login/i.test(m) ? I18N[loginLang].bad : /not confirmed/i.test(m) ? (loginLang === 'ar' ? 'الحساب مش متأكد: من Supabase ← Users افتح اليوزر وأكّده (Confirm).' : 'Account not confirmed: confirm it in Supabase → Users.') : m); } return; }
   try {
   const pharm = S.get().people.filter(p => p.active && (p.role === 'pharmacist' || p.role === 'admin'));
@@ -1569,5 +1614,7 @@ document.addEventListener('drop', e => { const d = e.target.closest && e.target.
   upP = null; for (const f of e.dataTransfer.files) if (/\.xls/i.test(f.name)) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); render(); });
 window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
 window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render };   // helpers for js/daily.js
-S.init().then(st => { if (st === 'login') return loginView(); if (st === 'ready') me = S.me(); render(); });
+const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
+S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));
+  if (st === 'ready') { me = S.me(); beat(); } render(); });
 }
