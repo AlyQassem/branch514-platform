@@ -33,7 +33,7 @@ const FAM = [['royal', 'midnight', 'ivory', 'Royal', 'ملكي'], ['ocean', 'oce
 const famOf = p => FAM.find(f => f[1] === p || f[2] === p) || FAM[0];
 // newer styles reuse a base style's shapes (data-pal) and only change colours and fonts (data-tone)
 const PBASE = { slate: 'midnight', mint: 'ivory', oceanday: 'ivory', saffronnight: 'midnight' };
-const setPal = p => { H.dataset.pal = PBASE[p] || p; if (PBASE[p]) H.dataset.tone = p; else delete H.dataset.tone; };
+const setPal = p => { const fm = FAM.find(f => f[1] === p || f[2] === p); H.dataset.fam = fm ? fm[0] : 'royal'; H.dataset.mode = fm && fm[2] === p ? 'day' : 'night'; H.dataset.pal = PBASE[p] || p; if (PBASE[p]) H.dataset.tone = p; else delete H.dataset.tone; };
 const LANGS = [['en', 'English'], ['ar', 'عربي'], ['hi', 'हिन्दी'], ['bn', 'বাংলা']];
 
 const user = () => S.person(me) || S.get().people[0];
