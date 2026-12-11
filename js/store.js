@@ -140,6 +140,12 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       chk(await sb.from('roster_overrides').delete().eq('id', db.roster.overrides[i].rid)); await cloudLoad(); },
     async setWeek(week, swap) { if (!cloud) { db.roster.rotation.week = week; if (swap && swap.length) db.roster.rotation.swap = swap; return demoSave(); }
       chk(await sb.from('roster_rotation').update({ week, swap: swap && swap.length ? swap : db.roster.rotation.swap }).eq('id', 1)); await cloudLoad(); },
+    // urgent/Unicharm/season order state (11 Dec): newest stock upload + when the order inputs were rebuilt
+    async ordMeta() { if (!cloud) return null;
+      const [st, ds] = await Promise.all([sb.from('report_files').select('uploaded_at,uploaded_by').eq('kind', '5 Stock').order('uploaded_at', { ascending: false }).limit(1),
+        sb.from('datasets').select('name,updated_at,updated_by,as_of').in('name', ['order_items', 'urgent'])]);
+      const s0 = chk(st)[0], d = chk(ds), it = d.find(x => x.name === 'order_items') || d.find(x => x.name === 'urgent');
+      return { stock: s0 ? { at: s0.uploaded_at, by: s0.uploaded_by } : null, items: it ? { at: it.updated_at, by: it.updated_by, as_of: it.as_of } : null }; },
     async listReports() { if (!cloud) return []; return chk(await sb.from('report_files').select('*').order('path')); },
     async uploadReport(file, folder, period, path) {
       chk(await sb.storage.from('reports').upload(path, file, { upsert: true, contentType: file.type || 'application/octet-stream' }));

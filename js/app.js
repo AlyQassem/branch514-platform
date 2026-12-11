@@ -188,9 +188,10 @@ function todayPulse() {
   const item = (href, ic, n, v, sub) => `<a class="pitem" href="#${href}"><span class="pi-ic">${ic}</span><span class="pi-t"><b>${n}</b><small>${sub}</small></span><span class="pi-n ${v === null ? 'skel' : v ? '' : 'zero'}" dir="ltr">${v === null ? '' : v}</span></a>`;
   const acts = ks.map(k => { const ready = DS['trk_' + k] && 'cfg_tracking' in DS && (k !== 'was' || 'was_all' in DS) && (!S.isCloud() || needActs(k)); let v = null; if (ready) { try { v = trkRows(k).length; } catch (x) { v = null; } }
     return item(k, NAMES[k][1], NAMES[k][0], v, L('waiting for a call / message', 'مستنيين اتصال أو رسالة')); });
-  if (can('orders')) { const ud = 'urgent_done' in DS ? urgToday() : null;
-    acts.push(ud ? `<a class="pitem" href="#orders"><span class="pi-ic">🛒</span><span class="pi-t"><b>${L('Urgent order', 'الطلبية العاجلة')}</b><small>${L('done by ', 'اتعملت بواسطة ')}${esc((S.person(ud.by) ? fn1(nm(S.person(ud.by))) : ud.by))} · ${esc(ud.at.slice(11, 16))}</small></span><span class="pi-n zero">✓</span></a>`
-      : item('orders', '🛒', L('Urgent order', 'الطلبية العاجلة'), 'urgent' in DS ? (DS.urgent || []).length : null, L('items to order · not reported yet', 'صنف محتاج يتطلب · لسه مااتبلّغش'))); }
+  if (can('orders')) { needOrdMeta(); need(['ord_ver']); const ud = 'urgent_done' in DS && ORDM !== undefined ? urgToday() : null, nU = 'urgent' in DS ? (DS.urgent || []).length : null, stH = ORDM && ORDM.stock ? hAgo(ORDM.stock.at) : null;
+    acts.push(stockPending() ? item('orders', '🔄', L('Urgent order', 'الطلبية العاجلة'), nU, L('new stock uploaded · being recalculated', 'اترفع ستوك جديد · بتتحسب من جديد'))
+      : ud ? `<a class="pitem" href="#orders"><span class="pi-ic">🛒</span><span class="pi-t"><b>${L('Urgent order', 'الطلبية العاجلة')}</b><small>${L('done for this stock · ', 'اتعملت للستوك ده · ')}${esc(whoK(ud.by))} · ${esc(ud.at.slice(11, 16))}</small></span><span class="pi-n zero">✓</span></a>`
+      : item('orders', ORDM && (!ORDM.stock || stH > 30) ? '📦' : '🆕', L('Urgent order', 'الطلبية العاجلة'), nU, ORDM && (!ORDM.stock || stH > 30) ? L('stock is old · upload a new stock file', 'الستوك قديم · ارفع ملف ستوك جديد') : L('new order waiting · not done yet', 'طلبية جديدة مستنية · لسه مااتعملتش'))); }
   // review 11 Dec: «since your last visit» strip (compares with what this device saw last time)
   const cnt = {}; ks.forEach((k, i) => { const m_ = /pi-n[^>]*>(\d+)/.exec(acts[i] || ''); if (m_) cnt[k] = +m_[1]; });
   if (SNAP_PREV === undefined) { try { SNAP_PREV = JSON.parse(localStorage.getItem('p514_snap') || 'null'); } catch (x) { SNAP_PREV = null; } }
@@ -437,9 +438,11 @@ async function doUpload() {
     } catch (e) { p.status = '✗ ' + e.message; n++; bad++; }
   }
   clearInterval(upTick); document.title = TITLE0; document.documentElement.classList.remove('longrun'); upP.i = n; upP.bad = bad; upP.done = true; upP.el = Date.now() - upP.t0;
-  pending = pending.filter(p => !p.done); busy = false; repList = null;
+  const stkUp = pending.some(p => p.done && p.folder === '5 Stock'); pending = pending.filter(p => !p.done); busy = false; repList = null; ORDM = undefined;
   pickMsg = upP ? '' : bad ? L(`Finished: ${todo - bad} uploaded, ${bad} failed (see below).`, `خلص: اترفع ${todo - bad}، و${bad} فشلوا (شوفهم تحت).`) : L(`Done ✓ all ${todo} files uploaded. Now press “Update numbers now”.`, `تم ✓ اترفع ${todo} ملف كلهم. دلوقتي اضغط «حدّث الأرقام دلوقتي».`);
   render();
+  // Dr Ali 11 Dec: a new stock file IS the trigger: the orders are recalculated right away (no extra button)
+  if (stkUp && !bad) { pickMsg = L('New stock uploaded ✓ Recalculating the orders now…', 'الستوك الجديد اترفع ✓ بنحسب الطلبيات من جديد دلوقتي…'); return doRun(); }
 }
 async function doRun() {
   document.documentElement.classList.add('longrun'); busy = true; runLog = []; runP = { st: 'engine', f: 0, t0: Date.now(), done: false, err: '' }; const log = m => { runLog.push(m); boxRefresh('runWrap', runBox); };
@@ -455,7 +458,7 @@ async function doRun() {
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
   } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); runP.err = (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, ''); runP.done = true; log('✗ ' + runP.err); }
   clearInterval(runTick); runP.el = Date.now() - runP.t0; document.title = TITLE0; document.documentElement.classList.remove('longrun');
-  busy = false; dsInfo = null; repList = null; lastUpd = null; for (const k of Object.keys(DS)) delete DS[k]; render();
+  busy = false; dsInfo = null; repList = null; lastUpd = null; ORDM = undefined; for (const k of Object.keys(DS)) delete DS[k]; render();
 }
 
 // ---------- data pages (results of «Update numbers now», table public.datasets) ----------
@@ -597,24 +600,64 @@ function uniRows() {
 function nextUniDate() { const d = new Date(); const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
   const n = day <= 1 ? new Date(y, m, 1) : day <= 16 ? new Date(y, m, 16) : new Date(y, m + 1, 1); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; }
 function orderLines() {
-  if (ordTab === 'season') return seasonRows().rows.filter(catOk).map(r => ({ ...r, q: seaEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
-  if (ordTab === 'uni') return uniRows().rows.map(r => ({ ...r, q: uniEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
-  return urgentRows().filter(r => (!ordOnlyOut || r.out) && catOk(r)).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
+  if (ordTab === 'season') return seasonRows().rows.filter(r => catOk(r) && fuOk(r)).map(r => ({ ...r, q: seaEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
+  if (ordTab === 'uni') return uniRows().rows.filter(fuOk).map(r => ({ ...r, q: uniEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
+  return urgentRows().filter(r => (!ordOnlyOut || r.out) && catOk(r) && fuOk(r)).map(r => ({ ...r, q: qtyEdit[r.code] ?? r.qty })).filter(r => r.q > 0);
 }
-// «اتعملت الطلبية العاجلة» (Dr Ali 10 Dec, until a tasks page with completion reports exists): a log in dataset urgent_done (last 90)
-const urgToday = () => (DS.urgent_done || []).find(x => x.day === todayStr());
-function urgDoneBar() { const d = urgToday(), last = (DS.urgent_done || [])[0], who = k => { const p = S.person(k); return p ? fn1(nm(p)) : k; };
-  if (d) return `<div class="urgdone ok"><span class="ud-ic">✅</span><div><b>${L('Urgent order done today', 'الطلبية العاجلة اتعملت النهارده')}</b><small>${esc(who(d.by))} · ${esc(d.at.slice(11, 16))} · ${d.n} ${L('items', 'صنف')}${d.note ? ' · ' + esc(d.note) : ''}</small></div>${user().role === 'admin' || d.by === user().id ? `<button class="btn ghost sm" id="urgUndo">${L('Undo', 'تراجع')}</button>` : ''}</div>`;
-  return `<div class="urgdone"><span class="ud-ic">⏳</span><div><b>${L('Not reported yet today', 'لسه محدش بلّغ إنها اتعملت النهارده')}</b><small>${last ? L('Last time: ', 'آخر مرة: ') + esc(last.day.slice(5).split('-').reverse().join('/')) + ' · ' + esc(who(last.by)) : L('Copy the order, place it on OPEX, then press the button.', 'انسخ الطلبية واعملها على OPEX، وبعدين دوس الزرار.')}</small></div>
-    <input id="urgNote" placeholder="${L('note (optional)', 'ملاحظة (اختياري)')}"><button class="btn" id="urgDone">✅ ${L('Done on OPEX', 'اتعملت على OPEX')}</button></div>`; }
+// Order state (Dr Ali 11 Dec, «نفذ» + «نفس الكلام ل يونيشارم و سيزون»): every stock upload is the trigger.
+// version = when the order inputs (order_items) were last rebuilt; «✅ اتعملت على OPEX» locks THAT version per tab (urgent / uni / season);
+// a new version shows «جديد» + what came in / went out vs the previous one; a same-day re-run after a done order shows only the new items.
+// Log in dataset urgent_done (list of {tab, ver, day, at, by, n, units, codes, note}); snapshots for the diff in dataset ord_ver.
+let ORDM, ordMBusy = false, ordFuAll = false, ovSaving = false;
+function needOrdMeta() { if (ORDM !== undefined || ordMBusy) return; if (!S.isCloud() || !S.ordMeta) { ORDM = null; return; }
+  ordMBusy = true; S.ordMeta().then(m => { ORDM = m; }).catch(() => { ORDM = null; }).finally(() => { ordMBusy = false; if (/^(orders|home)$/.test(route())) render(); }); }
+const ORD_T = { urgent: ['Urgent order', 'الطلبية العاجلة'], uni: ['Unicharm order', 'طلبية يونيشارم'], season: ['Season order', 'طلبية السيزون'] };
+const curVer = () => (ORDM && ORDM.items && ORDM.items.at) || 'day:' + todayStr();
+const tabOf = x => x.tab || 'urgent';
+const ordKey = k => k === 'season' ? 'season:' + seasonRows().key : k;
+const doneFor = (k, v = curVer()) => (DS.urgent_done || []).find(x => tabOf(x) === k && x.ver === v);
+const urgToday = () => doneFor('urgent');
+const whoK = k => { const p = S.person(k); return p ? fn1(nm(p)) : k; };
+const atTxt = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const hAgo = iso => iso ? (Date.now() - new Date(iso)) / 36e5 : null;
+// a stock file uploaded after the numbers were last rebuilt → the lists are stale until «Update numbers now» finishes
+const stockPending = () => !!(ORDM && ORDM.stock && ORDM.items && new Date(ORDM.stock.at) - new Date(ORDM.items.at) > 0);
+function baseCodes(k) { const rs = k === 'uni' ? uniRows().rows : k === 'season' ? seasonRows().rows : urgentRows(); return rs.filter(r => r.qty > 0).map(r => r.code); }
+// items already ordered today in an earlier version of this tab → hidden by default (follow-up order)
+function fuSet(k = ordTab) { if (doneFor(k)) return null; const xs = (DS.urgent_done || []).filter(x => tabOf(x) === k && x.day === todayStr() && x.ver !== curVer());
+  if (!xs.length) return null; return new Set(xs.flatMap(x => String(x.codes || '').split(/\s+/).map(c => c.split(',')[0]).filter(Boolean))); }
+const fuOk = r => { if (ordFuAll) return true; const f = fuSet(); return !f || !f.has(r.code); };
+function ordSnap(k) { const key = ordKey(k), v = curVer(), ov = DS.ord_ver || {};
+  if (!ORDM || !ORDM.items || ovSaving || !('ord_ver' in DS)) return ov[key];
+  if (ov[key] && ov[key].ver === v) return ov[key];
+  const nx = { ...ov, [key]: { ver: v, codes: baseCodes(k), prev: ov[key] ? ov[key].codes : null, prevVer: ov[key] ? ov[key].ver : null } };
+  DS.ord_ver = nx; ovSaving = true; S.saveConfig('ord_ver', nx).catch(() => {}).finally(() => { ovSaving = false; }); return nx[key]; }
+function ordDiff(k) { const s = ordSnap(k); if (!s || !s.prev) return null; const p = new Set(s.prev), c = new Set(s.codes);
+  return { add: s.codes.filter(x => !p.has(x)), out: s.prev.filter(x => !c.has(x)) }; }
+let ORD_NEW = new Set(); const isNew = code => ORD_NEW.has(code);
+const newTag = code => isNew(code) ? ` <span class="tag new">${L('new', 'جديد')}</span>` : '';
+function stockLine() { if (!ORDM) return ''; const s = ORDM.stock, h = s ? hAgo(s.at) : null;
+  if (!s) return `<span class="os-stk old">📦 ${L('No stock file uploaded yet', 'لسه مفيش ملف ستوك اترفع')}</span>`;
+  return `<span class="os-stk ${h > 30 ? 'old' : ''}">📦 ${L('Stock uploaded ', 'الستوك اترفع ')}${esc(atTxt(s.at))} · ${esc(whoK(s.by))}${h > 30 ? ' · ' + L(`${h >= 48 ? Math.floor(h / 24) + ' days' : Math.floor(h) + ' h'} old`, `قديم من ${h >= 48 ? Math.floor(h / 24) + ' يوم' : Math.floor(h) + ' ساعة'}`) : ''}</span>`; }
+function ordBar() { const k = ordTab, d = doneFor(k), T = L(...ORD_T[k]), canUp = can('upload') || user().role === 'admin';
+  const top = `<div class="os-top">${stockLine()}</div>`;
+  if (stockPending()) return `<div class="urgdone pend">${top}<span class="ud-ic">🔄</span><div><b>${L('New stock uploaded: the order is being recalculated', 'اترفع ستوك جديد: الطلبية بتتحسب من جديد')}</b><small>${L('The list below is still the old one. It updates by itself after «Update numbers now» finishes.', 'القايمة اللي تحت لسه القديمة، وهتتحدث لوحدها أول ما «حدّث الأرقام» يخلص.')}</small></div>${canUp ? `<a class="btn ghost sm" href="#reports">${L('Open reports', 'افتح التقارير')}</a>` : ''}</div>`;
+  if (d) return `<div class="urgdone ok">${top}<span class="ud-ic">✅</span><div><b>${L(`${ORD_T[k][0]} already done on OPEX for this stock`, `${T} اتعملت بالفعل على OPEX للستوك ده`)}</b><small>${esc(whoK(d.by))} · ${esc(d.at.slice(5, 16).replace(/(\d+)-(\d+) /, '$2/$1 '))} · ${d.n} ${L('items', 'صنف')}${d.note ? ' · ' + esc(d.note) : ''}</small><small>${L('Don’t order it again. A new list comes with the next stock upload.', 'متطلبهاش تاني. القايمة الجديدة هتيجي مع رفع الستوك الجاي.')}</small></div>${user().role === 'admin' || d.by === user().id ? `<button class="btn ghost sm" id="urgUndo">${L('Undo', 'تراجع')}</button>` : ''}</div>`;
+  const df = ordDiff(k), fu = fuSet(k), last = (DS.urgent_done || []).find(x => tabOf(x) === k), by = Object.fromEntries((DS.order_items || []).map(r => [r.code, r]));
+  const nmOf = c => esc((by[c] && by[c].item) || c);
+  const diff = df && (df.add.length || df.out.length) ? `<details class="os-diff"><summary>${L('Changes vs the previous list: ', 'التغيير عن القايمة اللي قبلها: ')}<b class="up">+${df.add.length}</b> ${L('in', 'دخل')} · <b class="dn">−${df.out.length}</b> ${L('out', 'خرج')}</summary>
+    ${df.add.length ? `<p><b>${L('Came in', 'دخل')}:</b> ${df.add.slice(0, 40).map(nmOf).join('، ')}${df.add.length > 40 ? ' …' : ''}</p>` : ''}${df.out.length ? `<p><b>${L('Went out', 'خرج')}:</b> ${df.out.slice(0, 40).map(nmOf).join('، ')}${df.out.length > 40 ? ' …' : ''}</p>` : ''}</details>` : '';
+  const fuTxt = fu ? `<small class="os-fu">↪️ ${L(`Follow-up: ${fu.size} items already ordered today are hidden.`, `طلبية تكميلية: ${fu.size} صنف اتطلبوا النهارده مستخبيين.`)} <button class="linkbtn" id="ordFuAll">${ordFuAll ? L('Hide them', 'خبّيهم') : L('Show the full list', 'اعرض القايمة كلها')}</button></small>` : '';
+  return `<div class="urgdone">${top}<span class="ud-ic">🆕</span><div><b>${L(`New ${ORD_T[k][0].toLowerCase()} waiting`, `${T} جديدة مستنية`)}${ORDM && ORDM.items ? ` <small>· ${L('calculated ', 'اتحسبت ')}${esc(atTxt(ORDM.items.at))}</small>` : ''}</b><small>${last ? L('Last done: ', 'آخر مرة اتعملت: ') + esc(last.day.slice(5).split('-').reverse().join('/')) + ' · ' + esc(whoK(last.by)) : L('Copy the order, place it on OPEX, then press the button.', 'انسخ الطلبية واعملها على OPEX، وبعدين دوس الزرار.')}</small>${fuTxt}</div>
+    <input id="urgNote" placeholder="${L('note (optional)', 'ملاحظة (اختياري)')}"><button class="btn" id="urgDone">✅ ${L('Done on OPEX', 'اتعملت على OPEX')}</button>${diff}</div>`; }
 function orders() {
   const title = L('Orders', 'الطلبيات');
-  if (!need(['order_items', 'urgent', 'cfg_orders', 'order_season', 'urgent_done'])) return waitBlock(title);
+  needOrdMeta(); if (!need(['order_items', 'urgent', 'cfg_orders', 'order_season', 'urgent_done', 'ord_ver'])) return waitBlock(title);
   if (!DS.order_items && !DS.urgent) return noData(title);
-  const c = cfg(), lines = orderLines(), uni = ordTab === 'uni';
+  ORD_NEW = new Set((ordDiff(ordTab) || { add: [] }).add); const c = cfg(), lines = orderLines(), uni = ordTab === 'uni';
   const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${ordTab === 'urgent'}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${uni}">🧷 ${L('Unicharm', 'يونيشارم')}</button><button data-otab="season" aria-pressed="${ordTab === 'season'}">🌙 ${L('Seasons', 'السيزونات')}</button></div>`;
   const cats = [...new Set((DS.order_items || []).map(r => r.category).filter(Boolean))].sort();
-  const cbase = uni ? [] : ordTab === 'season' ? seasonRows().rows : urgentRows().filter(r => !ordOnlyOut || r.out);
+  const cbase = (uni ? [] : ordTab === 'season' ? seasonRows().rows : urgentRows().filter(r => !ordOnlyOut || r.out)).filter(fuOk);
   const cnt = f => cbase.filter(f).length, cc = {}; cbase.forEach(r => { if (r.category) cc[r.category] = (cc[r.category] || 0) + 1; });
   const divOpts = Object.entries(DIV).map(([k, v]) => [k, L(...v), cnt(r => String(r.code)[0] === k)]), catOpts = Object.entries(cc).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, k, n]);
   const catSel = uni ? '' : `<div class="ocats fbar"><div class="fb-row"><span class="fb-l">${L('Division', 'القسم')}</span>${fChips('odiv', divOpts, cbase.length)}</div>
@@ -626,7 +669,7 @@ function orders() {
     <div class="kpi"><span>${L('Units', 'وحدات')}</span><b id="oUnits">${nf(lines.reduce((a, r) => a + r.q, 0))}</b></div>
     <div class="kpi"><span>${L('Est. value (SAR)', 'القيمة التقديرية (ريال)')}</span><b id="oVal">${nf(val)}</b></div>
     ${uni ? `<div class="kpi"><span>${L('Next order', 'الطلبية الجاية')}</span><b>${nextUniDate().slice(5)}</b><small>${L('cover', 'تغطية')} ${uniRows().cover} ${L('days', 'يوم')}</small></div>` : ''}</div>
-    ${ordTab === 'urgent' ? urgDoneBar() : ''}
+    ${ordBar()}
     ${catSel}<div class="row" style="margin-top:14px"><button class="btn" id="copyOrd">📋 ${L('Copy order', 'انسخ الطلبية')}</button>
       ${uni || ordTab === 'season' ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
       ${Object.keys(uni ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}
@@ -646,24 +689,24 @@ function orders() {
     <div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="cfgDefault">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>` : '';
   let table;
   if (ordTab === 'season') {
-    const sr = seasonRows(), has = new Set((DS.order_season || []).map(r => r.season)), rows = sr.rows.filter(catOk), S0 = SEAS[sr.key] || SEAS.ramadan;
+    const sr = seasonRows(), has = new Set((DS.order_season || []).map(r => r.season)), rows = sr.rows.filter(r => catOk(r) && fuOk(r)), S0 = SEAS[sr.key] || SEAS.ramadan;
     const next = (S0[3] || []).find(d => d >= todayStr()) || '';
     table = `<section class="card"><h2><span>📋 ${L('Items', 'الأصناف')}</span><small>${nf(rows.length)}</small></h2><div class="row"><label class="fld">${L('Season', 'السيزون')}<select id="ordSeason">${Object.entries(SEAS).map(([k, v]) => `<option value="${k}" ${k === sr.key ? 'selected' : ''}>${v[2]} ${esc(L(v[0], v[1]))}${has.has(k) ? '' : L(' (no history yet)', ' (لسه معداش علينا)')}</option>`).join('')}</select></label>
       <label class="fld">${L('Days to cover', 'الطلبية تغطي كام يوم من السيزون')}<input type="number" id="seaDays" min="1" value="${seaDays}" style="width:110px"></label>
       ${sr.active ? `<span class="pill">${L('Running now', 'شغال دلوقتي')}</span>` : next ? `<span class="pill">${L('Next start ≈ ', 'البداية الجاية تقريبًا ')}${next}</span>` : ''}</div>
       ${!rows.length ? `<p class="empty">${has.has(sr.key) ? L('No item sold clearly more than usual in this filter.', 'مفيش صنف اتباع أكتر من العادي بوضوح في الفلتر ده.') : L(`This season has not passed since the branch opened (7 May 2026), so there is no history yet. After it passes once, the important items show here automatically.`, `السيزون ده معداش علينا من وقت الافتتاح (7 مايو 2026)، فمفيش تاريخ نتعلم منه. أول ما يعدي مرة، الأصناف المهمة بتظهر هنا لوحدها.`)}</p>` : `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Category', 'الكاتيجوري')}</th><th class="num">${L('Sold last season', 'اتباع السيزون اللي فات')}</th><th class="num">${L('× usual', '× العادي')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
-      <tbody>${rows.map(r => { const q = seaEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td><small>${esc(r.category)}</small></td><td class="num">${nf(r.q_season)} <small class="note">/ ${r.days} ${L('d', 'يوم')}</small></td><td class="num">${r.lift ? '×' + nf(r.lift, 1) : L('new', 'جديد')}</td><td class="num">${nf(r.stock)}</td><td class="num"><input class="qty" type="number" min="0" data-sqty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${q > 0 ? esc(r.code + ',' + q) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`}
+      <tbody>${rows.map(r => { const q = seaEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}${newTag(r.code)}</td><td><small>${esc(r.category)}</small></td><td class="num">${nf(r.q_season)} <small class="note">/ ${r.days} ${L('d', 'يوم')}</small></td><td class="num">${r.lift ? '×' + nf(r.lift, 1) : L('new', 'جديد')}</td><td class="num">${nf(r.stock)}</td><td class="num"><input class="qty" type="number" min="0" data-sqty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${q > 0 ? esc(r.code + ',' + q) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`}
       <p class="note">${L(`Items that sold at least 1.5× their usual daily rate during the last ${S0[1]} (${sr.last || '—'}). Qty = last season’s daily sales × days to cover − stock. Dates of Ramadan and the Eids after 2026 are the expected astronomical dates.`, `الأصناف اللي اتباعت 1.5 مرة أو أكتر من معدلها العادي في آخر ${S0[1]} عدى علينا (${sr.last || '—'}). الكمية = بيع اليوم في السيزون اللي فات × الأيام اللي هنغطيها − الرصيد. تواريخ رمضان والأعياد بعد 2026 تقديرية فلكيًا.`)}</p></section>`;
   } else if (uni) {
-    const { rows } = uniRows();
+    const rows = uniRows().rows.filter(fuOk);
     table = `<section class="card"><h2><span>📋 ${L('Items', 'الأصناف')}</span><small>${nf(rows.length)}</small></h2><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', '30 يوم')}</th><th class="num">${L('Sold 60d', '60 يوم')}</th><th class="num">${L('Carton', 'الكرتونة')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Note', 'ملاحظة')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
-      <tbody>${rows.map(r => { const q = uniEdit[r.code] ?? r.qty, bad = r.pack && q % r.pack; return `<tr><td dir="ltr">${r.code}</td><td>${esc(r.item || '—')}</td><td class="num">${r.stock == null ? '—' : nf(r.stock)}</td><td class="num">${nf(r.q30)}</td><td class="num">${nf(r.q60)}</td><td class="num">${r.pack || '—'}</td>
+      <tbody>${rows.map(r => { const q = uniEdit[r.code] ?? r.qty, bad = r.pack && q % r.pack; return `<tr><td dir="ltr">${r.code}</td><td>${esc(r.item || '—')}${newTag(r.code)}</td><td class="num">${r.stock == null ? '—' : nf(r.stock)}</td><td class="num">${nf(r.q30)}</td><td class="num">${nf(r.q60)}</td><td class="num">${r.pack || '—'}</td>
         <td class="num"><input class="qty" type="number" min="0" step="${r.pack || 1}" data-uqty="${r.code}" value="${q}" ${bad ? 'style="outline:2px solid var(--bad)"' : ''}></td><td><small>${esc(r.note)}</small></td><td dir="ltr" data-line="${r.code}">${q > 0 ? esc(r.code + ',' + q) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="note">${L('Rate = the higher of (30-day sales ÷ 30) and (60-day sales ÷ 60). Need = rate × cover − stock, rounded to the nearest whole carton (half a carton or more = one). Quantities must be carton multiples (a red box means it is not).', 'المعدل = الأعلى بين (مبيعات 30 يوم ÷ 30) و(مبيعات 60 يوم ÷ 60). المطلوب = المعدل × التغطية − الرصيد، ومتقرّب لأقرب كرتونة (نص كرتونة وفوق = كرتونة). الكمية لازم مضاعفات الكرتونة (المربع الأحمر يعني لأ).')}</p></section>`;
   } else {
-    const u = urgentRows().filter(r => (!ordOnlyOut || r.out) && catOk(r));
+    const u = urgentRows().filter(r => (!ordOnlyOut || r.out) && catOk(r) && fuOk(r));
     table = `<section class="card"><h2><span>📋 ${L('Items', 'الأصناف')}</span><small>${nf(u.length)}</small></h2><div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Why', 'السبب')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', 'مبيع 30 يوم')}</th><th class="num">${L('Days left', 'هيكفي (يوم)')}</th><th class="num">${L('Qty', 'الكمية')}</th><th>${L('Order line', 'صيغة الطلب')}</th></tr></thead>
-      <tbody>${u.map(r => { const q = qtyEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td><span class="tag ${r.out ? 'bad' : 'warn'}">${r.out ? L('Out of stock', OUT_R) : L('Runs out before next delivery', 'هيخلص قبل الطلبية الجاية')}</span></td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 1)}</td><td class="num"><input class="qty" type="number" min="0" data-qty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${esc(r.code + ',' + q)}</td></tr>`; }).join('')}</tbody></table></div>
+      <tbody>${u.map(r => { const q = qtyEdit[r.code] ?? r.qty; return `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}${newTag(r.code)}</td><td><span class="tag ${r.out ? 'bad' : 'warn'}">${r.out ? L('Out of stock', OUT_R) : L('Runs out before next delivery', 'هيخلص قبل الطلبية الجاية')}</span></td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 1)}</td><td class="num"><input class="qty" type="number" min="0" data-qty="${esc(r.code)}" value="${q}"></td><td dir="ltr" data-line="${esc(r.code)}">${esc(r.code + ',' + q)}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="note">${L(`Rule: sold in the last 30 days (${c.minSold60}+ in 60 days) and out of stock or under ${nf(7 / c.perWeek, 1)} days of cover (${c.perWeek} deliveries a week). Qty = 60-day daily rate × ${c.coverDays} days − stock, at least 1. Unicharm has its own tab.`, `القاعدة: اتباع آخر 30 يوم (${c.minSold60} على الأقل في 60 يوم) وخلص أو يكفّي أقل من ${nf(7 / c.perWeek, 1)} يوم (${c.perWeek} طلبيات في الأسبوع). الكمية = معدل البيع اليومي (60 يوم) × ${c.coverDays} يوم − الرصيد، وأقل حاجة 1. يونيشارم ليه تبويب لوحده.`)}</p></section>`;
   }
   return heroBlock(title, asOfLine()) + `<section class="card">${tabs}${head}</section>${settings}${table}`;
@@ -1723,11 +1766,14 @@ async function onClick(e) {
   if (b.id === 'trkCfg') { trkCfgOpen = !trkCfgOpen; return render(); }
   if (b.dataset.tres !== undefined) { trkOpen = b.dataset.tres && trkOpen !== b.dataset.tres ? b.dataset.tres : null; render(); const f = document.getElementById('fTrk'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (b.id === 'trkCfgDef') { try { const all = { ...(DS.cfg_tracking || {}) }; delete all[b.dataset.trk]; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; } catch (x) { errBox(x); } return render(); }
+  if (b.id === 'copyOrd' && doneFor(ordTab) && !confirm(L('This order was ALREADY placed on OPEX for this stock. Copy it again anyway?', 'الطلبية دي اتعملت بالفعل على OPEX للستوك ده. تنسخها تاني برده؟'))) return;
   if (b.id === 'copyOrd' && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
-  if (b.id === 'urgDone') { const ls = orderLines(), note = (document.getElementById('urgNote') || {}).value || '';
-    const e = { day: todayStr(), at: new Date().toLocaleString('sv-SE').slice(0, 16), by: user().id, n: ls.length, units: ls.reduce((a, r) => a + (+r.q || 0), 0), codes: ls.map(r => r.code + ',' + r.q).join(' '), note: note.trim().slice(0, 120) };
-    const all = [e, ...(DS.urgent_done || []).filter(x => x.day !== e.day)].slice(0, 90); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; } catch (x) { errBox(x); } return render(); }
-  if (b.id === 'urgUndo') { const all = (DS.urgent_done || []).filter(x => x.day !== todayStr()); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; } catch (x) { errBox(x); } return render(); }
+  if (b.id === 'urgDone') { const ls = orderLines(), note = (document.getElementById('urgNote') || {}).value || '', k = ordTab, v = curVer();
+    if (!ls.length && !confirm(L('The order is empty. Mark it done anyway?', 'الطلبية فاضية. تسجلها إنها اتعملت برده؟'))) return;
+    const e = { tab: k, ver: v, day: todayStr(), at: new Date().toLocaleString('sv-SE').slice(0, 16), by: user().id, n: ls.length, units: ls.reduce((a, r) => a + (+r.q || 0), 0), codes: ls.map(r => r.code + ',' + r.q).join(' '), note: note.trim().slice(0, 120) };
+    const all = [e, ...(DS.urgent_done || []).filter(x => !(tabOf(x) === k && x.ver === v))].slice(0, 150); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; ordFuAll = false; } catch (x) { errBox(x); } return render(); }
+  if (b.id === 'urgUndo') { const k = ordTab, v = curVer(), all = (DS.urgent_done || []).filter(x => !(tabOf(x) === k && x.ver === v)); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; } catch (x) { errBox(x); } return render(); }
+  if (b.id === 'ordFuAll') { ordFuAll = !ordFuAll; return render(); }
   if (b.id === 'copyOrd') { const txt = orderLines().map(r => r.code + ',' + r.q).join('\n'); const n = document.getElementById('copyNote');
     try { await navigator.clipboard.writeText(txt); n.textContent = L(`Copied ✓ ${orderLines().length} lines. Paste them into OPEX.`, `اتنسخ ✓ ${orderLines().length} سطر. الصقهم في OPEX.`); }
     catch (x) { n.innerHTML = `<textarea readonly rows="6" style="width:100%" dir="ltr">${esc(txt)}</textarea>`; n.querySelector('textarea').select(); }
