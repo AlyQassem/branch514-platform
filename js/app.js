@@ -12,13 +12,13 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', area: 'M4 20V10m6 10V4m6 16v-7m4 7H2', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
-  branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
+  more: 'M5 12h.01M12 12h.01M19 12h.01M5 6h14M5 18h14', branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
   inv: 'M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21zM9 8h6M9 12h6M9 16h3', numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 10v4m12-4v4', was: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2', ins: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   clean: 'M7 21h10M9 21V9h6v12M10 9V4h4v5', shelf: 'M4 6h16M4 12h16M4 18h16M6 6v12m12-12v12', tag: 'M3 12l9-9h9v9l-9 9zM16 8h.01', cal: 'M4 5h16v15H4zM4 10h16M8 14h3', snow: 'M12 2v20M4 7l16 10M20 7L4 17'
 };
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const TBI = { search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-4.3-4.3', refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+const TBI = { dots: 'M5 12h.01M12 12h.01M19 12h.01', search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-4.3-4.3', refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z', pal: 'M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 005-5c0-4.1-4-7.6-9-7.6zM7.5 12.5h0M9.5 8h0M14.5 8h0',
   gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
   out: 'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H3', dl: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14' };
@@ -93,9 +93,16 @@ function shell() {
   const SEC_IC = { ov: 'branch', fu: 'cash', st: 'orders', ad: 'reports' };
   let slots;
   if (pg.length <= 5) slots = pg.map(p => ({ href: p, ic: p, lab: tn(p), on: p === cur, sec: (NAVG.find(g => g[1].includes(p)) || [, , 'ad'])[2] }));
-  else { slots = pg.includes('home') ? [{ href: 'home', ic: 'home', lab: tn('home'), on: cur === 'home', sec: 'ov' }] : [];
-    for (const [h, ps, sk] of NAVG) { const xs = ps.filter(p => pg.includes(p) && p !== 'home'); if (!xs.length) continue;
-      slots.push(xs.length === 1 ? { href: xs[0], ic: xs[0], lab: tn(xs[0]), on: cur === xs[0], sec: sk } : { sheet: sk, ic: SEC_IC[sk], lab: ({ st: AR() ? 'المخزون' : 'Stock' })[sk] || h, on: xs.includes(cur), sec: sk, xs }); } }
+  else {   // review 11 Dec: 5 clear tabs: Home · Follow-up · Orders · Dashboard · More (everything else)
+    const secOf = p => (NAVG.find(g => g[1].includes(p)) || [, , 'ad'])[2], used = new Set();
+    slots = [];
+    const one = p => { if (pg.includes(p)) { used.add(p); slots.push({ href: p, ic: p, lab: tn(p), on: cur === p, sec: secOf(p) }); } };
+    one('home');
+    const fu = (NAVG.find(g => g[2] === 'fu') || [, []])[1].filter(p => pg.includes(p)); fu.forEach(p => used.add(p));
+    if (fu.length > 1) slots.push({ sheet: 'fu', ic: 'cash', lab: AR() ? 'المتابعة' : 'Follow-up', on: fu.includes(cur), sec: 'fu', xs: fu }); else fu.forEach(p => { used.delete(p); one(p); });
+    one('orders'); one('branch');
+    const rest = [...pg.filter(p => !used.has(p) && p !== 'settings'), 'settings'];
+    if (rest.length) slots.push({ sheet: 'more', ic: 'more', lab: AR() ? 'المزيد' : 'More', on: rest.includes(cur), sec: 'ad', xs: rest }); }
   const sh = mSheet && slots.find(x => x.sheet === mSheet);
   setH(mb, (sh ? `<div class="msheet-bg" data-mclose="1"></div><div class="msheet" data-sec="${sh.sec}" role="dialog"><div class="msh-h"><b>${esc(sh.lab)}</b><button class="msh-x" data-mclose="1" aria-label="close">✕</button></div>
       <div class="msh-g">${sh.xs.map(p => `<a class="mtile ${p === cur ? 'on' : ''}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b>${PDESC[p] ? `<small>${esc(PDESC[p]())}</small>` : ''}</a>`).join('')}</div></div>` : '')
@@ -108,6 +115,8 @@ function shell() {
   setH(tb, `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
       <button class="tbb qkb" id="qkOpen" title="${AR() ? 'روح لأي صفحة بسرعة (Ctrl+K)' : 'Jump to any page (Ctrl+K)'}"><span class="ic">${tbi('search')}</span><span class="tl2">${AR() ? 'روح لـ…' : 'Go to…'}</span><kbd>Ctrl K</kbd></button>
+      <button class="tbb tbmore" id="tbMore" aria-label="${AR() ? 'المزيد' : 'More'}"><span class="ic">${tbi('dots')}</span></button>
+      <div class="tbx">
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">${tbi('refresh')}</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
       <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${tbi(DARK.includes(u.pal) ? 'sun' : 'moon')}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
       <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">${tbi('pal')}</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
@@ -117,6 +126,7 @@ function shell() {
       ${isStaff(u) ? '' : `<a class="tbb" href="#settings" title="${esc(tn('settings'))}"><span class="ic">${tbi('gear')}</span><span class="tl2">${esc(tn('settings'))}</span></a>`}
       ${S.isCloud() ? `<span class="tbme"><span class="av">${esc((nm(u).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><span class="tl2"><b>${esc(nm(u))}</b><small>${esc(t('role')[u.role])}</small></span></span><button class="tbb out" id="out" title="${esc(t('out'))}"><span class="ic">${tbi('out')}</span><span class="tl2">${esc(t('out'))}</span></button>`
         : `<select id="who" title="${esc(t('as'))}">${S.get().people.filter(p => p.active).map(p => `<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${esc(nm(p))} · ${esc(t('role')[p.role])}</option>`).join('')}</select>`}
+      </div>
     </div>`);
   document.getElementById('meBox').innerHTML = '';
 }
@@ -148,9 +158,9 @@ function home() {
   let warn = '';
   if (S.isCloud() && !isStaff(u)) { if (lastUpd === null) lastUpdText();
     if (lastUpd && Date.now() - new Date(lastUpd.updated_at) > 30 * 36e5) { const h_ = Math.floor((Date.now() - new Date(lastUpd.updated_at)) / 36e5);
-      warn += `<section class="card warnbox stale"><b>⏰ ${L(`The numbers are ${h_ >= 48 ? Math.floor(h_ / 24) + ' days' : h_ + ' hours'} old`, `الأرقام قديمة من ${h_ >= 48 ? Math.floor(h_ / 24) + ' يوم' : h_ + ' ساعة'}`)}</b><p class="note">${L('Upload today’s reports and press «Update numbers now» so the follow-up lists and cards are right.', 'ارفع تقارير النهارده ودوس «حدّث الأرقام دلوقتي» علشان قوايم المتابعة والكروت تبقى صح.')}</p>${can('upload') ? `<a class="btn sm" href="#reports">${L('Go to Reports', 'روح للتقارير')}</a>` : ''}</section>`; }
+      if (!nxOff('stale')) warn += `<section class="card warnbox stale"><b>⏰ ${L(`The numbers are ${h_ >= 48 ? Math.floor(h_ / 24) + ' days' : h_ + ' hours'} old`, `الأرقام قديمة من ${h_ >= 48 ? Math.floor(h_ / 24) + ' يوم' : h_ + ' ساعة'}`)}</b><p class="note">${L('Upload today’s reports and press «Update numbers now» so the follow-up lists and cards are right.', 'ارفع تقارير النهارده ودوس «حدّث الأرقام دلوقتي» علشان قوايم المتابعة والكروت تبقى صح.')}</p>${can('upload') ? `<a class="btn sm" href="#reports">${L('Go to Reports', 'روح للتقارير')}</a>` : ''}<button type="button" class="nx" data-nx="stale" aria-label="close">✕</button></section>`; }
     if (u.role === 'admin') { need(['cfg_backup']); const bk = DS.cfg_backup, ag = bk && bk.at ? (Date.now() - new Date(bk.at)) / 864e5 : null;
-      if (DS.cfg_backup !== undefined && (ag === null || ag > 7)) warn += `<section class="card warnbox stale"><b>💾 ${ag === null ? L('No backup yet', 'لسه مفيش نسخة احتياطية') : L(`Last backup ${Math.floor(ag)} days ago`, `آخر نسخة احتياطية من ${Math.floor(ag)} يوم`)}</b><p class="note">${L('One click in Settings downloads everything the team typed.', 'دوسة واحدة في الإعدادات بتحمّل كل اللي الفريق كتبه.')}</p><a class="btn sm" href="#settings">${L('Back up now', 'اعمل نسخة دلوقتي')}</a></section>`; } }
+      if (DS.cfg_backup !== undefined && (ag === null || ag > 7) && !nxOff('bk')) warn += `<section class="card warnbox stale"><b>💾 ${ag === null ? L('No backup yet', 'لسه مفيش نسخة احتياطية') : L(`Last backup ${Math.floor(ag)} days ago`, `آخر نسخة احتياطية من ${Math.floor(ag)} يوم`)}</b><p class="note">${L('One click in Settings downloads everything the team typed.', 'دوسة واحدة في الإعدادات بتحمّل كل اللي الفريق كتبه.')}</p><a class="btn sm" href="#settings">${L('Back up now', 'اعمل نسخة دلوقتي')}</a><button type="button" class="nx" data-nx="bk" aria-label="close">✕</button></section>`; } }
   return heroBlock(t('hi')(nm(u)), dayLong(day)) + warn + (isStaff(u) ? '' : todayPulse()) + `
   <section class="grid2">
     <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div><span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
@@ -161,6 +171,7 @@ function home() {
 }
 // «النهارده في الفرع»: target ring + what needs you today (non-blocking: shows skeletons until the data arrives)
 function dayLong(d) { const x = pDate(d); return x.toLocaleDateString(AR() ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); }
+const nxOff = k => { try { return localStorage.getItem('p514_nx_' + k) === todayStr(); } catch (e) { return false; } };   // a closed notice stays closed for the day
 function todayPulse() {
   const ks = ['cash', 'was', 'ins'].filter(k => can(k)), wantDs = ['daily_cards', ...ks.map(k => 'trk_' + k), 'cfg_tracking', ...(ks.includes('was') ? ['was_all'] : []), ...(can('orders') ? ['urgent', 'urgent_done'] : [])];
   if (S.isCloud()) need(wantDs);
@@ -180,7 +191,19 @@ function todayPulse() {
   if (can('orders')) { const ud = 'urgent_done' in DS ? urgToday() : null;
     acts.push(ud ? `<a class="pitem" href="#orders"><span class="pi-ic">🛒</span><span class="pi-t"><b>${L('Urgent order', 'الطلبية العاجلة')}</b><small>${L('done by ', 'اتعملت بواسطة ')}${esc((S.person(ud.by) ? fn1(nm(S.person(ud.by))) : ud.by))} · ${esc(ud.at.slice(11, 16))}</small></span><span class="pi-n zero">✓</span></a>`
       : item('orders', '🛒', L('Urgent order', 'الطلبية العاجلة'), 'urgent' in DS ? (DS.urgent || []).length : null, L('items to order · not reported yet', 'صنف محتاج يتطلب · لسه مااتبلّغش'))); }
-  return `<section class="pulse">${tgt}<div class="pcard pneed"><div class="pn-h"><b>⚡ ${L('Needs you today', 'محتاج منك النهارده')}</b></div>${acts.join('') || `<p class="note">${L('Nothing for you here.', 'مفيش حاجة ليك هنا.')}</p>`}</div></section>`;
+  // review 11 Dec: «since your last visit» strip (compares with what this device saw last time)
+  const cnt = {}; ks.forEach((k, i) => { const m_ = /pi-n[^>]*>(\d+)/.exec(acts[i] || ''); if (m_) cnt[k] = +m_[1]; });
+  if (SNAP_PREV === undefined) { try { SNAP_PREV = JSON.parse(localStorage.getItem('p514_snap') || 'null'); } catch (x) { SNAP_PREV = null; } }
+  const snapNow = { at: Date.now(), dk, ach: A ? A.Total.pct : null, ...cnt };
+  if (A && Object.keys(cnt).length === ks.length) try { localStorage.setItem('p514_snap', JSON.stringify(snapNow)); } catch (x) {}
+  let since = '';
+  const P0 = SNAP_PREV; if (P0 && Date.now() - P0.at > 30 * 6e4) { const bits = [];
+    if (dk && P0.dk && dk > P0.dk) bits.push(`📈 ${L('numbers updated to', 'الأرقام اتحدثت لـ')} ${esc(dk.slice(8))}/${esc(dk.slice(5, 7))}`);
+    if (A && P0.ach != null && Math.round(A.Total.pct * 100) !== Math.round(P0.ach * 100)) { const up = A.Total.pct > P0.ach; bits.push(`<span class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${L('achievement', 'التحقيق')} ${Math.round(P0.ach * 100)}% → ${Math.round(A.Total.pct * 100)}%</span>`); }
+    for (const k of ks) if (cnt[k] != null && P0[k] != null && cnt[k] !== P0[k]) bits.push(`${NAMES[k][1]} ${NAMES[k][0]}: ${P0[k]} → <b>${cnt[k]}</b>`);
+    const ago = Date.now() - P0.at, agoT = ago > 864e5 ? L(`${Math.floor(ago / 864e5)} d ago`, `من ${Math.floor(ago / 864e5)} يوم`) : L(`${Math.max(1, Math.floor(ago / 36e5))} h ago`, `من ${Math.max(1, Math.floor(ago / 36e5))} ساعة`);
+    since = `<section class="since"><b>🕘 ${L('Since your last visit', 'من آخر زيارة')} <small>(${agoT})</small></b>${bits.length ? bits.map(x => `<span>${x}</span>`).join('') : `<span class="note">${L('nothing changed', 'مفيش جديد')}</span>`}</section>`; }
+  return since + `<section class="pulse">${tgt}<div class="pcard pneed"><div class="pn-h"><b>⚡ ${L('Needs you today', 'محتاج منك النهارده')}</b></div>${acts.join('') || `<p class="note">${L('Nothing for you here.', 'مفيش حاجة ليك هنا.')}</p>`}</div></section>`;
 }
 function callLink(wid, cid) {
   const w = S.person(wid), c = S.get().calls.find(x => x.id === cid);
@@ -770,6 +793,8 @@ const whoOk = p => !fset('who').size || fset('who').has(p);   // month null = no
 function filterRows(rows, { who } = {}) {
   return rows.filter(r => { const d = dstr(r); return d.startsWith(F.year) && (F.month === 'all' || d.slice(5, 7) === F.month) && (who === 'all' || whoOk(r.pharmacist)); });
 }
+const KLA = { 'Total': 'الإجمالي', 'Cash': 'الكاش', 'Insurance': 'التأمين', 'Wasfaty': 'وصفتي', 'Avg/day': 'المتوسط اليومي', 'Working Days': 'أيام العمل', 'PL %': 'البراند الخاص %', 'PL': 'البراند الخاص', 'Online %': 'الأونلاين %', 'Near Care %': 'نير كير %', 'Near Care': 'نير كير' };
+const KL = n => AR() && KLA[n] ? KLA[n] : n;   // review 11 Dec: no English labels in the Arabic screens (KPI acronyms stay)
 function filterBar(kd, { whoAll = true } = {}) {
   const years = [...new Set(kd.map(r => dstr(r).slice(0, 4)))].sort();
   const lastYm = kd.reduce((a, r) => dstr(r) > a ? dstr(r) : a, '').slice(0, 7), nowYm = todayStr().slice(0, 7), openYm = kd.some(r => dstr(r).startsWith(nowYm)) ? nowYm : lastYm;
@@ -849,12 +874,12 @@ function branch() {
     return `<svg viewBox="0 0 100 100" class="gring"><circle cx="50" cy="50" r="${R}" class="gtrack"/><circle cx="50" cy="50" r="${R}" class="gval" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle">${pf(a, 0)}</text></svg>`; };
   const SUMK = { net: tTot, cash: tCash, ins: tIns, was: tWas };
   const gcard = ([k, lab]) => { const x = TG[k], full = SUMK[k];
-    if (!x) return `<div class="gcard none"><span class="glab"><bdi dir="ltr">${esc(lab)}</bdi></span><small>${L('No target set', 'مفيش تارجت متحدد')}</small></div>`;
-    if (k === 'ads') return `<div class="gcard tonly"><span class="glab"><bdi dir="ltr">${esc(lab)}</bdi></span><div class="tval"><small>${L('Target per day', 'التارجت في اليوم')}</small><b>${x.fmt(x.t)}</b></div></div>`;
-    return `<div class="gcard tonly"><span class="glab"><bdi dir="ltr">${esc(lab)}</bdi></span><div class="tval"><small>${L('Month target', 'تارجت الشهر')}</small><b>${full && full.target_full ? nf(full.target_full) : '—'}</b></div><div class="tval mtd"><small><em class="per per-mtd">MTD</em> ${L('target', 'تارجت')}</small><b>${x.fmt(x.t)}</b></div></div>`; };
+    if (!x) return `<div class="gcard none"><span class="glab"><bdi>${esc(lab)}</bdi></span><small>${L('No target set', 'مفيش تارجت متحدد')}</small></div>`;
+    if (k === 'ads') return `<div class="gcard tonly"><span class="glab"><bdi>${esc(lab)}</bdi></span><div class="tval"><small>${L('Target per day', 'التارجت في اليوم')}</small><b>${x.fmt(x.t)}</b></div></div>`;
+    return `<div class="gcard tonly"><span class="glab"><bdi>${esc(lab)}</bdi></span><div class="tval"><small>${L('Month target', 'تارجت الشهر')}</small><b>${full && full.target_full ? nf(full.target_full) : '—'}</b></div><div class="tval mtd"><small><em class="per per-mtd">MTD</em> ${L('target', 'تارجت')}</small><b>${x.fmt(x.t)}</b></div></div>`; };
   const tgtTable = `<section class="card tgtcard"><h2><span>🎯 ${L('Targets', 'التارجت')}</span><small>${scopeLabel()}</small></h2>
     ${ym ? '' : `<p class="note">⚠️ ${L('Pick a month to compare with the sales targets.', 'اختار شهر عشان المقارنة بتارجت المبيعات.')}</p>`}
-    <div class="ggrid sales">${TGL.slice(0, 5).map((r, i) => gcard([r[0], ['Total', 'Cash', 'Insurance', 'Wasfaty', 'Avg/day'][i]])).join('')}</div>
+    <div class="ggrid sales">${TGL.slice(0, 5).map((r, i) => gcard([r[0], KL(['Total', 'Cash', 'Insurance', 'Wasfaty', 'Avg/day'][i])])).join('')}</div>
     <details class="infonote"><summary>ⓘ ${L('How it is calculated', 'إزاي بتتحسب')}</summary><p class="note">${L('Targets from the company target file. MTD target = month target × days passed ÷ days in month; the achievement is in the KPI cards below. Avg/day target = month target ÷ days in month. Cash includes online. The other KPIs below are actuals, not targets.', 'التارجت من ملف تارجت الشركة. تارجت الـ MTD = تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر، والتحقيق في كروت المؤشرات تحت. تارجت Avg/day = تارجت الشهر ÷ أيام الشهر. الكاش شامل الأونلاين. باقي المؤشرات تحت هي حقايق (الفعلي) مش تارجت.')}</p></details>
 </section>`;
   const tiles = `<div class="kpis big">
@@ -897,7 +922,7 @@ function branch() {
     const kc = (name, per, kk, d, cur, lm, ly, extra = '', tgx = null) => { const v = val(cur, kk), g = val(lm, kk);   // these KPIs are actuals (facts), not targets (Dr Ali)
       const tone = tgx ? (tgx.a >= 1 ? 'ok' : 'warn') : lm && g ? (d === 'p' ? (v >= g ? 'ok' : 'warn') : (v / g >= 1 ? 'ok' : 'warn')) : '';
       const tline = tgx ? `<div class="tgl"><span>${per === 'QTD' ? L('of quarter target', 'من تارجت الربع') : L('of MTD target', 'من تارجت الـ MTD')}</span><b class="${tgx.a >= 1 ? 'up' : 'dn'}">${pf(tgx.a, 0)}</b></div><div class="bar ${tgx.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tgx.a || 0) * 100)}%"></i></div>` : '';
-      return `<div class="kpi pk ${tone}"><span><bdi dir="ltr">${esc(name)} <em class="per per-${per.toLowerCase()}">${per}</em></bdi></span><b>${fmtV(v, d)}</b>
+      return `<div class="kpi pk ${tone}"><span><bdi>${esc(KL(name))} <em class="per per-${per.toLowerCase()}">${per}</em></bdi></span><b>${fmtV(v, d)}</b>
         <div class="gchips">${lm !== undefined ? chip('LMGR%', v, g, d) : ''}${ly ? chip('LYGR%', v, val(ly, kk), d) : ''}</div>${tline}${extra ? `<small>${extra}</small>` : ''}</div>`; };
     const SALES = [['Total', 'net'], ['Cash', 'cashAll'], ['Insurance', 'ins'], ['Wasfaty', 'was']];
     const RAT = [['ADT', 'adt', 0], ['APT', 'apt', 1], ['RSP', 'rsp', 1], ['BSU', 'bsu', 2], ['PL %', 'plShare', 'p'], ['Online %', 'onlineShare', 'p'], ['Near Care %', 'ncRate', 'p']];
@@ -912,7 +937,7 @@ function branch() {
     const gro = a => a[5] !== undefined ? grw(curV(a), val(a[5], a[2]), a[3]) : a[6] ? grw(curV(a), val(a[6], a[2]), a[3]) : '';
     const groL = a => a[5] !== undefined ? 'LMGR%' : a[6] ? 'LYGR%' : '';
     const ringS = (f, cls) => { const R = 42, C = 2 * Math.PI * R, x = Math.max(0, Math.min(1, f || 0)); return `<svg viewBox="0 0 100 100" class="lx-ring ${cls}"><circle cx="50" cy="50" r="${R}" class="t"/><circle cx="50" cy="50" r="${R}" class="v" stroke-dasharray="${(x * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg>`; };
-    const nm = a => `<bdi dir="ltr">${esc(a[0])} <em class="per per-${a[1].toLowerCase()}">${a[1]}</em></bdi>`;
+    const nm = a => `<bdi>${esc(KL(a[0]))} <em class="per per-${a[1].toLowerCase()}">${a[1]}</em></bdi>`;
     const grp = list => {
       if (FAMX === 'royal') {   // executive ledger: one row per KPI
         const hasT = list.some(ach);
@@ -1046,13 +1071,13 @@ function team() {
   const fmt = (k, v, d) => k === 'plShare' ? pf(v, d) : nf(v, d);
   const cmp = (k, v) => { const b = TA[k]; if (k === 'days' || v == null || b == null) return ''; const good = v >= b; return `<em class="${good ? 'up' : 'dn'}">${good ? '▲' : '▼'}</em>`; };
   const card = x => `<div class="card pcard${x.p === mine ? ' mine' : ''}"><div class="ph"><div><b>${esc(pname(x.p))}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
-    <div class="kgrid">${PKPI.map(([k, lab, d]) => `<div><span>${lab}</span><b>${fmt(k, k === 'nc' ? x.k.nc : x.k[k], d)}${cmp(k === 'nc' ? 'ncDayRate' : k, k === 'nc' ? x.k.ncDayRate : x.k[k])}</b>${k === 'nc' ? `<small>${x.k.ncDays}/${x.k.days} ${L('days', 'يوم')} · ${pf(x.k.ncDayRate, 0)}</small>` : k === 'days' ? '' : `<small>${L('team avg', 'متوسط الفريق')} ${fmt(k, TA[k], d)}</small>`}</div>`).join('')}</div></div>`;
+    <div class="kgrid">${PKPI.map(([k, lab, d]) => `<div><span>${KL(lab)}</span><b>${fmt(k, k === 'nc' ? x.k.nc : x.k[k], d)}${cmp(k === 'nc' ? 'ncDayRate' : k, k === 'nc' ? x.k.ncDayRate : x.k[k])}</b>${k === 'nc' ? `<small>${x.k.ncDays}/${x.k.days} ${L('days', 'يوم')} · ${pf(x.k.ncDayRate, 0)}</small>` : k === 'days' ? '' : `<small>${L('team avg', 'متوسط الفريق')} ${fmt(k, TA[k], d)}</small>`}</div>`).join('')}</div></div>`;
   const multiples = PKPI.filter(([k]) => k !== 'days').map(([k, lab, d]) => { const kk = k === 'nc' ? 'ncDayRate' : k;
-    return `<div><h3>${lab}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: pname(x.p), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
+    return `<div><h3>${KL(lab)}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: pname(x.p), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
   return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
   <section class="pcards">${show.map(card).join('')}</section>
   ${show.length > 1 ? `<section class="card"><h2><span>${L('Side by side', 'مقارنة الفريق')}</span><small>${L('line = average pharmacist (Near Care: every day)', 'الخط = متوسط الصيادلة (نير كير: كل يوم)')}</small></h2><div class="multi">${multiples}</div></section>` : ''}
-  <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Working days', 'أيام العمل')}</th><th class="num">${L('Total', 'التوتال')}</th>${TCH.map(([, en, ar]) => `<th class="num">${L(en, ar)}</th>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([, lab]) => `<th class="num">${lab}</th>`).join('')}</tr></thead><tbody>
+  <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Working days', 'أيام العمل')}</th><th class="num">${L('Total', 'التوتال')}</th>${TCH.map(([, en, ar]) => `<th class="num">${L(en, ar)}</th>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([, lab]) => `<th class="num">${KL(lab)}</th>`).join('')}</tr></thead><tbody>
     ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(pname(x.p))}</td><td class="num">${nf(x.k.days)}</td><td class="num">${nf(x.k.net)}</td>${TCH.map(([c]) => `<td class="num">${nf(x.k[c])}</td>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
     <tr class="tot"><td><b>${L('Branch', 'الفرع')}</b></td><td class="num"><b>${nf(B.days)}</b></td><td class="num"><b>${nf(B.net)}</b></td>${TCH.map(([c]) => `<td class="num"><b>${nf(B[c])}</b></td>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([k, , d]) => `<td class="num"><b>${fmt(k, B[k], d)}</b></td>`).join('')}</tr></tbody></table></div>
     <p class="note">${L('Same definitions as the daily KPI cards: ADS = all sales ÷ working days, ADT = sales invoices ÷ days, APT / RSP / BSU on cash including cash returns, PL = private label ÷ total sales, Cash excludes Online, Near Care = prescriptions (branch: per pharmacist-day).', 'نفس تعريفات الكارت اليومي: ADS = كل المبيعات ÷ أيام الشغل، ADT = فواتير البيع ÷ الأيام، APT وRSP وBSU على الكاش بالمرتجع، PL = البراند الخاص ÷ إجمالي المبيعات، الكاش من غير الأونلاين، نير كير = عدد الروشتات (للفرع: لكل يوم صيدلي).')}</p></section>`;
@@ -1377,7 +1402,7 @@ function trkPage(k) {
     ${people_.map(([p, o]) => `<tr><td>${esc(p === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">${L('Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase / dispense on or after it. Rows that converted close themselves.', 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا أو صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
   if (k === 'was') botPoll(true);
-  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() : ''}${cfgForm}<section class="card trkhead"><h2><span>📊 ${L('Numbers & filters', 'الأرقام والفلاتر')}</span></h2><div class="kpis">${kp}</div>${tools}${chips}</section>
+  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() : ''}${cfgForm}<section class="card trkhead${fltOpen ? ' fopen' : ''}"><h2><span>📊 ${L('Numbers & filters', 'الأرقام والفلاتر')}</span></h2><div class="kpis">${kp}</div>${tools}<button type="button" class="btn sm ghost fltbtn" id="fltTgl">⚙ ${L('Filters', 'فلتر')}${fset('trk_' + k).size + (k === 'ins' ? fset('co_ins').size : 0) ? ` <b class="fcount">${fset('trk_' + k).size + (k === 'ins' ? fset('co_ins').size : 0)}</b>` : ''} <i>▾</i></button><div class="fltbox">${chips}</div></section>
     <section class="card trklist"><h2><span>📋 ${L('List', 'القايمة')}</span><small>${nf(srch ? list.length : (trkShowHeld ? held : live).length)}</small></h2>${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>${auto}`;
 }
 const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
@@ -1552,6 +1577,7 @@ function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) d
   // Dr Ali 10 Dec: a filter / choice on the same page must not re-animate the page; a small spinning United mark shows instead
   m.classList.remove('enter'); const H0 = document.documentElement; H0.classList.add('calm'); clearTimeout(calmT); calmT = setTimeout(() => H0.classList.remove('calm'), 900); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
   const tm = document.querySelector('.tickMark'); if (tm) { tm.classList.remove('on'); void tm.offsetWidth; tm.classList.add('on'); } }
+let fltOpen = false, SNAP_PREV;
 let lastR = null, tickT = 0, enterAt = 0, calmT = 0;
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
 function loginView(err, info) {   // «legendary» sign-in: animated United mark stage + glass card (calm motion, reduced-motion aware)
@@ -1636,6 +1662,8 @@ document.addEventListener('click', e => { const h_ = e.target.closest && e.targe
 document.addEventListener('click', e => { const t_ = e.target.closest && e.target.closest('[data-tc]'); if (!t_ || e.target.closest('a,button,input,select,textarea,label')) return; tcToggle(t_); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tc) { e.preventDefault(); tcToggle(e.target); } });
 async function onClick(e) {
+  if (e.target.closest('#fltTgl')) { fltOpen = !fltOpen; return render(); }
+  if (e.target.closest('[data-nx]')) { try { localStorage.setItem('p514_nx_' + e.target.closest('[data-nx]').dataset.nx, todayStr()); } catch (x) {} return render(); }
   if (e.target.closest('#hcAgain')) { HC = undefined; return render(); }
   if (e.target.closest('#bkGo')) { const b0 = e.target.closest('#bkGo'); b0.disabled = true;
     try { const data = await S.backup(t_ => { b0.textContent = '⏳ ' + t_; }); const txt = JSON.stringify(data), n = Object.values(data.tables).reduce((a, x) => a + x.length, 0);
@@ -1807,6 +1835,8 @@ document.addEventListener('keydown', e => { const open = !!document.getElementBy
   if (e.key === 'Enter') { e.preventDefault(); return qkGo(qkSel); }
   if (!qkQ && /^[1-9]$/.test(e.key)) { e.preventDefault(); return qkGo(+e.key - 1); } });
 document.addEventListener('input', e => { if (e.target.id === 'qkIn') { qkQ = e.target.value; qkSel = 0; qkDraw(); } });
+document.addEventListener('click', e => { const tm = e.target.closest && e.target.closest('#tbMore'); if (tm) { e.preventDefault(); H.classList.toggle('tbopen'); return; }
+  if (H.classList.contains('tbopen') && !(e.target.closest && e.target.closest('.tbx'))) H.classList.remove('tbopen'); else if (e.target.closest && e.target.closest('.tbx a,.tbx button:not(#palOpen)')) setTimeout(() => H.classList.remove('tbopen'), 50); });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#qkOpen')) { e.preventDefault(); return qkShow(); }
   if (e.target.closest && e.target.closest('[data-qkx]')) return qkHide();
   const a = e.target.closest && e.target.closest('#qk .qki'); if (a) qkHide(); });

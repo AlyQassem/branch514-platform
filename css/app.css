@@ -1558,3 +1558,64 @@ html.calm main *,html.calm main *::before,html.calm main *::after{animation:none
 [data-fam=saffron] main .hero::before{height:auto!important;width:6px!important;top:18px!important;bottom:18px!important;animation:none!important;filter:none!important;opacity:1!important}
 .warnbox.stale{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.warnbox.stale .note{flex:1 1 260px;margin:0}
 .bkcard .warnline{color:var(--hot);font-weight:700;margin:6px 0 10px}
+/* ===== review 11 Dec ===== */
+/* 1 · phone top bar: title + search + «more»; the other controls live in a dropdown */
+.tbx{display:contents}.tbmore{display:none}
+@media (max-width:760px){
+  .tbmore{display:inline-flex}
+  .tbx{display:none;position:absolute;top:calc(100% + 6px);inset-inline-end:10px;z-index:80;min-width:220px;padding:8px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 60px -18px rgba(0,0,0,.6);flex-direction:column;align-items:stretch;gap:4px}
+  html.tbopen .tbx{display:flex;animation:dp-in .14s ease-out}
+  .tbx .tbb{justify-content:flex-start;width:100%;min-height:44px}.tbx .tbb .tl2,.tbx .tbme .tl2{display:inline!important}
+  .tbx .tbme{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;order:-1}
+  .tbx .tbwrap{display:block}.tbx .palpop{position:static;margin-top:6px}
+  #topbar{position:sticky}.tbhere{flex:1;min-width:0}.tbt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .tbt>span,.tbt>small{display:none}
+}
+/* 2 · compact page header: title + date in one slim row (more data in the first screen) */
+main .hero{padding:12px 18px!important;align-items:center!important;min-height:0}
+main .hero h1{font-size:clamp(20px,2vw,26px)!important;line-height:1.15}
+main .hero p{margin:2px 0 0!important;font-size:13px!important}
+main .heroMark .mk{--mks:44px!important}
+@media (max-width:760px){main .hero{padding:10px 14px!important;border-radius:14px!important}main .hero h1{font-size:19px!important}main .heroMark{display:none}}
+/* 3 · notices = one slim line with an action and a close button */
+.warnbox.stale{padding:8px 12px!important;gap:4px 12px!important;border-radius:12px!important;box-shadow:none!important;font-size:13.5px}
+.warnbox.stale .note{display:none}.warnbox.stale b{flex:1;min-width:0;font-weight:700}.warnbox.stale .btn{min-height:32px;padding:0 12px;font-size:13px}
+.warnbox.stale .nx{background:none;border:0;color:var(--mut);font-size:16px;cursor:pointer;padding:4px 6px}
+/* 5 · small grey text: bigger and closer to the ink colour (readable on navy) */
+main small,main .note,main .kpi>span,main .glab,main .pkh,main th,.tbt small{color:color-mix(in srgb,var(--mut) 68%,var(--ink))}
+main small,main .note{font-size:max(12.5px,1em*.86)}
+main th{font-size:12.5px}
+@media (max-width:760px){main small,main .note{font-size:13px}main .kpi>span{font-size:13px}}
+/* 6 · dashboard targets on the phone: one compact row per channel (achievement below shows actual vs target) */
+@media (max-width:760px){
+  .tgtcard .ggrid.sales{display:grid;grid-template-columns:1fr!important;gap:6px!important}
+  .tgtcard .ggrid.sales .gcard.tonly{display:grid!important;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:10px 12px!important;text-align:start!important;flex-direction:initial!important}
+  .tgtcard .gcard.tonly .glab{font-size:14px;font-weight:800}
+  .tgtcard .gcard.tonly .tval{padding:4px 8px!important;background:none!important;box-shadow:none!important;border:0!important;text-align:end}
+  .tgtcard .gcard.tonly .tval small{font-size:11.5px}.tgtcard .gcard.tonly .tval b{font-size:16px!important}
+}
+/* 8 · fold arrows only when useful: visible on hover (desktop) or when the section is folded */
+section.card>h2:first-child .fold-ic,section.card>h2:first-child>.chev{opacity:.0;transition:opacity .15s}
+section.card:hover>h2:first-child .fold-ic,section.card:hover>h2:first-child>.chev,section.card.folded>h2:first-child .fold-ic,section.card.folded>h2:first-child>.chev{opacity:.7}
+/* 10 · tables: header stays visible in long tables, numbers aligned */
+main td.num,main th.num{text-align:end;font-variant-numeric:tabular-nums}
+main .scroll:has(tbody tr:nth-child(14)){max-height:70vh;overflow:auto}
+main .scroll:has(tbody tr:nth-child(14)) thead th{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px 0 var(--line)}
+.foldh::after{opacity:0!important}section.card:hover>.foldh::after,.foldh:focus-visible::after,.folded>.foldh::after{opacity:.6!important}
+@media (hover:none){.foldh::after{opacity:.25!important}.folded>.foldh::after{opacity:.6!important}}
+/* 7 · follow-up pages on the phone: KPIs as a slim swipe strip, filters behind one button */
+.fltbtn{display:none}
+@media (max-width:760px){
+  .trkhead>h2{display:none}
+  .trkhead .kpis{display:flex!important;overflow-x:auto;gap:8px;scrollbar-width:none;margin:0 -4px;padding:0 4px 4px}.trkhead .kpis::-webkit-scrollbar{display:none}
+  .trkhead .kpis .kpi{flex:0 0 auto;min-width:118px;padding:8px 10px!important}.trkhead .kpis .kpi b{font-size:20px!important;margin-top:2px}
+  .fltbtn{display:inline-flex;margin-top:8px;gap:6px}.fltbtn .fcount{background:var(--acc);color:var(--onacc);border-radius:999px;padding:0 7px;font-size:12px}
+  .trkhead:not(.fopen) .fltbox{display:none}.trkhead.fopen .fltbtn i{transform:rotate(180deg);display:inline-block}
+}
+/* 11 · since your last visit */
+.since{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 8%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 22%,transparent);font-size:13.5px}
+.since>b{margin-inline-end:4px}.since>b small{font-weight:400;color:var(--mut)}
+.since>span{padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.since .up{color:var(--good)}.since .dn{color:var(--bad)}
+@media (max-width:760px){.tbx #refresh .tl2{display:inline!important}.tbx #palOpen,.tbx .tbwrap{display:flex!important;width:100%}.tbx #palOpen .tl2{display:inline!important}}
+@media (max-width:760px){.tbx .tbwrap{display:block!important}}
+@media (max-width:760px){.tbx .palpop{position:static!important;inset:auto!important;transform:none!important;margin:6px 0 2px!important;box-shadow:none!important}}
