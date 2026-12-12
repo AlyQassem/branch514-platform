@@ -1628,3 +1628,12 @@ main .scroll:has(tbody tr:nth-child(14)) thead th{position:sticky;top:0;z-index:
 .urgdone .os-diff .up{color:#2ECC71}.urgdone .os-diff .dn{color:var(--bad)}.urgdone .os-diff p{margin:6px 0 0;line-height:1.7}
 .linkbtn{background:none;border:0;padding:0;color:var(--acc,#2DA8E3);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
 .tag.new{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;background:color-mix(in srgb,#27B9AF 18%,transparent);color:#27B9AF}
+
+/* supervisor report by hand (12 Dec 2026) */
+.mrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0}
+.mrgrid .fld input{width:100%;box-sizing:border-box}
+.mrrow .fld select{max-width:320px}
+.mrbtns{gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+.mr-warn{color:var(--ink)}.mr-warn .btn{margin:2px}
+.mrmore{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.mrmore summary{cursor:pointer;font-weight:700}
+.mrcard .dctxtbox{margin-top:6px}
