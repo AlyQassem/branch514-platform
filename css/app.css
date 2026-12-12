@@ -1638,16 +1638,15 @@ main .scroll:has(tbody tr:nth-child(14)) thead th{position:sticky;top:0;z-index:
 .mrmore{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.mrmore summary{cursor:pointer;font-weight:700}
 .mrcard .dctxtbox{margin-top:6px}
 
-/* ---- jump bar inside a page (Dr Ali 12 Dec: sticky strip of section chips, js/ui-jump.js). Not .mbar (phone bottom bar). ---- */
-.jbar{position:sticky;top:var(--tbh,0px);z-index:20;margin:-6px 0 -4px;padding:8px 0;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.jrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px;scroll-snap-type:x proximity}
-.jrow::-webkit-scrollbar{display:none}
-.jchip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer;scroll-snap-align:center;transition:background .2s,color .2s,border-color .2s}
-.jchip i{font-style:normal;font-size:14px}
-.jchip:hover{border-color:var(--sec,var(--acc))}
-.jchip.on{background:var(--sec,var(--acc));border-color:var(--sec,var(--acc));color:#fff}
-main:has(.jbar) .filters{top:calc(var(--tbh,0px) + var(--jbh,0px) + 8px)}
-@media(max-width:760px){.jbar{margin-inline:-4px;padding:6px 0}.jchip{min-height:34px;padding:0 12px;font-size:13px}}
+/* ---- tabs at the top of long pages (Dr Ali 12 Dec, js/ui-tabs.js). Not .mbar (phone bottom bar). ---- */
+.ptabs{position:sticky;top:var(--tbh,0px);z-index:20;margin:-6px 0 -4px;padding:8px 0;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ptabs .segs{display:flex;width:max-content;max-width:100%}
+.ptabs .seg{min-height:40px;padding:0 18px;font-size:14px}
+.ptabs .seg.on{background:var(--sec,var(--acc));color:#fff;box-shadow:0 4px 14px -6px var(--sec,var(--acc))}
+.ptabs .seg.all{font-weight:600}.ptabs .seg.all:not(.on){opacity:.75}
+main [data-tabh]{display:none!important}
+main:has(.ptabs) .filters{top:calc(var(--tbh,0px) + 64px)}
+@media(max-width:760px){.ptabs{padding:6px 0}.ptabs .seg{min-height:38px;padding:0 13px;font-size:13.5px}}
 
 /* ---- side menu: all pages always visible (Dr Ali 12 Dec) + counts of what is waiting ---- */
 .nav .ngrp.flat .nh{cursor:default;pointer-events:none;padding:2px 10px 2px!important;font-size:11px!important}
