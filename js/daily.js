@@ -259,10 +259,10 @@ function dcTeamText(F) {
 // ---------- page ----------
 function daily() {
   const title = P514.L('Daily reports', 'التقارير اليومية');
-  if (!P514.need(['daily_cards'])) return P514.waitBlock(title);
+  if (!P514.need(['daily_cards', 'man_rev'])) return P514.waitBlock(title);
   const D = P514.DS().daily_cards;
   const days = D && typeof D === 'object' ? Object.keys(D).sort().reverse() : [];
-  if (!days.length) return P514.heroBlock(title, '') + `<section class="card"><p class="note">${P514.L('No cards yet. Open Reports and press “Update numbers now” once; the daily cards are built with the numbers.', 'لسه مفيش كروت. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ الكروت اليومية بتتعمل مع الأرقام.')}</p></section>`;
+  if (!days.length) return P514.heroBlock(title, '') + window.manrev() + `<section class="card"><p class="note">${P514.L('No cards yet. Open Reports and press “Update numbers now” once; the daily cards are built with the numbers.', 'لسه مفيش كروت. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ الكروت اليومية بتتعمل مع الأرقام.')}</p></section>`;
   if (!dcDay || !D[dcDay]) dcDay = days[0];
   const F = D[dcDay];
   const nmOf = p => P514.L(p.name, (DC_AR[p.key] || [p.name])[0]);
@@ -273,7 +273,7 @@ function daily() {
   const texts = [['team', P514.L('Team message', 'رسالة الفريق'), dcTeamText(F)], ['perf', 'Daily Performance Report', dcReportText(F)], ['rev', P514.L('Revenue message (supervisor)', 'رسالة الإيراد (المشرف)'), dcRevenueText(F)]];
   window._dc = { F, cards, texts, groups };
   const canShare = !!(navigator.canShare && navigator.share);
-  return P514.heroBlock(title, P514.L(`Day ${dcDay}`, `يوم ${dcDay}`)) + `<section class="card dctools">
+  return P514.heroBlock(title, P514.L(`Day ${dcDay}`, `يوم ${dcDay}`)) + window.manrev() + `<section class="card dctools">
     <label class="fld">${P514.L('Day', 'اليوم')}<select id="dcDay">${days.map(d => `<option value="${d}" ${d === dcDay ? 'selected' : ''}>${dDate(d)}</option>`).join('')}</select></label>
     <button class="btn" id="dcAll">⬇️ ${P514.L('Download all cards', 'حمّل كل الكروت')}</button>
     <p class="note">${P514.L('Cards are images in English (approved design). Download them and share on WhatsApp; the texts have a copy button.', 'الكروت صور بالإنجليزي (نفس التصميم المعتمد). حمّلها وشاركها على واتساب، والنصوص ليها زرار نسخ.')}</p></section>
