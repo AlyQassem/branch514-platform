@@ -18,7 +18,7 @@
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDay = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
-  const yesterday = () => { const d = new Date(Date.now() - 3 * 36e5); d.setDate(d.getDate() - 1); return iso(d); };   // before 3 AM it is still «yesterday's» report
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return iso(d); };   // the report is read on the call just after midnight: report day = the day that just ended
   const num = v => { if (v === '' || v == null) return null; const x = Number(String(v).replace(/[,\s]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c))); return isFinite(x) ? x : null; };
   const M = () => { const m = P514.DS().man_rev; return m && typeof m === 'object' ? m : {}; };
   const DC = () => { const d = P514.DS().daily_cards; return d && typeof d === 'object' ? d : {}; };
