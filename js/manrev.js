@@ -18,7 +18,7 @@
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDay = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
-  const yesterday = () => { const d = new Date(Date.now() - 3 * 36e5); d.setDate(d.getDate() - 1); return iso(d); };   // before 3 AM it is still «yesterday's» report
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return iso(d); };   // the report is read on the call just after midnight: report day = the day that just ended
   const num = v => { if (v === '' || v == null) return null; const x = Number(String(v).replace(/[,\s]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c))); return isFinite(x) ? x : null; };
   const M = () => { const m = P514.DS().man_rev; return m && typeof m === 'object' ? m : {}; };
   const DC = () => { const d = P514.DS().daily_cards; return d && typeof d === 'object' ? d : {}; };
@@ -88,6 +88,53 @@ Ads cash: ${f0(m.cash / C.dd)}`;
     return s;
   }
 
+  // ---- upload: «2 Summary Sales & Return Report» read in the browser (same columns as py/load.py sales_summary) ----
+  const LIB = 'vendor/xlsx-js-style-1.2.0.min.js', CASH_T = new Set(['Normal', 'Online', 'CashCustomer', 'Return', 'ReturnOnline', 'ReturnCashCustomer']),
+    INS_T = new Set(['Insurance', 'ReturnInsurance']), WAS_T = new Set(['Wasfaty', 'Yusur', 'CreditCustomer']), RET_T = new Set(['Return', 'ReturnOnline', 'ReturnCashCustomer', 'ReturnInsurance']);
+  let upMsg = '';
+  const lib = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = LIB; sc.onload = ok; sc.onerror = () => no(new Error('xlsx library')); document.head.appendChild(sc); });
+  function cellDate(v) {
+    if (v instanceof Date) return iso(new Date(v.getTime() + 12 * 36e5));
+    if (typeof v === 'number' && v > 30000 && v < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + v * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; }
+    const t = String(v || '').trim(); let m = t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+    m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/); if (m) return `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`;
+    return null;
+  }
+  function parseSummary(rows) {
+    // columns: header names when the file has them, else the fixed positions py/load.py uses (date 4, type 6, net before VAT 16)
+    let cD = 4, cT = 6, cN = 16;
+    for (const r of rows.slice(0, 12)) { const h = r.map(x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim());
+      const t = h.indexOf('invoice type'), n = h.findIndex(x => /net.*before.*vat/.test(x)), d = h.findIndex(x => x === 'date' || x === 'invoice date' || x === 'posting date');
+      if (t >= 0 && n >= 0) { cT = t; cN = n; if (d >= 0) cD = d; break; } }
+    const days = {}, unk = new Set(); let n = 0;
+    for (const r of rows) {
+      if (!r || !/^\d+$/.test(String(r[0] ?? '').trim()) || !/^\d+$/.test(String(r[1] ?? '').trim())) continue;
+      const d = cellDate(r[cD]), ty = String(r[cT] || '').trim(), v = num(r[cN]) || 0; if (!d) continue;
+      const o = days[d] = days[d] || { cash: 0, ins: 0, was: 0, inv: 0, cinv: 0 }; n++;
+      if (CASH_T.has(ty)) { o.cash += v; o.cinv++; } else if (INS_T.has(ty)) o.ins += v; else if (WAS_T.has(ty)) o.was += v; else { unk.add(ty); continue; }
+      if (!RET_T.has(ty)) o.inv++;
+    }
+    for (const o of Object.values(days)) for (const k of ['cash', 'ins', 'was']) o[k] = Math.round(o[k] * 100) / 100;
+    return { days, n, unk: [...unk] };
+  }
+  async function upload(file) {
+    upMsg = '⏳ ' + L('Reading the file…', 'بقرا الملف…'); P514.render();
+    try {
+      await lib();
+      const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
+      const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });
+      const R = parseSummary(rows), ds = Object.keys(R.days).sort();
+      if (!ds.length) { upMsg = '⚠️ ' + L('No invoices found. Is this the «Summary Sales & Return Report»?', 'ملقتش فواتير. اتأكد إنه «Summary Sales & Return Report» (تقرير 2).'); return P514.render(); }
+      const at = new Date().toISOString(), by = who();
+      await save(cur => { cur.days = cur.days || {}; for (const d of ds) cur.days[d] = { ...R.days[d], by, at, src: file.name }; });
+      day = ds[ds.length - 1]; draft = {};
+      upMsg = '✅ ' + L(`${R.n} invoices read, ${ds.length} day(s) from ${ds[0]} to ${day}.`, `اتقرت ${R.n} فاتورة، ${ds.length} يوم من ${ds[0].slice(8)}/${ds[0].slice(5, 7)} لـ ${day.slice(8)}/${day.slice(5, 7)}.`)
+        + (R.unk.length ? ' ⚠️ ' + L('Unknown invoice types left out: ', 'أنواع فواتير مش معروفة اتسابت: ') + R.unk.join(', ') : '');
+    } catch (err) { upMsg = '⚠️ ' + L('Could not read the file: ', 'مقدرتش أقرا الملف: ') + (err.message || err); }
+    P514.render();
+  }
+
+  window.manrevParse = parseSummary;   // for checks
   window.manrev = function () {
     const days = []; for (let i = 0; i < 20; i++) days.push(addDay(yesterday(), -i));
     if (!day) day = yesterday();
@@ -95,6 +142,8 @@ Ads cash: ${f0(m.cash / C.dd)}`;
     const typedDays = Object.keys(M().days || {}).filter(x => x.slice(0, 7) === ym).sort();
     return `<section class="card mrcard" id="mrCard"><h2><span>✍️ ${L('Supervisor report by hand', 'تقرير المشرف بإدخال يدوي')}</span><small>${L('until the data is updated', 'لحد ما الداتا تتحدث')}</small></h2>
     <p class="note">${L('Type yesterday’s numbers from the system (net, without VAT, returns taken off). Online goes with cash. The message below is ready to copy.', 'اكتب أرقام امبارح من السيستم (صافي من غير الضريبة، والمرتجع مخصوم). الأونلاين مع الكاش. الرسالة اللي تحت جاهزة للنسخ.')}</p>
+    <div class="row mrbtns"><label class="btn">📂 ${L('Upload «Summary Sales & Return» (report 2)', 'ارفع «Summary Sales & Return» (تقرير 2)')}<input type="file" id="mrFile" accept=".xlsx,.xls" hidden></label>
+      <span class="note">${L('From the 1st of the month to the day that ended: every number fills by itself.', 'من أول الشهر لحد اليوم اللي خلص: كل الأرقام بتتملى لوحدها.')}</span></div>${upMsg ? `<p class="note">${esc(upMsg)}</p>` : ''}
     <div class="mrrow"><label class="fld">${L('Report day', 'يوم التقرير')}<select id="mrDay">${days.map(x => `<option value="${x}" ${x === day ? 'selected' : ''}>${esc(dLab(x))}${(M().days || {})[x] ? ' ✓' : ''}</option>`).join('')}</select></label></div>
     <div class="mrgrid">${F_DAY.map(([k, en, ar]) => inp('d', k, (draft[day] || {})[k] ?? e[k], L(en, ar))).join('')}</div>
     <div class="row mrbtns"><button class="btn" id="mrSave">💾 ${L('Save the day', 'احفظ اليوم')}</button>${saved ? `<button class="btn ghost sm" id="mrDel">🗑️ ${L('Delete this day', 'امسح اليوم ده')}</button><span class="note">${L('Saved by', 'اتحفظ بواسطة')} ${esc(saved.by || '')}</span>` : ''}</div>
@@ -131,7 +180,8 @@ Ads cash: ${f0(m.cash / C.dd)}`;
   const who = () => { const u = P514.user(); return (u.name && (u.name.ar || u.name.en)) || u.id || ''; };
 
   document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.mrd; if (k == null) return; (draft[day] = draft[day] || {})[k] = e.target.value; live(); });
-  document.addEventListener('change', e => { if (e.target.id === 'mrDay') { day = e.target.value; P514.render(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'mrDay') { day = e.target.value; P514.render(); }
+    if (e.target.id === 'mrFile' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; upload(f); } });
   document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.mro; if (k) open[k] = e.target.open; }, true);
   document.addEventListener('click', async e => {
     const b = e.target.closest('#mrCard button'); if (!b) return;
