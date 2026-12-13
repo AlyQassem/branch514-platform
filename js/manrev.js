@@ -10,7 +10,8 @@
     ['inv', 'Invoices (all, without returns)', 'عدد الفواتير (الكل، من غير المرتجع)'], ['cinv', 'Cash invoices', 'عدد فواتير الكاش']];
   const F_BASE = [['net', 'Total MTD', 'إجمالي الشهر'], ['cash', 'Cash MTD', 'كاش الشهر'], ['ins', 'Insurance MTD', 'تأمين الشهر'], ['was', 'Wasfaty MTD', 'وصفتي الشهر'],
     ['inv', 'Invoices MTD', 'فواتير الشهر'], ['cn', 'Cash invoices MTD', 'فواتير الكاش للشهر'], ['apt', 'Apt cash MTD', 'Apt cash للشهر']];
-  let day = null, draft = {}, open = { base: false, tgt: false }, busy = false;
+  const F_BR = [['av_c', 'Avalon cash', 'أفالون كاش'], ['av_i', 'Avalon insurance', 'أفالون تأمين'], ['jj_c', 'Jamjoom cash', 'جمجوم كاش'], ['jj_i', 'Jamjoom insurance', 'جمجوم تأمين']];
+  let day = null, draft = {}, open = { base: false, tgt: false, br: false }, busy = false;
   const L = (a, b) => P514.L(a, b), esc = s => P514.esc(s);
   const f0 = v => v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('en-US');
   const f1 = v => v == null || !isFinite(v) ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -41,7 +42,8 @@
     if (A && A.Total && A.Total.full) return { total: A.Total.full, cash: A.Cash && A.Cash.full, ins: A.Insurance && A.Insurance.full, was: A.Wasfaty && A.Wasfaty.full, src: 'data' };
     return TGT_DEF[ym] ? { ...TGT_DEF[ym], src: 'def' } : null;
   }
-  function entry(d) { const e = (M().days || {})[d] || {}; const x = draft[d] || {}; const o = {}; for (const [k] of F_DAY) o[k] = k in x ? num(x[k]) : (e[k] ?? null); return o; }
+  function dcDay(d) { const F = DC()[d]; if (!F || !F.yd) return {}; const y = F.yd; return { cash: y.cash, ins: y.ins, was: y.was, inv: F.day_inv_total, cinv: y.cash_inv }; }   // the platform's own numbers for that day
+  function entry(d) { const e = (M().days || {})[d] || dcDay(d); const x = draft[d] || {}; const o = {}; for (const [k] of [...F_DAY, ...F_BR]) o[k] = k in x ? num(x[k]) : (e[k] ?? null); return o; }
   const filled = e => e && ['cash', 'ins', 'was'].every(k => e[k] != null);
 
   function compute(d) {
@@ -58,7 +60,11 @@
     return { d, b, need, missing, T, dd, dim, invOk, cinvOk,
       y: { net: yNet, cash: y.cash, ins: y.ins, was: y.was, apt: yNet != null && y.inv ? yNet / y.inv : null, aptc: y.cash != null && y.cinv ? y.cash / y.cinv : null },
       m: { net, cash, ins, was, apt: invOk && inv ? net / inv : null, aptc: cinvOk && aptD ? aptN / aptD : null },
-      ach: { total: ttd('total') ? net / ttd('total') : null, cash: ttd('cash') ? cash / ttd('cash') : null } };
+      ach: { total: ttd('total') ? net / ttd('total') : null, cash: ttd('cash') ? cash / ttd('cash') : null }, br: brands(d, y), noDay: !filled(y) };
+  }
+  function brands(d, y) {   // company sales: the day, and month to date only when every day from the 1st has them (they come from report 1 or typing)
+    const o = {}; for (const [k] of F_BR) { let m = 0, ok = true; for (let x = d.slice(0, 8) + '01'; x <= d; x = addDay(x, 1)) { const v = entry(x)[k]; if (v == null) { ok = false; break; } m += v; }
+      o[k] = { y: y[k], m: ok ? m : null }; } return o;
   }
   function text(C) {
     const [yy, mm, dd] = C.d.split('-'), y = C.y, m = C.m;
@@ -69,10 +75,14 @@ Ins: ${f0(y.ins)} | MTD ${f0(m.ins)}
 Wasf: ${f0(y.was)} | MTD ${f0(m.was)}
 Apt: ${f0(y.apt)} | MTD ${f0(m.apt)}
 Apt cash: ${f1(y.aptc)} | MTD ${f1(m.aptc)}
-Total ach: ${pc(C.ach.total)}
-Cash ach: ${pc(C.ach.cash)}
-Ads: ${f0(m.net / C.dd)}
-Ads cash: ${f0(m.cash / C.dd)}`;
+Total ach: ${pc(C.noDay ? null : C.ach.total)}
+Cash ach: ${pc(C.noDay ? null : C.ach.cash)}
+Ads: ${f0(C.noDay ? null : m.net / C.dd)}
+Ads cash: ${f0(C.noDay ? null : m.cash / C.dd)}
+Avalon cash: ${f0(C.br.av_c.y)} | MTD ${f0(C.br.av_c.m)}
+Avalon ins: ${f0(C.br.av_i.y)} | MTD ${f0(C.br.av_i.m)}
+Jamjoom cash: ${f0(C.br.jj_c.y)} | MTD ${f0(C.br.jj_c.m)}
+Jamjoom ins: ${f0(C.br.jj_i.y)} | MTD ${f0(C.br.jj_i.m)}`;
   }
   const dLab = s => new Date(s + 'T12:00:00').toLocaleDateString(P514.user().lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const inp = (grp, k, v, lab) => `<label class="fld">${esc(lab)}<input inputmode="decimal" autocomplete="off" data-mr${grp}="${k}" value="${v == null ? '' : esc(String(v))}"></label>`;
@@ -81,6 +91,7 @@ Ads cash: ${f0(m.cash / C.dd)}`;
     const b = C.b, src = b.src === 'data' ? L(`platform numbers up to ${dLab(b.asof)}`, `أرقام المنصة لحد ${dLab(b.asof)}`)
       : b.src === 'typed' ? L(`month to date you typed, as of ${dLab(b.asof)}`, `الشهر لحد ${dLab(b.asof)} اللي انت كتبته`) : L('start of the month', 'أول الشهر');
     let s = `<p class="note">📌 ${L('Month to date = ', 'الشهر = ')}${esc(src)}${C.need.length ? L(` + ${C.need.length} typed day(s)`, ` + ${C.need.length} يوم بتكتبهم بإيدك`) : ''}.</p>`;
+    if (C.noDay) s = `<p class="note mr-warn">⛔ ${L(`There are no numbers for ${dLab(C.d)} yet, so the message is not ready. Upload a file that reaches this day (its end date = ${C.d.slice(8)}/${C.d.slice(5, 7)}), or type the day above.`, `لسه مفيش أرقام ليوم ${dLab(C.d)}، فالرسالة مش جاهزة. ارفع ملف آخر يوم فيه ${C.d.slice(8)}/${C.d.slice(5, 7)}، أو اكتب أرقام اليوم فوق.`)}</p>` + s;
     const gap = C.missing.filter(x => x !== C.d);
     if (gap.length) s += `<p class="note mr-warn">⚠️ ${L('These days are missing, so month to date is short. Type them (pick the day above) or type the month to date from the company dashboard below:', 'الأيام دي ناقصة، فالشهر هيطلع أقل من الحقيقي. اكتبها (اختار اليوم من فوق) أو اكتب أرقام الشهر من الداشبورد بتاع الشركة تحت:')} ${gap.map(x => `<button class="btn sm ghost" data-mrgo="${x}">${esc(x.slice(8) + '/' + x.slice(5, 7))}</button>`).join(' ')}</p>`;
     if (!C.invOk || !C.cinvOk) s += `<p class="note">ℹ️ ${L('A typed day has no invoice count, so the month Apt / Apt cash shows —.', 'فيه يوم من غير عدد فواتير، فـ Apt / Apt cash للشهر هيطلع —.')}</p>`;
@@ -100,22 +111,40 @@ Ads cash: ${f0(m.cash / C.dd)}`;
     m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/); if (m) return `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`;
     return null;
   }
+  // companies shown in the message (Dr Ali 13 Dec): sales split cash / insurance. Items are found by code list or by a word in the name.
+  // Jamjoom = the 10 items of the OPEX Jamjom competition (Dr Ali's screenshots, 13 Dec 2026), codes matched by name in the sales history
+  const BR = [['av', 'Avalon', 'أفالون', ['avalon'], []], ['jj', 'Jamjoom', 'جمجوم', [], ['101779', '100754', '101342', '102283', '101776', '102295', '102703', '102456', '101780', '101784']]];
+  const brandCfg = () => { const c = M().brands || {}; return BR.map(([k, en, ar, w, cd]) => { const x = c[k] || {}; return { k, en, ar, codes: new Set((x.codes && x.codes.length ? x.codes : cd).map(String)), words: (x.words || w).map(t => t.toLowerCase()).filter(Boolean) }; }); };
+  const BKEYS = BR.flatMap(([k]) => [k + '_c', k + '_i']);
+  // reads report 1 (Sales & Return, one row per item line) or report 2 (Summary, one row per invoice).
+  // Columns: header names when the file has them, else the fixed positions py/load.py uses.
   function parseSummary(rows) {
-    // columns: header names when the file has them, else the fixed positions py/load.py uses (date 4, type 6, net before VAT 16)
-    let cD = 4, cT = 6, cN = 16;
-    for (const r of rows.slice(0, 12)) { const h = r.map(x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim());
-      const t = h.indexOf('invoice type'), n = h.findIndex(x => /net.*before.*vat/.test(x)), d = h.findIndex(x => x === 'date' || x === 'invoice date' || x === 'posting date');
-      if (t >= 0 && n >= 0) { cT = t; cN = n; if (d >= 0) cD = d; break; } }
-    const days = {}, unk = new Set(); let n = 0;
-    for (const r of rows) {
-      if (!r || !/^\d+$/.test(String(r[0] ?? '').trim()) || !/^\d+$/.test(String(r[1] ?? '').trim())) continue;
-      const d = cellDate(r[cD]), ty = String(r[cT] || '').trim(), v = num(r[cN]) || 0; if (!d) continue;
-      const o = days[d] = days[d] || { cash: 0, ins: 0, was: 0, inv: 0, cinv: 0 }; n++;
-      if (CASH_T.has(ty)) { o.cash += v; o.cinv++; } else if (INS_T.has(ty)) o.ins += v; else if (WAS_T.has(ty)) o.was += v; else { unk.add(ty); continue; }
+    const H = { date: -1, type: -1, net: -1, inv: 1, mat: -1, name: -1 };
+    for (const r of rows.slice(0, 15)) { const h = r.map(x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim());
+      const t = h.indexOf('invoice type'), n = h.findIndex(x => /net.*before.*vat/.test(x)); if (t < 0 || n < 0) continue;
+      H.type = t; H.net = n; H.date = h.findIndex(x => /^(invoice |posting |billing )?date$/.test(x));
+      const iv = h.findIndex(x => /^(invoice|invoice no\.?|invoice number|bill(ing)? doc.*)$/.test(x)); if (iv >= 0) H.inv = iv;
+      H.mat = h.findIndex(x => /^(material|material no\.?|item code|material number)$/.test(x)); H.name = h.findIndex(x => /^(item name|material name|material description|description|item)$/.test(x)); break; }
+    const data = rows.filter(r => r && /^p?\d+$/i.test(String(r[0] ?? '').trim()) && String(r[1] ?? '').trim());
+    const wide = data.length && data[0].length >= 28;   // report 1 rows are much wider
+    const detail = H.mat >= 0 || (H.type < 0 && wide);
+    if (H.type < 0) Object.assign(H, detail ? { date: 3, type: 6, net: 25, mat: 10, name: 11 } : { date: 4, type: 6, net: 16 });
+    if (H.date < 0) H.date = detail ? 3 : 4;
+    const B = brandCfg(), days = {}, unk = new Set(), seen = new Set(); let n = 0;
+    for (const r of data) {
+      const d = cellDate(r[H.date]), ty = String(r[H.type] || '').trim(), v = num(r[H.net]) || 0; if (!d) continue;
+      const ch = CASH_T.has(ty) ? 'c' : INS_T.has(ty) ? 'i' : WAS_T.has(ty) ? 'w' : null; if (!ch) { unk.add(ty); continue; }
+      const o = days[d] = days[d] || { cash: 0, ins: 0, was: 0, inv: 0, cinv: 0, ...(detail ? Object.fromEntries(BKEYS.map(k => [k, 0])) : {}) };
+      o[{ c: 'cash', i: 'ins', w: 'was' }[ch]] += v;
+      if (detail && ch !== 'w') { const code = String(r[H.mat] ?? '').trim().replace(/\.0$/, '').replace(/^0+/, ''), nm = String(r[H.name] || '').toLowerCase();
+        for (const b of B) if (b.codes.has(code) || b.words.some(w => nm.includes(w))) o[b.k + '_' + ch] += v; }
+      const key = d + '|' + String(r[H.inv]).trim();   // count each invoice once (report 1 has a row per item)
+      if (detail && seen.has(key)) continue; seen.add(key); n++;
+      if (ch === 'c') o.cinv++;
       if (!RET_T.has(ty)) o.inv++;
     }
-    for (const o of Object.values(days)) for (const k of ['cash', 'ins', 'was']) o[k] = Math.round(o[k] * 100) / 100;
-    return { days, n, unk: [...unk] };
+    for (const o of Object.values(days)) for (const k of ['cash', 'ins', 'was', ...BKEYS]) if (k in o) o[k] = Math.round(o[k] * 100) / 100;
+    return { days, n, unk: [...unk], detail };
   }
   async function upload(file) {
     upMsg = '⏳ ' + L('Reading the file…', 'بقرا الملف…'); P514.render();
@@ -124,11 +153,12 @@ Ads cash: ${f0(m.cash / C.dd)}`;
       const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
       const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });
       const R = parseSummary(rows), ds = Object.keys(R.days).sort();
-      if (!ds.length) { upMsg = '⚠️ ' + L('No invoices found. Is this the «Summary Sales & Return Report»?', 'ملقتش فواتير. اتأكد إنه «Summary Sales & Return Report» (تقرير 2).'); return P514.render(); }
+      if (!ds.length) { upMsg = '⚠️ ' + L('No invoices found. Is this report 1 (Sales & Return) or report 2 (Summary Sales & Return)?', 'ملقتش فواتير. اتأكد إنه تقرير 1 (Sales & Return) أو تقرير 2 (Summary Sales & Return).'); return P514.render(); }
       const at = new Date().toISOString(), by = who();
       await save(cur => { cur.days = cur.days || {}; for (const d of ds) cur.days[d] = { ...R.days[d], by, at, src: file.name }; });
       day = ds[ds.length - 1]; draft = {};
       upMsg = '✅ ' + L(`${R.n} invoices read, ${ds.length} day(s) from ${ds[0]} to ${day}.`, `اتقرت ${R.n} فاتورة، ${ds.length} يوم من ${ds[0].slice(8)}/${ds[0].slice(5, 7)} لـ ${day.slice(8)}/${day.slice(5, 7)}.`)
+        + (R.detail ? L(' Avalon and Jamjoom included.', ' ومعاه أفالون وجمجوم.') : L(' Report 2 has no items: upload report 1 for Avalon and Jamjoom.', ' تقرير 2 مفيهوش أصناف: ارفع تقرير 1 عشان أفالون وجمجوم.'))
         + (R.unk.length ? ' ⚠️ ' + L('Unknown invoice types left out: ', 'أنواع فواتير مش معروفة اتسابت: ') + R.unk.join(', ') : '');
     } catch (err) { upMsg = '⚠️ ' + L('Could not read the file: ', 'مقدرتش أقرا الملف: ') + (err.message || err); }
     P514.render();
@@ -142,10 +172,11 @@ Ads cash: ${f0(m.cash / C.dd)}`;
     const typedDays = Object.keys(M().days || {}).filter(x => x.slice(0, 7) === ym).sort();
     return `<section class="card mrcard" id="mrCard"><h2><span>✍️ ${L('Supervisor report by hand', 'تقرير المشرف بإدخال يدوي')}</span><small>${L('until the data is updated', 'لحد ما الداتا تتحدث')}</small></h2>
     <p class="note">${L('Type yesterday’s numbers from the system (net, without VAT, returns taken off). Online goes with cash. The message below is ready to copy.', 'اكتب أرقام امبارح من السيستم (صافي من غير الضريبة، والمرتجع مخصوم). الأونلاين مع الكاش. الرسالة اللي تحت جاهزة للنسخ.')}</p>
-    <div class="row mrbtns"><label class="btn">📂 ${L('Upload «Summary Sales & Return» (report 2)', 'ارفع «Summary Sales & Return» (تقرير 2)')}<input type="file" id="mrFile" accept=".xlsx,.xls" hidden></label>
+    <div class="row mrbtns"><label class="btn">📂 ${L('Upload report 1 (Sales & Return) or 2 (Summary)', 'ارفع تقرير 1 (Sales & Return) أو 2 (Summary)')}<input type="file" id="mrFile" accept=".xlsx,.xls" hidden></label>
       <span class="note">${L('From the 1st of the month to the day that ended: every number fills by itself.', 'من أول الشهر لحد اليوم اللي خلص: كل الأرقام بتتملى لوحدها.')}</span></div>${upMsg ? `<p class="note">${esc(upMsg)}</p>` : ''}
     <div class="mrrow"><label class="fld">${L('Report day', 'يوم التقرير')}<select id="mrDay">${days.map(x => `<option value="${x}" ${x === day ? 'selected' : ''}>${esc(dLab(x))}${(M().days || {})[x] ? ' ✓' : ''}</option>`).join('')}</select></label></div>
     <div class="mrgrid">${F_DAY.map(([k, en, ar]) => inp('d', k, (draft[day] || {})[k] ?? e[k], L(en, ar))).join('')}</div>
+    <div class="mrgrid">${F_BR.map(([k, en, ar]) => inp('d', k, (draft[day] || {})[k] ?? e[k], L(en, ar))).join('')}</div>
     <div class="row mrbtns"><button class="btn" id="mrSave">💾 ${L('Save the day', 'احفظ اليوم')}</button>${saved ? `<button class="btn ghost sm" id="mrDel">🗑️ ${L('Delete this day', 'امسح اليوم ده')}</button><span class="note">${L('Saved by', 'اتحفظ بواسطة')} ${esc(saved.by || '')}</span>` : ''}</div>
     <div id="mrStat">${statusHtml(C)}</div>
     <div class="dctxtbox"><div class="dchd"><b>${L('Revenue message (supervisor)', 'رسالة الإيراد (المشرف)')}</b><span class="row"><button class="btn sm" id="mrCopy">📋 ${L('Copy', 'انسخ')}</button><a class="btn sm ghost" id="mrWa" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?text=${encodeURIComponent(text(C))}">💬 ${L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" id="mrTxt" dir="ltr">${esc(text(C))}</pre></div>
@@ -157,6 +188,11 @@ Ads cash: ${f0(m.cash / C.dd)}`;
       <div class="mrgrid">${[['total', 'Total', 'الإجمالي'], ['cash', 'Cash', 'الكاش'], ['ins', 'Insurance', 'التأمين'], ['was', 'Wasfaty', 'وصفتي']].map(([k, en, ar]) => inp('t', k, T[k] != null ? Math.round(T[k]) : null, L(en, ar))).join('')}</div>
       <p class="note">${L('Achievement = month to date ÷ target to date (target × days passed ÷ days in month), like the company dashboard.', 'التحقيق = الشهر لحد دلوقتي ÷ تارجت الأيام اللي عدت (التارجت × الأيام اللي عدت ÷ أيام الشهر)، زي داشبورد الشركة.')}</p>
       <div class="row mrbtns"><button class="btn sm" id="mrTgt">💾 ${L('Save targets', 'احفظ التارجت')}</button></div></details>
+    <details class="mrmore" ${open.br ? 'open' : ''} data-mro="br"><summary>${L('Company items (Avalon, Jamjoom)', 'أصناف الشركات (أفالون وجمجوم)')}</summary>
+      <p class="note">${L('An item counts for a company when its code is in the list or its name has one of the words. Used when report 1 is uploaded.', 'الصنف بيتحسب للشركة لو كوده في اللستة أو اسمه فيه كلمة من الكلمات. بيشتغل لما ترفع تقرير 1.')}</p>
+      ${brandCfg().map(b => `<div class="mrgrid"><label class="fld">${esc(L(b.en, b.ar))} · ${L('item codes', 'أكواد الأصناف')}<input data-mrbc="${b.k}" value="${esc([...b.codes].join(' '))}" placeholder="100279 100285 …"></label>
+        <label class="fld">${esc(L(b.en, b.ar))} · ${L('words in the name', 'كلمات في الاسم')}<input data-mrbw="${b.k}" value="${esc(b.words.join(', '))}"></label></div>`).join('')}
+      <div class="row mrbtns"><button class="btn sm" id="mrBr">💾 ${L('Save', 'احفظ')}</button><span class="note">${L('Upload report 1 again after a change.', 'بعد أي تغيير ارفع تقرير 1 تاني.')}</span></div></details>
     ${typedDays.length ? `<p class="note">${L('Days typed this month:', 'أيام اتكتبت بالإيد الشهر ده:')} ${typedDays.map(x => x.slice(8)).join('، ')}</p>` : ''}</section>`;
   };
 
@@ -188,7 +224,7 @@ Ads cash: ${f0(m.cash / C.dd)}`;
     if (b.dataset.mrgo) { day = b.dataset.mrgo; P514.render(); setTimeout(() => { const i = document.querySelector('[data-mrd="cash"]'); if (i) i.focus(); }, 50); return; }
     if (b.id === 'mrCopy') { await navigator.clipboard.writeText(document.getElementById('mrTxt').textContent); const t = b.textContent; b.textContent = '✅'; setTimeout(() => { b.textContent = t; }, 1200); return; }
     if (b.id === 'mrSave') {
-      const v = read('d'), o = {}; for (const [k] of F_DAY) o[k] = num(v[k]);
+      const v = read('d'), o = {}; for (const [k] of [...F_DAY, ...F_BR]) o[k] = num(v[k]);
       if (['cash', 'ins', 'was'].some(k => o[k] == null)) return alert(L('Type cash, insurance and Wasfaty (0 if none).', 'اكتب الكاش والتأمين ووصفتي (0 لو مفيش).'));
       const d = day; return save(cur => { cur.days = cur.days || {}; cur.days[d] = { ...o, by: who(), at: new Date().toISOString() }; delete draft[d]; });
     }
@@ -199,6 +235,8 @@ Ads cash: ${f0(m.cash / C.dd)}`;
       return save(cur => { cur.base = cur.base || {}; cur.base[o.asof.slice(0, 7)] = { ...o, by: who(), at: new Date().toISOString() }; });
     }
     if (b.id === 'mrBaseDel') { const ym = day.slice(0, 7); return save(cur => { if (cur.base) delete cur.base[ym]; }); }
+    if (b.id === 'mrBr') { const o = {}; for (const [k] of BR) { o[k] = { codes: (read('bc')[k] || '').split(/[\s,،;]+/).map(x => x.replace(/^0+/, '')).filter(Boolean), words: (read('bw')[k] || '').split(/[,،;]+/).map(x => x.trim()).filter(Boolean) }; }
+      return save(cur => { cur.brands = o; }); }
     if (b.id === 'mrTgt') { const v = read('t'), o = {}; for (const k of ['total', 'cash', 'ins', 'was']) o[k] = num(v[k]); const ym = day.slice(0, 7);
       return save(cur => { cur.tgt = cur.tgt || {}; cur.tgt[ym] = o; }); }
   });
