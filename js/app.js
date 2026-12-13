@@ -135,8 +135,11 @@ function shell() {
 let installEvt = null;
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="tbb" id="install"><span class="ic">${tbi('dl')}</span><span class="tl2">${esc(L('Install app', 'نزّل التطبيق'))}</span></button>`; }
+// Dr Ali 13 Dec: the button vanished whenever the browser did not offer its own install prompt (e.g. already installed,
+// or the prompt was dismissed). It now shows everywhere except inside the installed app, with steps when there is no prompt.
+function installBtn() { return standalone() ? '' : `<button class="tbb" id="install"><span class="ic">${tbi('dl')}</span><span class="tl2">${esc(L('Install app', 'نزّل التطبيق'))}</span></button>`; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (document.getElementById('meBox')) shell(); });
+addEventListener('appinstalled', () => { installEvt = null; if (document.getElementById('meBox')) shell(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } }); }
 function route() { const h = location.hash.slice(1); return pages().includes(h) ? h : pages()[0]; }
@@ -1755,7 +1758,9 @@ async function onClick(e) {
   if (b.id === 'palOpen') { palOpen = !palOpen; return shell(); }
   if (b.id === 'collapse') { mini = !mini; try { localStorage.setItem('p514_mini', mini ? '1' : '0'); } catch (x) {} return shell(); }
   if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
-    return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».')); }
+    if (isIOS()) return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».'));
+    return alert(L('If the app is already installed, open it from your home screen or apps list.\nIf not: open the browser menu ⋮ and choose “Install app” (or “Add to Home screen”).',
+      'لو التطبيق متنزل عندك بالفعل، افتحه من الشاشة الرئيسية أو قايمة البرامج.\nلو مش متنزل: افتح قايمة المتصفح ⋮ واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')); }
   if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
   if (b.dataset.otab) { ordTab = b.dataset.otab; return render(); }
   if (b.dataset.fc) { const S0 = fset(b.dataset.fc), v = b.dataset.fv; S0.has(v) ? S0.delete(v) : S0.add(v); return render(); }

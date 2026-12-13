@@ -1656,3 +1656,9 @@ main:has(.ptabs) .filters{top:calc(var(--tbh,0px) + 64px)}
 .app.mini .nav a[data-pg] .nbadge{position:absolute;top:2px;inset-inline-end:2px;min-width:16px;height:16px;padding:0 4px;font-size:10px}
 .nav a[data-pg]{min-height:36px!important}
 .nav a[data-pg]:has(.nbadge) .lbl{flex:1}
+
+/* ---- 13 Dec: phone «more» menu never hides sign-out (it scrolls inside the screen, sign-out sits under the name) ---- */
+@media (max-width:760px){
+  .tbx{max-height:calc(100dvh - 76px - 96px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+  .tbx .tbme{order:-2}.tbx #out{order:-1;margin-bottom:4px}
+}
