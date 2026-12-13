@@ -66,6 +66,7 @@
     const o = {}; for (const [k] of F_BR) { let m = 0, ok = true; for (let x = d.slice(0, 8) + '01'; x <= d; x = addDay(x, 1)) { const v = entry(x)[k]; if (v == null) { ok = false; break; } m += v; }
       o[k] = { y: y[k], m: ok ? m : null }; } return o;
   }
+  const sum2 = (a, b) => a == null || b == null ? null : a + b;   // Dr Ali 13 Dec: one line per company, cash + insurance together
   function text(C) {
     const [yy, mm, dd] = C.d.split('-'), y = C.y, m = C.m;
     return `P514 · ${dd}/${mm}/${yy}
@@ -79,10 +80,8 @@ Total ach: ${pc(C.noDay ? null : C.ach.total)}
 Cash ach: ${pc(C.noDay ? null : C.ach.cash)}
 Ads: ${f0(C.noDay ? null : m.net / C.dd)}
 Ads cash: ${f0(C.noDay ? null : m.cash / C.dd)}
-Avalon cash: ${f0(C.br.av_c.y)} | MTD ${f0(C.br.av_c.m)}
-Avalon ins: ${f0(C.br.av_i.y)} | MTD ${f0(C.br.av_i.m)}
-Jamjoom cash: ${f0(C.br.jj_c.y)} | MTD ${f0(C.br.jj_c.m)}
-Jamjoom ins: ${f0(C.br.jj_i.y)} | MTD ${f0(C.br.jj_i.m)}`;
+Avalon: ${f0(sum2(C.br.av_c.y, C.br.av_i.y))} | MTD ${f0(sum2(C.br.av_c.m, C.br.av_i.m))}
+Jamjoom: ${f0(sum2(C.br.jj_c.y, C.br.jj_i.y))} | MTD ${f0(sum2(C.br.jj_c.m, C.br.jj_i.m))}`;
   }
   const dLab = s => new Date(s + 'T12:00:00').toLocaleDateString(P514.user().lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const inp = (grp, k, v, lab) => `<label class="fld">${esc(lab)}<input inputmode="decimal" autocomplete="off" data-mr${grp}="${k}" value="${v == null ? '' : esc(String(v))}"></label>`;
