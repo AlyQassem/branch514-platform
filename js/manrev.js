@@ -112,8 +112,9 @@ Jamjoom ins: ${f0(C.br.jj_i.y)} | MTD ${f0(C.br.jj_i.m)}`;
     return null;
   }
   // companies shown in the message (Dr Ali 13 Dec): sales split cash / insurance. Items are found by code list or by a word in the name.
-  const BR = [['av', 'Avalon', 'أفالون', ['avalon']], ['jj', 'Jamjoom', 'جمجوم', []]];
-  const brandCfg = () => { const c = M().brands || {}; return BR.map(([k, en, ar, w]) => { const x = c[k] || {}; return { k, en, ar, codes: new Set((x.codes || []).map(String)), words: (x.words || w).map(t => t.toLowerCase()).filter(Boolean) }; }); };
+  // Jamjoom = the 10 items of the OPEX Jamjom competition (Dr Ali's screenshots, 13 Dec 2026), codes matched by name in the sales history
+  const BR = [['av', 'Avalon', 'أفالون', ['avalon'], []], ['jj', 'Jamjoom', 'جمجوم', [], ['101779', '100754', '101342', '102283', '101776', '102295', '102703', '102456', '101780', '101784']]];
+  const brandCfg = () => { const c = M().brands || {}; return BR.map(([k, en, ar, w, cd]) => { const x = c[k] || {}; return { k, en, ar, codes: new Set((x.codes && x.codes.length ? x.codes : cd).map(String)), words: (x.words || w).map(t => t.toLowerCase()).filter(Boolean) }; }); };
   const BKEYS = BR.flatMap(([k]) => [k + '_c', k + '_i']);
   // reads report 1 (Sales & Return, one row per item line) or report 2 (Summary, one row per invoice).
   // Columns: header names when the file has them, else the fixed positions py/load.py uses.
