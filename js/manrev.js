@@ -66,6 +66,7 @@
     const o = {}; for (const [k] of F_BR) { let m = 0, ok = true; for (let x = d.slice(0, 8) + '01'; x <= d; x = addDay(x, 1)) { const v = entry(x)[k]; if (v == null) { ok = false; break; } m += v; }
       o[k] = { y: y[k], m: ok ? m : null }; } return o;
   }
+  const sum2 = (a, b) => a == null || b == null ? null : a + b;   // Dr Ali 13 Dec: one line per company, cash + insurance together
   function text(C) {
     const [yy, mm, dd] = C.d.split('-'), y = C.y, m = C.m;
     return `P514 · ${dd}/${mm}/${yy}
@@ -79,10 +80,8 @@ Total ach: ${pc(C.noDay ? null : C.ach.total)}
 Cash ach: ${pc(C.noDay ? null : C.ach.cash)}
 Ads: ${f0(C.noDay ? null : m.net / C.dd)}
 Ads cash: ${f0(C.noDay ? null : m.cash / C.dd)}
-Avalon cash: ${f0(C.br.av_c.y)} | MTD ${f0(C.br.av_c.m)}
-Avalon ins: ${f0(C.br.av_i.y)} | MTD ${f0(C.br.av_i.m)}
-Jamjoom cash: ${f0(C.br.jj_c.y)} | MTD ${f0(C.br.jj_c.m)}
-Jamjoom ins: ${f0(C.br.jj_i.y)} | MTD ${f0(C.br.jj_i.m)}`;
+Avalon: ${f0(sum2(C.br.av_c.y, C.br.av_i.y))} | MTD ${f0(sum2(C.br.av_c.m, C.br.av_i.m))}
+Jamjoom: ${f0(sum2(C.br.jj_c.y, C.br.jj_i.y))} | MTD ${f0(sum2(C.br.jj_c.m, C.br.jj_i.m))}`;
   }
   const dLab = s => new Date(s + 'T12:00:00').toLocaleDateString(P514.user().lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const inp = (grp, k, v, lab) => `<label class="fld">${esc(lab)}<input inputmode="decimal" autocomplete="off" data-mr${grp}="${k}" value="${v == null ? '' : esc(String(v))}"></label>`;
@@ -119,17 +118,21 @@ Jamjoom ins: ${f0(C.br.jj_i.y)} | MTD ${f0(C.br.jj_i.m)}`;
   // reads report 1 (Sales & Return, one row per item line) or report 2 (Summary, one row per invoice).
   // Columns: header names when the file has them, else the fixed positions py/load.py uses.
   function parseSummary(rows) {
-    const H = { date: -1, type: -1, net: -1, inv: 1, mat: -1, name: -1 };
-    for (const r of rows.slice(0, 15)) { const h = r.map(x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim());
-      const t = h.indexOf('invoice type'), n = h.findIndex(x => /net.*before.*vat/.test(x)); if (t < 0 || n < 0) continue;
-      H.type = t; H.net = n; H.date = h.findIndex(x => /^(invoice |posting |billing )?date$/.test(x));
-      const iv = h.findIndex(x => /^(invoice|invoice no\.?|invoice number|bill(ing)? doc.*)$/.test(x)); if (iv >= 0) H.inv = iv;
-      H.mat = h.findIndex(x => /^(material|material no\.?|item code|material number)$/.test(x)); H.name = h.findIndex(x => /^(item name|material name|material description|description|item)$/.test(x)); break; }
+    const H = { date: -1, type: -1, net: -1, inv: 1, mat: -1, name: -1, qty: -1 };
+    // header names, spaced («Invoice Type», old export) or joined («InvoiceType», export from 13 Dec 2026)
+    for (const r of rows.slice(0, 15)) { const h = r.map(x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const t = h.indexOf('invoicetype'), n = h.findIndex(x => /^(netbeforevat|totalamountafterdiscount|netamountbeforevat)$/.test(x)); if (t < 0 || n < 0) continue;
+      H.type = t; H.net = n; H.date = h.findIndex(x => /^(invoice|posting|billing)?date$/.test(x));
+      const iv = h.findIndex(x => /^(invoice|invoiceno|invoicenumber|billingdocument)$/.test(x)); if (iv >= 0) H.inv = iv;
+      H.mat = h.findIndex(x => /^(material|materialno|materialnumber|materialcode|itemcode)$/.test(x)); H.name = h.findIndex(x => /^(itemname|materialname|materialdescription|description|item)$/.test(x));
+      H.qty = h.findIndex(x => /^(qty|quantity|salesqty|soldqty)$/.test(x)); break; }
     const data = rows.filter(r => r && /^p?\d+$/i.test(String(r[0] ?? '').trim()) && String(r[1] ?? '').trim());
-    const wide = data.length && data[0].length >= 28;   // report 1 rows are much wider
-    const detail = H.mat >= 0 || (H.type < 0 && wide);
+    const wide = data.length && data[0].length >= 28;   // report 1 rows are much wider (old export without headers)
+    const detail = H.mat >= 0 || H.qty >= 0 || (H.type < 0 && wide);   // report 1 = item lines (has a material or quantity column)
     if (H.type < 0) Object.assign(H, detail ? { date: 3, type: 6, net: 25, mat: 10, name: 11 } : { date: 4, type: 6, net: 16 });
     if (H.date < 0) H.date = detail ? 3 : 4;
+    if (detail && H.mat < 0) H.mat = 10;
+    if (detail && H.name < 0) H.name = 11;
     const B = brandCfg(), days = {}, unk = new Set(), seen = new Set(); let n = 0;
     for (const r of data) {
       const d = cellDate(r[H.date]), ty = String(r[H.type] || '').trim(), v = num(r[H.net]) || 0; if (!d) continue;
@@ -172,7 +175,7 @@ Jamjoom ins: ${f0(C.br.jj_i.y)} | MTD ${f0(C.br.jj_i.m)}`;
     const typedDays = Object.keys(M().days || {}).filter(x => x.slice(0, 7) === ym).sort();
     return `<section class="card mrcard" id="mrCard"><h2><span>✍️ ${L('Supervisor report by hand', 'تقرير المشرف بإدخال يدوي')}</span><small>${L('until the data is updated', 'لحد ما الداتا تتحدث')}</small></h2>
     <p class="note">${L('Type yesterday’s numbers from the system (net, without VAT, returns taken off). Online goes with cash. The message below is ready to copy.', 'اكتب أرقام امبارح من السيستم (صافي من غير الضريبة، والمرتجع مخصوم). الأونلاين مع الكاش. الرسالة اللي تحت جاهزة للنسخ.')}</p>
-    <div class="row mrbtns"><label class="btn">📂 ${L('Upload report 1 (Sales & Return) or 2 (Summary)', 'ارفع تقرير 1 (Sales & Return) أو 2 (Summary)')}<input type="file" id="mrFile" accept=".xlsx,.xls" hidden></label>
+    <div class="row mrbtns"><label class="btn">📂 ${L('Upload report 1 (Sales & Return) or 2 (Summary)', 'ارفع تقرير 1 (Sales & Return) أو 2 (Summary)')}<input type="file" id="mrFile" accept=".xlsx,.xlsm,.xls" hidden></label>
       <span class="note">${L('From the 1st of the month to the day that ended: every number fills by itself.', 'من أول الشهر لحد اليوم اللي خلص: كل الأرقام بتتملى لوحدها.')}</span></div>${upMsg ? `<p class="note">${esc(upMsg)}</p>` : ''}
     <div class="mrrow"><label class="fld">${L('Report day', 'يوم التقرير')}<select id="mrDay">${days.map(x => `<option value="${x}" ${x === day ? 'selected' : ''}>${esc(dLab(x))}${(M().days || {})[x] ? ' ✓' : ''}</option>`).join('')}</select></label></div>
     <div class="mrgrid">${F_DAY.map(([k, en, ar]) => inp('d', k, (draft[day] || {})[k] ?? e[k], L(en, ar))).join('')}</div>
