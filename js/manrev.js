@@ -127,9 +127,11 @@ Jamjoom ins: ${f0(C.br.jj_i.y)} | MTD ${f0(C.br.jj_i.m)}`;
       H.mat = h.findIndex(x => /^(material|material no\.?|item code|material number)$/.test(x)); H.name = h.findIndex(x => /^(item name|material name|material description|description|item)$/.test(x)); break; }
     const data = rows.filter(r => r && /^p?\d+$/i.test(String(r[0] ?? '').trim()) && String(r[1] ?? '').trim());
     const wide = data.length && data[0].length >= 28;   // report 1 rows are much wider
-    const detail = H.mat >= 0 || (H.type < 0 && wide);
+    const detail = H.mat >= 0 || wide;
     if (H.type < 0) Object.assign(H, detail ? { date: 3, type: 6, net: 25, mat: 10, name: 11 } : { date: 4, type: 6, net: 16 });
     if (H.date < 0) H.date = detail ? 3 : 4;
+    if (detail && H.mat < 0) H.mat = 10;
+    if (detail && H.name < 0) H.name = 11;
     const B = brandCfg(), days = {}, unk = new Set(), seen = new Set(); let n = 0;
     for (const r of data) {
       const d = cellDate(r[H.date]), ty = String(r[H.type] || '').trim(), v = num(r[H.net]) || 0; if (!d) continue;
