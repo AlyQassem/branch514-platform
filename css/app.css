@@ -1662,3 +1662,7 @@ main:has(.ptabs) .filters{top:calc(var(--tbh,0px) + 64px)}
   .tbx{max-height:calc(100dvh - 76px - 96px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
   .tbx .tbme{order:-2}.tbx #out{order:-1;margin-bottom:4px}
 }
+/* 14 Dec: Rejected prescriptions (next opening date) + copy-mobile button on follow-up cards */
+.fld.rejd[hidden]{display:none}
+.pill.rejpill{white-space:nowrap;padding:0 8px;font-size:12px;background:color-mix(in srgb,#F39A1E 18%,transparent);border-color:color-mix(in srgb,#F39A1E 50%,transparent);font-weight:700}
+.tsq button.ib{border:0;padding:0;cursor:pointer;font:inherit;font-size:16px;color:inherit}

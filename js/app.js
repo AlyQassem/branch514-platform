@@ -1145,15 +1145,28 @@ const tcfg = k => ({ ...TRK0[k], ...(((DS.cfg_tracking || {})[k]) || {}) });
 const CONTACT = ['رد', 'مردش - اتبعتله رسالة', 'مردش - مفيش واتساب', 'الرقم غلط', 'مش عايز اتصالات'];
 const RESULT = {
   cash: ['اشترى عندنا', 'هيشتري النهارده', 'هيشتري خلال الأسبوع', 'لسه مش محتاج', 'اشترى من مكان تاني', 'محتاج صنف ناقص', 'وقف الاستخدام', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي'],
-  was: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'الوصفة منتهية', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي'],
-  ins: ['اتصرف عندنا', 'هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'صرف من صيدلية تانية', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'التأمين انتهى', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي']
+  was: ['Dispensed by us', 'Dispensed elsewhere', 'Rejected and open'],
+  ins: ['Dispensed by us', 'Dispensed elsewhere', 'Rejected and open']
 };
 // days a row stays hidden after a result (same tables as the daily sheet); null = one full cycle, Infinity = never again
+// Dr Ali 14 Dec: prescriptions (Wasfaty + insurance) have 3 results only. The older results are typed in the note now
+// (suggested in its list) and still work there: delivery, opt-out, insurance ended and their waiting days.
+const NOTE_OPTS = {
+  was: ['هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'الوصفة منتهية', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي'],
+  ins: ['هيصرف النهارده', 'هيصرف خلال الأسبوع', 'لسه متصرفش', 'محتاج صنف ناقص', 'الدكتور وقف أو غيّر العلاج', 'التأمين انتهى', 'العميل لا يريد التواصل', 'العميل خارج نطاق التوصيل', 'العميل يفضل التوصيل المنزلي']
+};
+const DISP_US = 'Dispensed by us';   // counts as converted in «Follow-up results», like a dispense the data finds
+// the result an action stands for: its status, else an older result written in its note
+const aSt = (k, a) => a.status || (k !== 'cash' && (NOTE_OPTS[k] || []).find(x => String(a.note || '').includes(x))) || '';
 const WAIT = {
   cash: { 'اشترى عندنا': null, 'هيشتري النهارده': 1, 'هيشتري خلال الأسبوع': 4, 'لسه مش محتاج': 7, 'اشترى من مكان تاني': null, 'محتاج صنف ناقص': 3, 'وقف الاستخدام': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': null, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 3, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
-  was: { 'اتصرف عندنا': 25, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': 25, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'الوصفة منتهية': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': 25, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
-  ins: { 'اتصرف عندنا': Infinity, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': Infinity, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': Infinity, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 }
+  was: { 'Dispensed by us': 25, 'Dispensed elsewhere': 25, 'اتصرف عندنا': 25, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': 25, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'الوصفة منتهية': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': 25, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 },
+  ins: { 'Dispensed by us': Infinity, 'Dispensed elsewhere': Infinity, 'اتصرف عندنا': Infinity, 'هيصرف النهارده': 1, 'هيصرف خلال الأسبوع': 4, 'لسه متصرفش': 2, 'صرف من صيدلية تانية': Infinity, 'محتاج صنف ناقص': 3, 'الدكتور وقف أو غيّر العلاج': Infinity, 'العميل لا يريد التواصل': Infinity, 'العميل خارج نطاق التوصيل': Infinity, 'العميل يفضل التوصيل المنزلي': 2, 'رد': 2, 'مردش - اتبعتله رسالة': 2, 'مردش - مفيش واتساب': 1 }
 };
+// Dr Ali 14 Dec: «Rejected and open» = the prescription was rejected now; the pharmacist picks the next opening date.
+// Saved as status 'Rejected' + note «⏭yyyy-mm-dd». The card is hidden until that day, then comes back with that day as its opening date.
+const REJ = 'Rejected and open', rejDate = a => { const m = /⏭\s*(\d{4}-\d{2}-\d{2})/.exec((a && a.note) || ''); return m ? m[1] : ''; };
+const noteTxt = n => String(n || '').replace(/⏭\s*(\d{4}-\d{2}-\d{2})/, (_, d) => '⏭ ' + L('next opening ', 'الفتح الجاي ') + dayDate(pDate(d)));
 const SEG_W = { 'سنسور كاش': 0, 'تخسيس': 1, 'مزمن كاش': 2, 'حليب أطفال': 3, 'حفاضات': 4, 'فيتامينات ومكملات': 5, 'بيوتي بريميوم': 6 };
 const SIGN = '\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍\n(لو ما تحب توصلك رسائلنا ردّ بكلمة «لا» ونوقفها)';
 const CASH_MSG = {
@@ -1230,10 +1243,10 @@ const rowT = (k, r) => { const v = r[TRK_DF[k]]; if (!v) return 0; const d = pDa
 const actDone = (k, r, a) => { const t = rowT(k, r); if (!t) return false; const at = new Date(a.at); return k === 'cash' ? t >= new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() : t > at.getTime(); };
 function autoStats(k, days = 30) {
   const raw = DS['trk_' + k] || [], byKey = {}; for (const r of raw) byKey[r.key] = r;
-  const since = Date.now() - days * dayMs, first = {}, lastBy = {};
+  const since = Date.now() - days * dayMs, first = {}, lastBy = {}, said = new Set();
   for (const a of TA[k] || []) { if (Date.parse(a.at) < since || !byKey[a.row_key] || a.by_key === 'wasbot' || (/^(⏱|🗓)/.test(a.note || '') && !a.contact && !a.status)) continue;   // bot checks are not team contacts
-    if (!first[a.row_key] || a.at < first[a.row_key].at) first[a.row_key] = a; lastBy[a.row_key] = a.by_key; }
-  const keys = Object.keys(first), conv = keys.filter(x => actDone(k, byKey[x], first[x]));
+    if (!first[a.row_key] || a.at < first[a.row_key].at) first[a.row_key] = a; lastBy[a.row_key] = a.by_key; if (a.status === DISP_US || (k !== 'cash' && a.status === 'اتصرف عندنا')) said.add(a.row_key); }
+  const keys = Object.keys(first), conv = keys.filter(x => said.has(x) || actDone(k, byKey[x], first[x]));
   const by = {}; for (const x of keys) { const p = lastBy[x] || '—', o = by[p] = by[p] || { n: 0, c: 0, v: 0 }; o.n++; if (conv.includes(x)) { o.c++; o.v += byKey[x][TRK_VAL[k]] || 0; } }
   return { n: keys.length, c: conv.length, v: conv.reduce((s_, x) => s_ + (byKey[x][TRK_VAL[k]] || 0), 0), by };
 }
@@ -1246,12 +1259,13 @@ function trkState(k, rows) {
     const pm = /📱\s*(05\d{8})/.exec(a.note || '');
     if (pm) { newPh[a.row_key] = pm[1]; delete badPh[a.row_key]; }
     if (a.contact === 'الرقم غلط') { badPh[a.row_key] = true; delete newPh[a.row_key]; const bm = /📵\s*(05\d{8})/.exec(a.note || ''); if (bm) badNum.add((a.pkey || a.row_key) + ':' + bm[1]); }
-    if ((a.contact === 'مش عايز اتصالات' || a.status === 'العميل لا يريد التواصل') && a.pkey) opt.add(a.pkey);
+    const as_ = aSt(k, a);
+    if ((a.contact === 'مش عايز اتصالات' || as_ === 'العميل لا يريد التواصل') && a.pkey) opt.add(a.pkey);
     const lm = /📍\s*([^·]+)/.exec(a.note || ''); if (lm) { loc[a.row_key] = lm[1].trim(); if (a.pkey) loc['p:' + a.pkey] = lm[1].trim(); }
     const cm = /⏱\s*(\d{1,3})/.exec(a.note || ''); if (cm) { if (String(a.row_key).startsWith('item|')) covItem[a.row_key.slice(5)] = +cm[1]; else cov[a.row_key] = +cm[1]; }
-    if (a.status === 'العميل يفضل التوصيل المنزلي') { dlv[a.row_key] = 1; if (a.pkey) dlv['p:' + a.pkey] = 1; }
+    if (as_ === 'العميل يفضل التوصيل المنزلي') { dlv[a.row_key] = 1; if (a.pkey) dlv['p:' + a.pkey] = 1; }
     if (a.nid && a.pkey) nid[a.pkey] = a.nid;
-    if (k === 'ins' && a.status === 'التأمين انتهى' && a.pkey) expired[a.pkey] = a.at.slice(0, 10) > (expired[a.pkey] || '') ? a.at.slice(0, 10) : expired[a.pkey];
+    if (k === 'ins' && as_ === 'التأمين انتهى' && a.pkey) expired[a.pkey] = a.at.slice(0, 10) > (expired[a.pkey] || '') ? a.at.slice(0, 10) : expired[a.pkey];
   }
   const now = Date.now(), info = {};
   for (const r of rows) {
@@ -1259,11 +1273,13 @@ function trkState(k, rows) {
     const list = all_.filter(a => !actDone(k, r, a) || a.contact === 'مش عايز اتصالات');   // the data shows a new purchase / dispense after these: they are done
     if (!list.length) { info[r.key] = { last: null, done: all_[all_.length - 1], noAns: 0, held: false, until: 0 }; continue; }
     const x = list[list.length - 1], noAns = list.filter(a => (a.contact || '').startsWith('مردش')).length;
-    let w = x.status in WAIT[k] ? WAIT[k][x.status] : (x.contact in WAIT[k] ? WAIT[k][x.contact] : 0);
+    const xs = aSt(k, x); let w = xs in WAIT[k] ? WAIT[k][xs] : (x.contact in WAIT[k] ? WAIT[k][x.contact] : 0);
     if (w === null) w = r.cover || 30;
-    if ((x.contact || '').startsWith('مردش') && !x.status && noAns >= 3) w = 14;
-    const until = w === Infinity ? Infinity : Date.parse(x.at) + w * dayMs;
-    info[r.key] = { last: x, noAns, held: until > now, until };
+    if ((x.contact || '').startsWith('مردش') && !xs && noAns >= 3) w = 14;
+    let until = w === Infinity ? Infinity : Date.parse(x.at) + w * dayMs;
+    if (x.status === REJ && rejDate(x)) until = pDate(rejDate(x)).getTime();   // hidden until the start of the chosen day
+    const rj = [...list].reverse().find(a => a.status === REJ && rejDate(a));
+    info[r.key] = { last: x, noAns, held: until > now, until, rej: rj ? rejDate(rj) : '' };
   }
   return { info, opt, nid, expired, newPh, badPh, badNum, loc, dlv, cov, covItem, covM };
 }
@@ -1281,9 +1297,11 @@ function trkRows(k, allR = false) {
       r.sort = [Math.abs(r.late) <= 3 ? 1 : 2, SEG_W[r.segment] ?? 9, -(r.value_last || 0)];
       r.pk = r.phone;
     } else if (k === 'was') {
-      const od = { 1: c.o1, 2: c.o2, 3: c.o3 }[r.months] || c.o1, opens = addD(r.anchor, od), due = addD(r.anchor, 30 * r.months);
+      const od = { 1: c.o1, 2: c.o2, 3: c.o3 }[r.months] || c.o1; let opens = addD(r.anchor, od), due = addD(r.anchor, 30 * r.months);
+      const rj = (st.info[r.key] || {}).rej;
+      if (rj) { const len = Math.max(due - opens, 7 * dayMs); opens = pDate(rj); due = new Date(+opens + len); r.rej = rj; }   // Rejected: reopens on the chosen day
       const hOpen = (opens - now) / 36e5, dLate = (now - due) / dayMs;
-      if ((hOpen > 24 * c.ahead || dLate > c.late) && !bo[r.key]) { if (!allR) continue; r.outWin = true; }
+      if ((hOpen > 24 * c.ahead || dLate > c.late) && !bo[r.key] && !(rj && hOpen > 0)) { if (!allR) continue; r.outWin = true; }
       r.opens = opens; r.due = due;
       r.prio = hOpen > 0 ? 0 : (now - opens) < dayMs ? 1 : dLate <= 0 ? 2 : 3;
       r.when = r.prio === 0 ? L(`Opens ${fmtDT(opens)}`, `بتفتح ${fmtDT(opens)}`) : r.prio === 1 ? L('Opened today', 'فتحت النهارده') : r.prio === 2 ? L(`Open · due by ${fmtD(due)}`, `مفتوحة · لحد ${fmtD(due)}`) : L(`${Math.ceil(dLate)} d past due`, `فات ميعادها بـ ${Math.ceil(dLate)} يوم`);
@@ -1293,9 +1311,10 @@ function trkRows(k, allR = false) {
       if (bo[r.key]) botMark(r, bo[r.key]);
     } else {
       const om = st.covM[r.pkey] || st.covM[r.key]; if (om) { r.monthsAuto = r.months; r.months = om; r.covSet = 'me'; }   // cycle set by a pharmacist (kept for the patient)
-      const cy = { 1: c.c1, 2: c.c2, 3: c.c3 }[r.months] || c.c1, next = addD(r.first, cy);
+      const cy = { 1: c.c1, 2: c.c2, 3: c.c3 }[r.months] || c.c1, rj = (st.info[r.key] || {}).rej, next = rj ? pDate(rj) : addD(r.first, cy);   // Rejected: due on the chosen day
+      if (rj) r.rej = rj;
       r.next = next; r.late = Math.round((pDate(today) - next) / dayMs);
-      if (r.late < -c.ahead || r.late > c.late) { if (!allR) continue; r.outWin = true; }
+      if ((r.late < -c.ahead && !rj) || r.late > c.late) { if (!allR) continue; r.outWin = true; }
       if (st.expired[r.pkey] && r.first <= st.expired[r.pkey]) { if (!allR) continue; r.outWin = true; }
       r.when = r.late > 0 ? L(`${r.late} d overdue`, `فات ميعاده بـ ${r.late} يوم`) : r.late === 0 ? L('Due today', 'ميعاده النهارده') : r.late === -1 ? L('Tomorrow', 'بكره') : L(`In ${-r.late} d`, `بعد ${-r.late} يوم`);
       r.cls = r.late > 0 ? 'bad' : r.late >= -1 ? 'hot' : 'ok';
@@ -1454,7 +1473,7 @@ function trkPage(k) {
       <div class="kpi ${as.c / as.n >= 0.5 ? 'ok' : 'warn'}"><span>${L('Conversion', 'نسبة النجاح')}</span><b>${pf(as.c / as.n, 0)}</b></div><div class="kpi"><span>${L('Sales recovered (SAR)', 'مبيعات رجعت (ريال)')}</span><b>${nf(as.v)}</b></div></div>
     <div class="scroll"><table class="tgt"><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Contacted', 'تواصل')}</th><th class="num">${L('Converted', 'نجح')}</th><th class="num">%</th><th class="num">${L('SAR', 'ريال')}</th></tr></thead><tbody>
     ${people_.map(([p, o]) => `<tr><td>${esc(p === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="note">${L('Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase / dispense on or after it. Rows that converted close themselves.', 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا أو صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
+    <p class="note">${L(k === 'cash' ? 'Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase on or after it. Rows that converted close themselves.' : 'A contact counts as converted when the team logs “Dispensed by us”, or when the next “Update numbers” shows a dispense after it. Rows that converted close themselves.', k === 'cash' ? 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا بعده. والكارت اللي نجح بيتقفل لوحده.' : 'التواصل بيتحسب ناجح لما الفريق يسجّل «Dispensed by us»، أو لما «حدّث الأرقام» يلاقي صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
   if (k === 'was') botPoll(true);
   return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() : ''}${cfgForm}<section class="card trkhead${fltOpen ? ' fopen' : ''}"><h2><span>📊 ${L('Numbers & filters', 'الأرقام والفلاتر')}</span></h2><div class="kpis">${kp}</div>${tools}<button type="button" class="btn sm ghost fltbtn" id="fltTgl">⚙ ${L('Filters', 'فلتر')}${fset('trk_' + k).size + (k === 'ins' ? fset('co_ins').size : 0) ? ` <b class="fcount">${fset('trk_' + k).size + (k === 'ins' ? fset('co_ins').size : 0)}</b>` : ''} <i>▾</i></button><div class="fltbox">${chips}</div></section>
     <section class="card trklist"><h2><span>📋 ${L('List', 'القايمة')}</span><small>${nf(srch ? list.length : (trkShowHeld ? held : live).length)}</small></h2>${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>${auto}`;
@@ -1510,17 +1529,18 @@ function trkRow(k, r) {
     meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('ins', r);
   }
-  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).map(tv).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc(A.by_key === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key) : ''})${A.note ? ' · ' + esc(tv(A.note)) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>`
+  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).map(tv).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc(A.by_key === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key) : ''})${A.note ? ' · ' + esc(noteTxt(tv(A.note))) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>`
     : r.autoDone ? `<div class="tlast auto">🤖 ${k === 'cash' ? L('Purchased from us after the last contact (detected automatically)', 'اشترى عندنا بعد آخر تواصل (اتسجل تلقائي)') : L('Dispensed by us after the last contact (detected automatically)', 'اتصرف عندنا بعد آخر تواصل (اتسجل تلقائي)')} · ${fmtD(new Date(r.autoDone.at))}${r.autoDone.by_key ? ' · ' + esc(S.person(r.autoDone.by_key) ? nm(S.person(r.autoDone.by_key)) : r.autoDone.by_key) : ''}</div>` : '';
   const open = trkOpen === r.key;
   const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(tv(x))}</option>`).join('');
   const form = open ? `<form class="tform" id="fTrk"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}"><input type="hidden" name="curph" value="${esc(r.phone || '')}">
     <label class="fld">${L('Call', 'التواصل')}<select name="contact">${opt(CONTACT)}</select></label>
     <label class="fld">${L('Result', 'النتيجة')}<select name="status">${opt(RESULT[k])}</select></label>
+    ${k !== 'cash' ? `<label class="fld rejd" hidden>📅 ${L('Next opening date', 'ميعاد فتح الوصفة الجاي')}<input type="date" name="rejd" min="${(d_ => `${d_.getFullYear()}-${pad(d_.getMonth() + 1)}-${pad(d_.getDate())}`)(addD(todayStr(), 1))}"><small class="note">${L('Hidden until this day, then it comes back in the list.', 'هتختفي لحد اليوم ده، وترجع تظهر في القايمة فيه.')}</small></label>` : ''}
     ${k === 'ins' ? `<label class="fld">${L('National ID', 'رقم الهوية')}<input name="nid" inputmode="numeric" pattern="[12]\\d{9}" value="${esc(r.nid || '')}" dir="ltr" placeholder="1xxxxxxxxx"></label>` : ''}
     <label class="fld">${L('New / correct mobile', 'رقم جديد / صحيح')}<input name="newph" inputmode="tel" pattern="05\\d{8}" dir="ltr" placeholder="05XXXXXXXX"></label>
     <label class="fld grow">📍 ${L('Delivery location (link or address)', 'موقع التوصيل (لينك أو عنوان)')}<input name="loc" maxlength="300" value="${esc(r.loc || '')}" placeholder="${L('Google Maps link or district / street', 'لينك جوجل ماب أو الحي / الشارع')}"></label>
-    <label class="fld grow">${L('Note', 'ملاحظة')}<input name="note" maxlength="200"></label>
+    <label class="fld grow">${L('Note', 'ملاحظة')}<input name="note" maxlength="200"${NOTE_OPTS[k] ? ` list="trkNo-${k}" placeholder="${L('e.g. prefers home delivery (pick or type)', 'مثلاً: العميل يفضل التوصيل المنزلي (اختار أو اكتب)')}"` : ''}>${NOTE_OPTS[k] ? `<datalist id="trkNo-${k}">${NOTE_OPTS[k].map(x => `<option value="${esc(x)}">${AR() ? '' : esc(tv(x))}</option>`).join('')}</datalist>` : ''}</label>
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-tres="">${L('Cancel', 'إلغاء')}</button></div></form>` : '';
   const phReady = !ph && phOpen === r.key ? need(['trk_cash', 'trk_ins', 'trk_was']) : false, cands = !ph && phOpen === r.key ? (phReady ? phCands(r) : 'wait') : null;
   const phPanel = cands ? `<div class="phf"><b>🔎 ${L('Find the number', 'مساعد إيجاد الرقم')}</b>
@@ -1545,14 +1565,14 @@ function trkRow(k, r) {
   const fr = lt == null ? 0 : lt >= 0 ? 1 : Math.max(.08, 1 + lt / 10), C = 2 * Math.PI * 26;
   const ringN = lt == null ? (r.botOpen ? '🤖' : '—') : Math.abs(lt), ringL = wl ? wl : lt == null ? '' : lt > 0 ? L('days late', 'يوم فات') : lt === 0 ? L('today', 'النهارده') : L('days left', 'يوم باقي');
   const ring = `<div class="tring ${r.cls}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="bg"/><circle cx="30" cy="30" r="26" class="fg" stroke-dasharray="${(C * fr).toFixed(1)} ${C.toFixed(1)}"/></svg><span>${lt === 0 ? `<b class="td">${L('Today', 'النهارده')}</b>` : `<b>${ringN}</b>${lt == null ? '' : `<small>${L(Math.abs(lt) === 1 ? 'day' : 'days', 'يوم')}</small>`}`}</span></div>`;
-  const quick = ph ? `<a class="ib" href="tel:${esc(ph)}" title="${esc(ph)}" aria-label="${L('Call', 'اتصال')}"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></a><a class="ib wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.1z"/></svg></a>` : `<span class="ib off" title="${L('No valid phone', 'مفيش جوال صالح')}">📵</span>`;
+  const quick = ph ? `<a class="ib" href="tel:${esc(ph)}" title="${esc(ph)}" aria-label="${L('Call', 'اتصال')}"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></a><button type="button" class="ib cph" data-copy="${esc(ph)}" title="${L('Copy mobile', 'انسخ رقم الجوال')} ${esc(ph)}" aria-label="${L('Copy mobile', 'انسخ رقم الجوال')}">📋</button><a class="ib wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.1z"/></svg></a>` : `<span class="ib off" title="${L('No valid phone', 'مفيش جوال صالح')}">📵</span>`;
   const wst = k !== 'was' ? '' : r.opens ? `<div class="tt-rx ${r.prio === 0 ? 'soon' : r.prio === 3 ? 'late' : 'open'}">${r.prio === 0 ? `🔒 ${L('Opens', 'تفتح')} <b>${new Date(r.opens).toDateString() === new Date().toDateString() ? L('today ', 'النهارده ') + `${pad(new Date(r.opens).getHours())}:${pad(new Date(r.opens).getMinutes())}` : dayDate(r.opens)}</b>` : `🟢 ${L('Opened', 'فتحت')} <b>${dayDate(r.opens)}</b>`}<span>${r.prio === 3 ? '🔴 ' + L('was due', 'كان آخرها') : L('due by', 'لحد')} <b>${dayDate(r.due)}</b></span></div>`
     : r.botOpen ? `<div class="tt-rx open">🤖 ${L('Open on Wasfaty now', 'مفتوحة على وصفتي دلوقتي')}</div>` : '';
   const wst2 = k === 'was' ? wst : r.when ? `<div class="tt-rx ${r.cls === 'bad' ? 'late' : r.cls === 'hot' ? 'open' : 'soon'}">${r.cls === 'bad' ? '🔴' : r.cls === 'hot' ? '🟠' : '🗓️'} <b>${esc(r.when)}</b></div>` : '';
   const sum = `<div class="tsum" role="button" tabindex="0" data-tc="${esc(r.key)}" aria-expanded="${exp}">
     <div class="tt-top">${ring}<div class="tt-id"><span class="tier ${T.cls}">${T.lab}</span><b class="tt-name">${esc(r.name || '—')}</b><span class="tt-sub">${esc([kindTxt, r.group ? tv(r.group) : ''].filter(Boolean).join(' · '))}</span></div></div>${wst2}
     <div class="tt-mid">${val ? `<div class="tt-val"><b>${nf(val)}</b><small>${L('SAR', 'ريال')}</small></div>` : '<div></div>'}<div class="tt-facts">${T.n >= 2 ? `<span class="times">${esc(T.times)}</span>` : `<span>${esc(T.times)}</span>`}${T.rate ? `<span>${esc(T.rate)}</span>` : ''}${T.rx > 1 ? `<span>${L(`${T.rx} prescriptions`, `${T.rx} وصفات`)}</span>` : ''}</div></div>
-    <div class="tt-foot"><div class="tt-st">${r.botOpen ? `<span class="pill botpill">🤖 ${L('open', 'مفتوحة')}</span>` : ''}${r.dlv || r.loc ? `<span class="pill dlvpill">🚚 ${L('Home delivery', 'توصيل منزلي')}</span>` : ''}${r.act ? `<span class="tt-act">✍️ ${esc([r.act.contact, r.act.status].filter(Boolean).map(tv).join(' / '))}</span>` : ''}</div><div class="tsq">${quick}<span class="chev"></span></div></div></div>`;
+    <div class="tt-foot"><div class="tt-st">${r.botOpen ? `<span class="pill botpill">🤖 ${L('open', 'مفتوحة')}</span>` : ''}${r.rej ? `<span class="pill rejpill" title="${esc(L('Rejected and open: next opening date set by the team', 'Rejected and open: ميعاد الفتح الجاي متحدد من الفريق'))}">⏭ ${esc(fmtD(pDate(r.rej)))}</span>` : ''}${r.dlv || r.loc ? `<span class="pill dlvpill">🚚 ${L('Home delivery', 'توصيل منزلي')}</span>` : ''}${r.act ? `<span class="tt-act">✍️ ${esc([r.act.contact, r.act.status].filter(Boolean).map(tv).join(' / '))}</span>` : ''}</div><div class="tsq">${quick}<span class="chev"></span></div></div></div>`;
   if (!exp) return `<article class="trow tc ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}</article>`;
   const sibs = k === 'was' && r.pid ? (DS.trk_was || []).filter(x => x.pid === r.pid && x.ref !== r.ref) : [];
   const sib = sibs.length ? `<div class="tsib"><b>${L(`Other prescriptions for this ID (${sibs.length})`, `وصفات تانية لنفس الهوية (${sibs.length})`)}</b>${sibs.map(x => `<span>${cpy(L('Rx', 'الوصفة'), x.ref)}<small>${esc([tv(x.kind || ''), x.months ? tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[x.months]) : '', x.anchor ? L('last ', 'آخر صرفة ') + dayDate(pDate(x.anchor)) : ''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>` : '';
@@ -1560,7 +1580,7 @@ function trkRow(k, r) {
   return `<article class="trow tc open ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}${prof}<div class="tbody"><div class="tmain">
     <div class="thead"><b>${esc(r.name || '—')}</b>${r.isToday ? `<span class="pill todaypill">📅 ${L('Today', 'النهارده')}</span>` : ''}${k !== 'was' && (k === 'cash' ? r.value_last : r.value) ? `<span class="valchip">${nf(k === 'cash' ? r.value_last : r.value)} ${L('SAR', 'ريال')}</span>` : ''}${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
-    <div class="tact">${ph ? `${r.phBot ? `<span class="tag soft phsrc phbot" title="${esc(L('Read by the bot from the patient details on Wasfaty', 'البوت قراه من بيانات المريض على وصفتي'))} · ${fmtDT(new Date(r.phBot))}">📞 ${L('from Wasfaty', 'من وصفتي')}</span>` : ''}${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
+    <div class="tact">${ph ? `${r.phBot ? `<span class="tag soft phsrc phbot" title="${esc(L('Read by the bot from the patient details on Wasfaty', 'البوت قراه من بيانات المريض على وصفتي'))} · ${fmtDT(new Date(r.phBot))}">📞 ${L('from Wasfaty', 'من وصفتي')}</span>` : ''}${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><button type="button" class="btn sm ghost cpy" data-copy="${esc(ph)}">📋 ${L('Copy mobile', 'انسخ الرقم')}</button><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
         : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
       ${can('track') ? `<button class="btn sm ghost phedit" data-phe="${esc(r.key)}">✏️ ${ph ? L('Edit mobile', 'عدّل رقم الجوال') : L('Add mobile', 'أضف رقم الجوال')}</button>` : ''}
       ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
@@ -1668,6 +1688,7 @@ const APP_HTML = document.querySelector('.app').innerHTML;
 // ---------- events ----------
 document.addEventListener('change', e => {
   const el = e.target;
+  if (el.name === 'status' && el.closest('#fTrk')) { const d_ = el.closest('#fTrk').querySelector('.rejd'); if (d_) { const on = el.value === REJ; d_.hidden = !on; d_.querySelector('input').required = on; if (on) d_.querySelector('input').focus(); } return; }
   if (el.id === 'pick') { upP = null; pickMsg = L(`${el.files.length} files chosen.`, `اخترت ${el.files.length} ملف.`); for (const f of el.files) pending.push({ file: f, folder: Reports.guess(f.name), period: Reports.fileMonth(f.name) || thisMonth() }); return render(); }
   if (el.id === 'pickdir') { upP = null; const fs = [...el.files].sort((a, b) => a.lastModified - b.lastModified); const seen = {};
     for (const f of fs) { const m = Reports.fromFolderPath(f.webkitRelativePath || f.name); if (m) seen[m.path] = { file: f, folder: m.folder, period: m.period || thisMonth(), path: m.path }; }
@@ -1748,7 +1769,7 @@ async function onClick(e) {
     const a = { tracker: b.dataset.k, row_key: b.dataset.key, pkey: b.dataset.pk, contact: one ? 'رد' : 'مش عايز اتصالات', status: one ? (b.dataset.k === 'cash' ? 'هيشتري النهارده' : 'هيصرف النهارده') : '', note: one ? 'رد بـ 1 على الواتساب' : 'رد بـ 2 على الواتساب', nid: '' };
     await S.addTrackAction(a); (TA[a.tracker] = TA[a.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); return render(); }
   if (b.dataset.copy !== undefined) { const v = b.dataset.copy; try { await navigator.clipboard.writeText(v); } catch (x) { const t_ = document.createElement('textarea'); t_.value = v; document.body.appendChild(t_); t_.select(); document.execCommand('copy'); t_.remove(); }
-    setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = '📋'; b.classList.remove('ok'); }, 1400); }, 260); return; }
+    const o_ = b.innerHTML; setTimeout(() => { b.textContent = '✓'; b.classList.add('ok'); setTimeout(() => { b.innerHTML = o_; b.classList.remove('ok'); }, 1400); }, 260); return; }
   if (b.id === 'tgtEdit') { tgtOpen = !tgtOpen; return render(); }
   if (b.id === 'refresh') {   // newest app version + newest numbers: drop the offline copy and reload
     let sp = document.getElementById('splash'); if (!sp) { document.body.insertAdjacentHTML('afterbegin', `<div id="splash" class="out"><div class="spl"><div class="splring"></div><div class="mk">${MARK}</div></div><b class="spltx">United Pharmacy · 514</b></div>`); sp = document.getElementById('splash'); }
@@ -1827,7 +1848,8 @@ async function onSubmit(e) {
     const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: '', status: '', note: '📱' + n + ' · ' + 'رقم اتعدل يدوي', nid: '' };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); phEdit = null; return render(); }
   if (f.id === 'fTrk') { const curLoc = (f.querySelector('[name=loc]') || {}).defaultValue || ''; if ((v.loc || '').trim() === curLoc.trim()) v.loc = ''; if (!v.contact && !v.status && !v.note && !v.nid && !v.newph && !v.loc) return;
-    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.newph ? '📱' + v.newph : '', v.contact === 'الرقم غلط' && /^05\d{8}$/.test(v.curph || '') ? '📵' + v.curph : '', v.loc ? '📍' + v.loc.replace(/·/g, ' ').trim() : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
+    if (v.status === REJ && !(/^\d{4}-\d{2}-\d{2}$/.test(v.rejd || '') && v.rejd > todayStr())) return alert(L('Pick the next opening date (after today).', 'اختار ميعاد فتح الوصفة الجاي (بعد النهارده).'));
+    const a = { tracker: v.tracker, row_key: v.row_key, pkey: v.pkey, contact: v.contact || '', status: v.status || '', note: [v.status === REJ ? '⏭' + v.rejd : '', v.newph ? '📱' + v.newph : '', v.contact === 'الرقم غلط' && /^05\d{8}$/.test(v.curph || '') ? '📵' + v.curph : '', v.loc ? '📍' + v.loc.replace(/·/g, ' ').trim() : '', (v.note || '').trim()].filter(Boolean).join(' · '), nid: (v.nid || '').replace(/\D/g, '') };
     await S.addTrackAction(a); (TA[v.tracker] = TA[v.tracker] || []).push({ ...a, by_key: me, at: new Date().toISOString() }); trkOpen = null; return render(); }
   if (f.id === 'fCovM') { const m = +v.m; if (![1, 2, 3].includes(m)) return;
     const a = { tracker: 'ins', row_key: f.dataset.key, pkey: f.dataset.pk, contact: '', status: '', note: '🗓' + m, nid: '' };
