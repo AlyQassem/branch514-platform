@@ -1652,3 +1652,22 @@ main:has(.jbar) .filters{top:calc(var(--tbh,0px) + var(--jbh,0px) + 8px)}
 .fld.rejd[hidden]{display:none}
 .pill.rejpill{white-space:nowrap;padding:0 8px;font-size:12px;background:color-mix(in srgb,#F39A1E 18%,transparent);border-color:color-mix(in srgb,#F39A1E 50%,transparent);font-weight:700}
 .tsq button.ib{border:0;padding:0;cursor:pointer;font:inherit;font-size:16px;color:inherit}
+/* categories page (15 Dec) */
+.cathead{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.catdiv button small,.catf button small{opacity:.7;font-weight:600}
+.cdk{display:grid;text-align:end}.cdk span{font-size:12px;opacity:.7}.cdk b{font-size:28px;line-height:1.1}.cdk small{opacity:.8}
+.catcards .pcard .pv{white-space:nowrap}
+.cgr{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.9;margin:6px 0 2px}
+.gchip{display:inline-block;min-width:52px;text-align:center;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12.5px;background:rgba(127,127,127,.14)}
+.gchip.up{background:rgba(39,185,175,.18);color:#14958C}.gchip.dn{background:rgba(243,154,30,.2);color:#C66F00}
+html[data-mode=night] .gchip.up{color:#5FD8CF}html[data-mode=night] .gchip.dn{color:#FFB65C}
+.swg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.swg .sw{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.swg .sw h3{margin:0 0 8px;font-size:15px}.swg .sw ul{margin:0;padding-inline-start:18px;display:grid;gap:6px;line-height:1.6}
+.swg .sw.ok h3{color:#14958C}.swg .sw.warn h3{color:#C66F00}.swg .sw.op h3{color:#2DA8E3}
+.catf{margin:4px 0 10px}.cattbl td small.cpar{display:block;opacity:.6;font-size:11.5px}
+.thsort{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0}.thsort.on{text-decoration:underline}
+.catcards .kgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.catsmall{margin:-4px 4px 14px}
+.linkbtn{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+#cats{scroll-margin-top:calc(var(--tbh,0px) + var(--jbh,0px) + 130px)}
