@@ -82,13 +82,14 @@ function shell() {
   document.querySelector('.app').classList.toggle('mini', mini);
   setH(document.getElementById('brand'), `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`);
   const cur = route();
-  const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
+  const nb = navBadges();
+  const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}${nb[p] ? ' · ' + esc(nb[p].t) : ''}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span>${nb[p] ? `<em class="nbadge" dir="ltr">${esc(nb[p].n)}</em>` : ''}</a>`;
   const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
     [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
-  setH(document.getElementById('nav'), isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return ''; const gi = NAVG.findIndex(g => g[0] === h), open = navOpen[gi] ?? xs.includes(cur);
-    return `<div class="ngrp ${open ? 'open' : ''}" data-sec="${sk}"><button class="nh" data-ng="${gi}" aria-expanded="${open}"><span class="lbl">${esc(h)}</span><i class="lbl">▾</i></button><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join(''));
+  setH(document.getElementById('nav'), isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return '';    // Dr Ali 12 Dec: every page always visible (no folding groups); the group name is a small coloured heading
+    return `<div class="ngrp open flat" data-sec="${sk}"><div class="nh" role="presentation"><span class="lbl">${esc(h)}</span></div><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join(''));
   // phone: big bottom tab bar (one button per menu section) + a sheet with that section's pages as large tiles
   let mb = document.getElementById('mbar'); if (!mb) { mb = document.createElement('nav'); mb.id = 'mbar'; mb.className = 'mbar'; document.body.appendChild(mb); }
   const SEC_IC = { ov: 'branch', fu: 'cash', st: 'orders', ad: 'reports' };
@@ -135,12 +136,22 @@ function shell() {
 let installEvt = null;
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-function installBtn() { return standalone() || (!installEvt && !isIOS()) ? '' : `<button class="tbb" id="install"><span class="ic">${tbi('dl')}</span><span class="tl2">${esc(L('Install app', 'نزّل التطبيق'))}</span></button>`; }
+// Dr Ali 13 Dec: the button vanished whenever the browser did not offer its own install prompt (e.g. already installed,
+// or the prompt was dismissed). It now shows everywhere except inside the installed app, with steps when there is no prompt.
+function installBtn() { return standalone() ? '' : `<button class="tbb" id="install"><span class="ic">${tbi('dl')}</span><span class="tl2">${esc(L('Install app', 'نزّل التطبيق'))}</span></button>`; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (document.getElementById('meBox')) shell(); });
+addEventListener('appinstalled', () => { installEvt = null; if (document.getElementById('meBox')) shell(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } }); }
 function route() { const h = location.hash.slice(1); return pages().includes(h) ? h : pages()[0]; }
 
+// side-menu counts (Dr Ali 12 Dec): what is waiting on a page, only from data already loaded (the menu never starts a download)
+function navBadges() { const o = {};
+  try { ['cash', 'was', 'ins'].forEach(k => { if (!can(k) || !DS['trk_' + k] || !('cfg_tracking' in DS) || (k === 'was' && !('was_all' in DS)) || (S.isCloud() && !(k in TA))) return;
+      const n = trkRows(k).length; if (n) o[k] = { n, t: L(`${n} waiting for a call / message`, `${n} مستنيين اتصال أو رسالة`) }; });
+    if (can('orders') && 'urgent' in DS && 'urgent_done' in DS && ORDM !== undefined && !stockPending() && !urgToday()) { const n = (DS.urgent || []).length; if (n) o.orders = { n, t: L(`urgent order: ${n} items not done yet`, `الطلبية العاجلة: ${n} صنف لسه مااتعملتش`) }; }
+  } catch (e) {}
+  return o; }
 function heroBlock(title, sub) { return `<section class="hero"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div><div class="heroMark" aria-hidden="true"><div class="mk">${MARK}</div></div></section>`; }
 
 // ---------- Home ----------
@@ -1879,7 +1890,9 @@ async function onClick(e) {
   if (b.id === 'palOpen') { palOpen = !palOpen; return shell(); }
   if (b.id === 'collapse') { mini = !mini; try { localStorage.setItem('p514_mini', mini ? '1' : '0'); } catch (x) {} return shell(); }
   if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
-    return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».')); }
+    if (isIOS()) return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».'));
+    return alert(L('If the app is already installed, open it from your home screen or apps list.\nIf not: open the browser menu ⋮ and choose “Install app” (or “Add to Home screen”).',
+      'لو التطبيق متنزل عندك بالفعل، افتحه من الشاشة الرئيسية أو قايمة البرامج.\nلو مش متنزل: افتح قايمة المتصفح ⋮ واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')); }
   if (b.id === 'ordReset') { const ed = ordTab === 'uni' ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit; for (const k of Object.keys(ed)) delete ed[k]; return render(); }
   if (b.dataset.otab) { ordTab = b.dataset.otab; return render(); }
   if (b.dataset.fc) { const S0 = fset(b.dataset.fc), v = b.dataset.fv; S0.has(v) ? S0.delete(v) : S0.add(v); return render(); }
