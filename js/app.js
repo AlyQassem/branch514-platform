@@ -306,7 +306,7 @@ let HC, hcBusy = false;
 const HC_SQL = [['03', 'Reports center (upload + storage)', 'مركز التقارير (الرفع والتخزين)'], ['04', 'Login by employee number', 'الدخول بالرقم الوظيفي'], ['08', 'Saving call results in the follow-up pages', 'حفظ نتايج الاتصال في صفحات المتابعة'],
   ['09', 'Per-user permissions', 'صلاحيات كل يوزر'], ['10', 'Wasfaty bot login', 'حساب بوت وصفتي'], ['11', 'Bot jobs (run / stop from the platform)', 'تشغيل وإيقاف البوت من المنصة'], ['12', 'Bot results (open Rx, value)', 'نتايج البوت (الوصفات المفتوحة وقيمتها)'],
   ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين']];
-const HC_DS = [['kpi_daily', 'Dashboard & pharmacists', 'الداشبورد والصيادلة'], ['daily_cards', 'Daily reports', 'التقارير اليومية'], ['trk_cash', 'Cash follow-up', 'تراكينج الكاش'], ['trk_was', 'Wasfaty follow-up', 'تراكينج وصفتي'], ['trk_ins', 'Insurance follow-up', 'تراكينج التأمين'],
+const HC_DS = [['kpi_daily', 'Dashboard & pharmacists', 'الداشبورد والصيادلة'], ['cat_kpi', 'Dashboard categories', 'كاتيجوريز الداشبورد'], ['daily_cards', 'Daily reports', 'التقارير اليومية'], ['trk_cash', 'Cash follow-up', 'تراكينج الكاش'], ['trk_was', 'Wasfaty follow-up', 'تراكينج وصفتي'], ['trk_ins', 'Insurance follow-up', 'تراكينج التأمين'],
   ['was_all', 'Wasfaty search (all Rx)', 'البحث في كل وصفات وصفتي'], ['was_auth', 'Bot «full» run (Wasfaty file)', 'تشغيل البوت «الكامل» (ملف وصفتي)'], ['order_items', 'Orders (urgent / Unicharm)', 'الطلبيات (العاجلة / يونيشارم)'], ['order_season', 'Season orders', 'طلبيات المواسم'], ['inv_search', 'Invoices search', 'البحث في الفواتير']];
 function healthCard() {
   if (HC === undefined && !hcBusy) { hcBusy = true; Promise.all([S.health(), S.datasetInfo().catch(() => [])]).then(([h, ds]) => { HC = { h: h || {}, ds: ds || [] }; }).catch(e => { HC = { h: {}, ds: [], err: e.message || String(e) }; }).finally(() => { hcBusy = false; if (route() === 'settings') render(); }); }
@@ -1174,10 +1174,12 @@ function catsSection(kd) {
   const cur = catSum(ck.filter(r => inScope(r.month) && whoOk(r.pharmacist)));
   // previous period: the month before (same days 1..D for the running month); a whole year has no comparison
   let prev = null, pK = null, pLab = '';
-  if (ym) { const pd = new Date(+F.year, +F.month - 2, 1), pym = `${pd.getFullYear()}-${pad(pd.getMonth() + 1)}`, part = ym === curM && D < dim;
-    const pr = ck.filter(r => r.month === (part ? `${pym}@${D}` : pym) && whoOk(r.pharmacist));
-    if (pr.length) { prev = catSum(pr); pK = kpiAgg(kd.filter(r => dstr(r).startsWith(pym) && (!part || +dstr(r).slice(8) <= D) && (!one || whoOk(r.pharmacist))));
-      pLab = part ? L(`vs ${MON(pym, false)} 1–${D}`, `مقارنة بـ ${MON(pym, true)} ١–${D}`) : L(`vs ${MON(pym, false)}`, `مقارنة بـ ${MON(pym, true)}`); } }
+  if (ym) { const pd = new Date(+F.year, +F.month - 2, 1), pym = `${pd.getFullYear()}-${pad(pd.getMonth() + 1)}`;
+    // the running month compares with the stored «previous month, days 1..D» (D written by the builder, so both sides use the same days)
+    const atKey = ym === curM ? (ck.find(r => r.month.startsWith(pym + '@')) || {}).month : null, part = !!atKey, Dp = part ? +atKey.split('@')[1] : D;
+    const pr = ck.filter(r => r.month === (part ? atKey : pym) && whoOk(r.pharmacist));
+    if (pr.length) { prev = catSum(pr); pK = kpiAgg(kd.filter(r => dstr(r).startsWith(pym) && (!part || +dstr(r).slice(8) <= Dp) && (!one || whoOk(r.pharmacist))));
+      pLab = part ? L(`vs ${MON(pym, false)} 1–${Dp}`, `مقارنة بـ ${MON(pym, true)} ١–${Dp}`) : L(`vs ${MON(pym, false)}`, `مقارنة بـ ${MON(pym, true)}`); } }
   const dv = CDIV.some(d => d[0] === F.cdv) ? F.cdv : (F.cdv = 'med');
   const divN = (cur[dv] || {}).n || 0, pDivN = prev && (prev[dv] || {}).n || 0;
   const kOf = key => catK(cur[key], K.days, K.inv, divN), pOf = key => prev && pK ? catK(prev[key], pK.days, pK.inv, pDivN) : null;
@@ -1204,7 +1206,8 @@ function catsSection(kd) {
   }
   big.filter(k => kOf(k).disc >= Math.max(0.1, 2 * DK.disc)).sort((a, b) => kOf(b).disc - kOf(a).disc).slice(0, 2)
     .forEach(k => W1.push(L(`${esc(sname(k))} sells at a ${pf(kOf(k).disc, 0)} discount (division ${pf(DK.disc, 1)}).`, `${esc(sname(k))} بيتباع بخصم ${pf(kOf(k).disc, 0)} (القسم ${pf(DK.disc, 1)}).`)));
-  big.filter(k => kOf(k).pen >= 0.03 && kOf(k).disc <= DK.disc && kOf(k).share >= 0.05).sort((a, b) => kOf(b).share - kOf(a).share).slice(0, 2)
+  const inS = new Set(); if (prev) big.forEach(k => { const g = gOf(k); if (g != null && g >= 0.05) inS.add(k); });
+  big.filter(k => !inS.has(k) && kOf(k).pen >= 0.03 && kOf(k).disc <= DK.disc && kOf(k).share >= 0.05).sort((a, b) => kOf(b).share - kOf(a).share).slice(0, 2)
     .forEach(k => S1.push(L(`${esc(sname(k))}: ${pf(kOf(k).share, 0)} of the division at a low discount (${pf(kOf(k).disc, 0)}).`, `${esc(sname(k))}: ${pf(kOf(k).share, 0)} من القسم بخصم قليل (${pf(kOf(k).disc, 0)}).`)));
   const apts = big.map(k => kOf(k).apt).filter(v => v != null).sort((a, b) => a - b), medApt = apts.length ? apts[Math.floor(apts.length / 2)] : null;
   big.filter(k => medApt && kOf(k).apt != null && kOf(k).apt < medApt).sort((a, b) => kOf(b).pen - kOf(a).pen).slice(0, 2)
@@ -1227,7 +1230,7 @@ function catsSection(kd) {
     <tr class="tot"><td><b>${esc(L(CDIV.find(d => d[0] === dv)[1], CDIV.find(d => d[0] === dv)[2]))}</b></td>${cols.map(([c, , f]) => c === 'g' ? (prev ? `<td class="num">${grChip(gOf(dv))}</td>` : '') : `<td class="num"><b>${f(c === 'share' ? 1 : DK[c])}</b></td>`).join('')}</tr></tbody></table></div>
     <p class="note">${L('Growth = sales per working day vs the comparison period. In % of invoices = sales invoices holding at least one item of the line. APT / BSU / RSP = the cash definition (cash invoices including returns), counting only this line’s items. Discount = discount ÷ price before discount. Categories and sub-categories from the company items master.',
       'النمو = المبيعات في يوم الشغل مقارنة بالفترة اللي قبلها. في % من الفواتير = فواتير البيع اللي فيها صنف واحد على الأقل من البند. APT / BSU / RSP = تعريف الكاش (فواتير الكاش بالمرتجع) على أصناف البند بس. الخصم = الخصم ÷ السعر قبل الخصم. الكاتيجوري والساب كاتيجوري من ماستر أصناف الشركة.')}</p></section>`;
-  const head = `<section class="card" id="cats"><h2><span>🧩 ${title}</span><small>${L('the same KPIs for every category', 'نفس المؤشرات لكل كاتيجوري')}</small></h2><div class="cathead">${divTabs}<div class="cdk"><span>${L('Division', 'القسم')}</span><b>${nf(DK.ads)}</b><small>${L('SAR a day', 'ريال في اليوم')} · ${pf(K.net ? divN / K.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}${prev ? ' · ' + esc(pLab) + ' ' + grChip(gOf(dv)) : ''}</small></div></div></section>`;
+  const head = `<section class="card" id="cats"><h2><span>🧩 ${title}</span><small>${L('the same KPIs for every category', 'نفس المؤشرات لكل كاتيجوري')}</small></h2><div class="cathead">${divTabs}<div class="cdk"><span>${L('Division', 'القسم')}</span><b>${nf(DK.ads)}</b><small>${L('SAR a day', 'ريال في اليوم')} · ${pf(K.net ? divN / K.net : null, 0)} ${one ? L('of the selected pharmacists’ sales', 'من مبيعات الصيادلة المختارين') : L('of branch sales', 'من مبيعات الفرع')}${prev ? ' · ' + esc(pLab) + ' ' + grChip(gOf(dv)) : ''}</small></div></div></section>`;
   const bigC = cats_.filter(k => kOf(k).share >= 0.01), smallC = cats_.filter(k => kOf(k).share < 0.01);
   const smallNote = smallC.length ? `<p class="note catsmall">${L('Under 1% of the division (in the table below)', 'أقل من ١٪ من القسم (في الجدول تحت)')}: ${smallC.map(k => `${esc(cname(k))} ${nf(kOf(k).ads)}`).join(' · ')}</p>` : '';
   return head + `<section class="pcards catcards">${bigC.map(card).join('')}</section>` + smallNote + swBlock + tbl;
