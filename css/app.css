@@ -1669,3 +1669,5 @@ html[data-mode=night] .gchip.up{color:#5FD8CF}html[data-mode=night] .gchip.dn{co
 .thsort{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0}.thsort.on{text-decoration:underline}
 .catcards .kgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .catsmall{margin:-4px 4px 14px}
+.linkbtn{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+#cats{scroll-margin-top:calc(var(--tbh,0px) + var(--jbh,0px) + 130px)}

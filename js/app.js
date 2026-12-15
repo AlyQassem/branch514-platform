@@ -49,14 +49,14 @@ const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
 // ---------- Permissions: role defaults, overridden per person by the admin (people.perms) ----------
-const PG_ALL = ['home', 'branch', 'daily', 'team', 'cats', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'shifts', 'tasks'];
+const PG_ALL = ['home', 'branch', 'daily', 'team', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'shifts', 'tasks'];
 const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقارير وتحديث الأرقام'], ['track', 'Log follow-up results', 'تسجيل نتيجة المتابعة'], ['callWorker', 'Call a worker on WhatsApp', 'استدعاء عامل على الواتس'],
   ['cfgOrders', 'Edit order rules', 'تعديل إعدادات الطلبية'], ['cfgTrack', 'Edit follow-up rules', 'تعديل إعدادات التراكينج'], ['cfgTargets', 'Set KPI targets', 'تحديد التارجت']];
 const ROLE_DEF = { pharmacist: new Set([...PG_ALL.filter(p => p !== 'area'), 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
 const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
 function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
 let mSheet = null;
-const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), cats: () => L('The same KPIs for every category', 'نفس المؤشرات لكل كاتيجوري'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
+const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
   cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
   orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
   reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), area: () => L('Daily stores & pharmacists Excel → red-flag tables and images', 'إكسل الفروع والصيادلة اليومي ← جداول ملوّنة وصور'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
@@ -83,7 +83,7 @@ function shell() {
   setH(document.getElementById('brand'), `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`);
   const cur = route();
   const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span></a>`;
-  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team', 'cats'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
+  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
     [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
@@ -150,7 +150,7 @@ function home() {
   const staff = S.get().people.filter(p => p.active && isStaff(p));
   const calls = S.get().calls;
   // quick access: every page one tap away, coloured by its menu section
-  const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')], ['cats', 'ov', L('The same KPIs for every category', 'نفس المؤشرات لكل كاتيجوري')],
+  const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')],
     ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')], ['inv', 'fu', L('Search invoices and customer profiles', 'دوّر على الفواتير وملف العميل')],
     ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
     ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
@@ -271,7 +271,7 @@ function tasks() {
 // ---------- Settings ----------
 function permsCard() {   // review 10 Dec: one card per user with switches grouped like the menu (was a wide table with vertical headers)
   const ppl = S.get().people.filter(p => p.active && p.role !== 'admin');
-  const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team', 'cats'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock'], 'st'],
+  const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock'], 'st'],
     [L('Admin', 'الإدارة'), ['reports', 'area', 'shifts', 'tasks'], 'ad'], [L('Actions', 'الصلاحيات الإضافية'), ACTS.map(a => a[0]), 'act']];
   const lbl = k => { const a = ACTS.find(x => x[0] === k); return a ? L(a[1], a[2]) : tn(k); };
   const sw = (p, k) => { const v = can(k, p), d = permDef(p.role, k); return `<label class="psw ${v !== d ? 'chg' : ''}"><input type="checkbox" name="${esc(p.id)}|${k}" ${v ? 'checked' : ''}><i></i><span>${ICON[k] ? svg(ICON[k]) : ''}${esc(lbl(k))}</span></label>`; };
@@ -1048,7 +1048,7 @@ function branch() {
   const swDash = (SW.s.length || SW.w.length) ? `<section class="card insight"><h2><span>⚖️ ${L('Strengths and weaknesses', 'نقاط القوة والضعف')}</span><small>${prevK ? L('vs the same days of last month', 'مقارنة بنفس أيام الشهر اللي فات') : scopeLabel()} · ${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2>
     <div class="swg"><div class="sw ok"><h3>✅ ${L('Strengths', 'نقاط القوة')}</h3>${SW.s.length ? `<ul>${SW.s.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div>
     <div class="sw warn"><h3>⚠️ ${L('Weaknesses', 'نقاط الضعف')}</h3>${SW.w.length ? `<ul>${SW.w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div></div>
-    <p class="note">${L('Growth shown only when it moves 3% or more. Category detail on the Categories page.', 'النمو بيظهر بس لما يتحرك ٣٪ أو أكتر. تفاصيل الكاتيجوريز في صفحة الكاتيجوريز.')} <a href="#cats">${L('Categories', 'الكاتيجوريز')} →</a></p></section>` : '';
+    <p class="note">${L('Growth shown only when it moves 3% or more. Category detail further down.', 'النمو بيظهر بس لما يتحرك ٣٪ أو أكتر. تفاصيل الكاتيجوريز تحت.')} <button type="button" class="linkbtn" data-goto="cats">${L('Categories', 'الكاتيجوريز')} ↓</button></p></section>` : '';
   // cumulative vs target, daily bars, monthly trends
   const byDate = {}; for (const r of rows) { const d = dstr(r), o = byDate[d] = byDate[d] || { cash: 0, ins: 0, was: 0, online: 0, net: 0 }; o.cash += r.cash; o.ins += r.ins; o.was += r.was; o.online += r.online; o.net += r.net; }
   const dates = Object.keys(byDate).sort();
@@ -1091,6 +1091,7 @@ function branch() {
     <div class="card"><h2>${L('Sales types share', 'نسبة أنواع البيع')}</h2>${donut(types, kfmt(K.net), L('total', 'الإجمالي'))}</div>
     <div class="card"><h2>${L('Division share', 'نسبة الأقسام (Division)')}</h2>${donut(divs, topDiv.n, L('largest', 'الأكبر'))}</div>
   </section>
+  ${catsSection(kd)}
   ${tg.length ? `<section class="grid2">
     <div class="card"><h2><span>${L('Achievement by sales type', 'التحقيق حسب نوع البيع')}</span><small>${L('vs target to date · line = 100%', 'مقابل تارجت لحد النهارده · الخط = 100%')}</small></h2>
       ${hbars(tg.map(r => ({ n: tv(r.type), v: r.achievement })), { marker: 1, fmt: v => pf(v, 0), cls: r => r.v >= 1 ? 'ok' : 'warn', max: Math.max(1.3, ...tg.map(r => r.achievement || 0) ) * 1.05 })}
@@ -1160,12 +1161,13 @@ function catK(a, days, inv, divN) {
     was: dv(a.was, a.n), ins: dv(a.ins, a.n), cash: dv(a.n - a.was - a.ins, a.n), pl: dv(a.pl, a.n) };
 }
 const grChip = (g, lowerBetter = false) => g == null || !isFinite(g) ? '<span class="gchip">—</span>' : `<span class="gchip ${Math.abs(g) < 0.03 ? 'fl' : (g > 0) !== lowerBetter ? 'up' : 'dn'}" dir="ltr">${g >= 0 ? '+' : '−'}${pf(Math.abs(g), 0)}</span>`;
-function cats() {
+// Dr Ali 15 Dec: shown INSIDE the dashboard (below the division donut), not as a page of its own; loads cat_kpi lazily
+function catsSection(kd) {
   const title = L('Categories', 'الكاتيجوريز'), ar = AR();
-  if (!need(['kpi_daily', 'cat_kpi'])) return waitBlock(title);
-  const kd = DS.kpi_daily, ck = DS.cat_kpi;
-  if (!kd || !ck) return kd ? heroBlock(title, '') + `<section class="card"><p class="note">${L('Press “Update numbers now” once on the Reports page to build the category numbers.', 'دوس «حدّث الأرقام دلوقتي» مرة من صفحة التقارير عشان أرقام الكاتيجوريز تتبني.')}</p></section>` : noData(title);
-  const bar = filterBar(kd), K = kpiAgg(filterRows(kd)), one = fset('who').size > 0;
+  if (!need(['cat_kpi'])) return `<section class="card" id="cats"><h2><span>🧩 ${title}</span></h2><div class="skel sk-big"></div></section>`;
+  const ck = DS.cat_kpi;
+  if (!ck) return `<section class="card" id="cats"><h2><span>🧩 ${title}</span></h2><p class="note">${L('Press “Update numbers now” once on the Reports page to build the category numbers.', 'دوس «حدّث الأرقام دلوقتي» مرة من صفحة التقارير عشان أرقام الكاتيجوريز تتبني.')}</p></section>`;
+  const K = kpiAgg(filterRows(kd)), one = fset('who').size > 0;
   const lastDay = kd.reduce((a, r) => dstr(r) > a ? dstr(r) : a, ''), curM = lastDay.slice(0, 7), D = +lastDay.slice(8);
   const ym = F.month === 'all' ? null : `${F.year}-${F.month}`, dim = ym ? new Date(+F.year, +F.month, 0).getDate() : null;
   const inScope = m => !/@/.test(m) && (ym ? m === ym : m.startsWith(F.year));
@@ -1182,7 +1184,7 @@ function cats() {
   const gOf = (key, f = 'ads') => { const a = kOf(key), b = pOf(key); return a && b && a[f] != null && b[f] ? a[f] / b[f] - 1 : null; };
   const divTabs = `<div class="pal catdiv">${CDIV.map(([id, en, a]) => `<button type="button" data-fseg="cdv" data-fv="${id}" aria-pressed="${id === dv}">${esc(L(en, a))}<small>${kfmt((cur[id] || {}).n || 0)}</small></button>`).join('')}</div>`;
   const DK = kOf(dv);
-  if (!DK || !divN) return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `<section class="card">${divTabs}<p class="note">${L('No sales in this division for the filter.', 'مفيش مبيعات في القسم ده للفلتر ده.')}</p></section>`;
+  if (!DK || !divN) return `<section class="card" id="cats"><h2><span>🧩 ${title}</span></h2>${divTabs}<p class="note">${L('No sales in this division for the filter.', 'مفيش مبيعات في القسم ده للفلتر ده.')}</p></section>`;
   const keys = Object.keys(cur), cats_ = keys.filter(k => k.split('|').length === 2 && k.startsWith(dv + '|')).sort((a, b) => cur[b].n - cur[a].n);
   const subs = keys.filter(k => k.split('|').length === 3 && k.startsWith(dv + '|')).sort((a, b) => cur[b].n - cur[a].n);
   const cname = k => catName(k.split('|')[1]), sname = k => { const s = k.split('|')[2]; return s === 'Unclassified' ? catName(k.split('|')[1]) : s; };
@@ -1210,7 +1212,7 @@ function cats() {
   big.filter(k => kOf(k).was >= 0.4 && kOf(k).share >= 0.1).slice(0, 1)
     .forEach(k => O1.push(L(`${esc(sname(k))} depends on Wasfaty (${pf(kOf(k).was, 0)} of its sales): the Wasfaty follow-up list protects it.`, `${esc(sname(k))} معتمد على وصفتي (${pf(kOf(k).was, 0)} من مبيعاته): متابعة وصفتي هي اللي بتحميه.`)));
   const lst = (ic, h, xs, cls) => `<div class="sw ${cls}"><h3>${ic} ${h}</h3>${xs.length ? `<ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div>`;
-  const swBlock = `<section class="card insight"><h2><span>🧭 ${L('Strengths and weaknesses', 'نقاط القوة والضعف')}</span><small>${esc(pLab || L('choose one month to compare', 'اختار شهر واحد عشان المقارنة'))} · ${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2>
+  const swBlock = `<section class="card insight"><h2><span>🧭 ${L('Categories: strengths and weaknesses', 'الكاتيجوريز: القوة والضعف')}</span><small>${esc(pLab || L('choose one month to compare', 'اختار شهر واحد عشان المقارنة'))} · ${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2>
     <div class="swg">${lst('✅', L('Strengths', 'نقاط القوة'), S1, 'ok')}${lst('⚠️', L('Weaknesses', 'نقاط الضعف'), W1, 'warn')}${lst('💡', L('Opportunities', 'فرص'), O1, 'op')}</div></section>`;
   // sub-category table: filter by category, sort by any column
   const cf = cats_.includes(F.ccat) ? F.ccat : '';
@@ -1218,17 +1220,17 @@ function cats() {
     ['apt', 'APT', v => nf(v, 1)], ['bsu', 'BSU', v => nf(v, 2)], ['rsp', 'RSP', v => nf(v, 1)], ['disc', L('Discount', 'الخصم'), v => pf(v, 1)], ['cash', L('Cash', 'كاش'), v => pf(v, 0)], ['ins', L('Insurance', 'تأمين'), v => pf(v, 0)], ['was', L('Wasfaty', 'وصفتي'), v => pf(v, 0)]];
   const sk = cols.some(c => c[0] === F.csort) ? F.csort : 'ads';
   const rowsT = subs.filter(k => !cf || k.startsWith(cf + '|')).map(k => ({ k, x: { ...kOf(k), g: gOf(k) } })).sort((a, b) => (b.x[sk] ?? -1e9) - (a.x[sk] ?? -1e9));
-  const tbl = `<section class="card"><h2><span>${L('Sub-categories: the same KPIs for each', 'الساب كاتيجوري: نفس المؤشرات لكل واحد')}</span><small>${nf(rowsT.length)}</small></h2>
+  const tbl = `<section class="card"><h2><span>${L('Sub-categories', 'الساب كاتيجوري')}</span><small>${nf(rowsT.length)}</small></h2>
     <div class="pal catf"><button type="button" data-fseg="ccat" data-fv="" aria-pressed="${!cf}">${L('All', 'الكل')}</button>${cats_.map(k => `<button type="button" data-fseg="ccat" data-fv="${esc(k)}" aria-pressed="${k === cf}">${esc(cname(k))}</button>`).join('')}</div>
     <div class="scroll"><table class="cattbl"><thead><tr><th>${L('Sub-category', 'الساب كاتيجوري')}</th>${cols.map(([k, lab]) => (k === 'g' && !prev) ? '' : `<th class="num"><button type="button" class="thsort ${k === sk ? 'on' : ''}" data-fseg="csort" data-fv="${k}">${esc(lab)}${k === sk ? ' ▾' : ''}</button></th>`).join('')}</tr></thead><tbody>
     ${rowsT.map(({ k, x }) => `<tr><td><b>${esc(sname(k))}</b>${cf ? '' : `<small class="cpar">${esc(cname(k))}</small>`}</td>${cols.map(([c, , f]) => c === 'g' ? (prev ? `<td class="num">${grChip(x.g)}</td>` : '') : `<td class="num">${f(x[c])}</td>`).join('')}</tr>`).join('')}
     <tr class="tot"><td><b>${esc(L(CDIV.find(d => d[0] === dv)[1], CDIV.find(d => d[0] === dv)[2]))}</b></td>${cols.map(([c, , f]) => c === 'g' ? (prev ? `<td class="num">${grChip(gOf(dv))}</td>` : '') : `<td class="num"><b>${f(c === 'share' ? 1 : DK[c])}</b></td>`).join('')}</tr></tbody></table></div>
     <p class="note">${L('Growth = sales per working day vs the comparison period. In % of invoices = sales invoices holding at least one item of the line. APT / BSU / RSP = the cash definition (cash invoices including returns), counting only this line’s items. Discount = discount ÷ price before discount. Categories and sub-categories from the company items master.',
       'النمو = المبيعات في يوم الشغل مقارنة بالفترة اللي قبلها. في % من الفواتير = فواتير البيع اللي فيها صنف واحد على الأقل من البند. APT / BSU / RSP = تعريف الكاش (فواتير الكاش بالمرتجع) على أصناف البند بس. الخصم = الخصم ÷ السعر قبل الخصم. الكاتيجوري والساب كاتيجوري من ماستر أصناف الشركة.')}</p></section>`;
-  const head = `<section class="card"><div class="cathead">${divTabs}<div class="cdk"><span>${L('Division', 'القسم')}</span><b>${nf(DK.ads)}</b><small>${L('SAR a day', 'ريال في اليوم')} · ${pf(K.net ? divN / K.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}${prev ? ' · ' + esc(pLab) + ' ' + grChip(gOf(dv)) : ''}</small></div></div></section>`;
+  const head = `<section class="card" id="cats"><h2><span>🧩 ${title}</span><small>${L('the same KPIs for every category', 'نفس المؤشرات لكل كاتيجوري')}</small></h2><div class="cathead">${divTabs}<div class="cdk"><span>${L('Division', 'القسم')}</span><b>${nf(DK.ads)}</b><small>${L('SAR a day', 'ريال في اليوم')} · ${pf(K.net ? divN / K.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}${prev ? ' · ' + esc(pLab) + ' ' + grChip(gOf(dv)) : ''}</small></div></div></section>`;
   const bigC = cats_.filter(k => kOf(k).share >= 0.01), smallC = cats_.filter(k => kOf(k).share < 0.01);
   const smallNote = smallC.length ? `<p class="note catsmall">${L('Under 1% of the division (in the table below)', 'أقل من ١٪ من القسم (في الجدول تحت)')}: ${smallC.map(k => `${esc(cname(k))} ${nf(kOf(k).ads)}`).join(' · ')}</p>` : '';
-  return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + head + `<section class="pcards catcards">${bigC.map(card).join('')}</section>` + smallNote + swBlock + tbl;
+  return head + `<section class="pcards catcards">${bigC.map(card).join('')}</section>` + smallNote + swBlock + tbl;
 }
 
 // ---------- follow-up lists: cash repurchase, Wasfaty refills, insurance chronic refills ----------
@@ -1737,7 +1739,7 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, branch, daily, team, cats, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), shifts, tasks, settings };
+const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), shifts, tasks, settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div><div class="tickMark" aria-hidden="true"><div class="mk">${MARK}</div></div>`); const m = M(), r = route(), same = r === lastR && Date.now() - enterAt > 450; if (r !== lastR) enterAt = Date.now(); lastR = r; const y = window.scrollY;
   m.innerHTML = VIEWS[r]();
@@ -1825,6 +1827,7 @@ async function withBusy(e, fn) {
   finally { await new Promise(r => setTimeout(r, Math.max(0, 250 - (Date.now() - t0)))); if (b && b.isConnected) b.classList.remove('loading'); document.querySelectorAll('.loading').forEach(x => x.classList.remove('loading'));
     if (--busyN <= 0) { busyN = 0; H.classList.remove('busy'); } }
 }
+document.addEventListener('click', e => { const g_ = e.target.closest && e.target.closest('[data-goto]'); if (g_) { const el = document.getElementById(g_.dataset.goto); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button,a.btn')) withBusy(e, onClick); });
 const tcToggle = el => { const k_ = el.dataset.tc; trkExp.has(k_) ? trkExp.delete(k_) : trkExp.add(k_); if (!trkExp.has(k_)) { if (trkOpen === k_) trkOpen = null; if (phEdit === k_) phEdit = null; if (phOpen === k_) phOpen = null; } render(); };
 document.addEventListener('click', e => { const h_ = e.target.closest && e.target.closest('[data-ivo]'); if (!h_ || e.target.closest('a,button,input')) return; const k_ = h_.dataset.ivo; invOpen.has(k_) ? invOpen.delete(k_) : invOpen.add(k_); render(); });
