@@ -330,6 +330,7 @@ try:
     cr_ = Ii[Ii.inv_type.isin(CASH_R)]
     kd["cr_net"] = cr_.groupby(key).net_before_vat.sum(); kd["cr_inv"] = cr_.groupby(key).invoice.nunique()
     kd["cr_units"] = Ll[Ll.inv_type.isin(CASH_R)].groupby(key).qty.sum()
+    kd["crg"] = cr_.groupby(key).total_wo_vat.sum(); kd["crd"] = cr_.groupby(key).discount.sum()   # cash discount % = crd ÷ crg (15 Dec)
     kd["nc"] = nr_[nr_.customer.fillna("").str.contains("Near Care")].groupby(key).invoice.size()
     kd["pl"] = Ll[Ll.private_label.fillna(False).astype(bool)].groupby(key).net_before_vat.sum()
     dv = Ll.assign(d=Ll.material.astype(str).str.strip().str[0].map({"1": "med", "2": "cos", "3": "mlk", "4": "dpr"}).fillna("oth"))
@@ -338,8 +339,42 @@ try:
         if c_ not in kd.columns:
             kd[c_] = 0.0
     dump("kpi_daily", [{"date": x.date, "pharmacist": x.user, **{c_: round(float(x[c_]), 2) for c_ in
-                        ["net", "inv", "cash", "online", "ins", "was", "cr_net", "cr_inv", "cr_units", "nc", "pl", "med", "cos", "mlk", "dpr"]}} for _, x in kd.iterrows()])
+                        ["net", "inv", "cash", "online", "ins", "was", "cr_net", "cr_inv", "cr_units", "nc", "pl", "med", "cos", "mlk", "dpr", "crg", "crd"]}} for _, x in kd.iterrows()])
 except Exception as _e:
     print("WARNING dashboard/order extras skipped:", type(_e).__name__, _e)
+
+try:
+    # ---------- category KPIs (Dr Ali 15 Dec): the same KPIs for every division / category / sub-category ----------
+    # One row per month × pharmacist × key ("med", "med|Prescribed", "med|Prescribed|Analgesics"); the browser sums any
+    # year / month / pharmacist filter. For the latest (running) month the previous month is ALSO stored for days 1..D
+    # (month "yyyy-mm@D") so growth compares the same days. Invoice counts are per key, so they are never double counted.
+    CASH_R = ["Normal", "Online", "CashCustomer", "Return", "ReturnOnline", "ReturnCashCustomer"]
+    Lc = M["lines"].copy()
+    Lc["dv"] = Lc.material.astype(str).str.strip().str[0].map({"1": "med", "2": "cos", "3": "mlk", "4": "dpr"}).fillna("oth")
+    Lc["cat"] = Lc.category.fillna("Unclassified").astype(str); Lc["sub"] = Lc.sub_category.fillna("Unclassified").astype(str)
+    Lc["k1"] = Lc.dv; Lc["k2"] = Lc.dv + "|" + Lc.cat; Lc["k3"] = Lc.k2 + "|" + Lc["sub"]
+    Lc["ym"] = Lc.date.dt.strftime("%Y-%m"); Lc["cr"] = Lc.inv_type.isin(CASH_R)
+    Lc["pl_"] = Lc.private_label.fillna(False).astype(bool)
+    last = Lc.date.max(); D = int(last.day)
+    prev_ym = (last.to_period("M") - 1).strftime("%Y-%m")
+    parts = [Lc]
+    if D < last.days_in_month:
+        pp = Lc[(Lc.ym == prev_ym) & (Lc.date.dt.day <= D)].copy(); pp["ym"] = f"{prev_ym}@{D}"; parts.append(pp)
+    Lx = pd.concat(parts, ignore_index=True)
+    nr = Lx[~Lx.is_return]; cr = Lx[Lx.cr]
+    out_rows = []
+    for kc in ["k1", "k2", "k3"]:
+        g = ["ym", "user", kc]
+        a = Lx.groupby(g).agg(n=("net_before_vat", "sum"), g=("gross", "sum"), ds=("discount", "sum"))
+        a["u"] = nr.groupby(g).qty.sum(); a["i"] = nr.groupby(g).invoice.nunique()
+        a["cn"] = cr.groupby(g).net_before_vat.sum(); a["cu"] = cr.groupby(g).qty.sum(); a["ci"] = cr.groupby(g).invoice.nunique()
+        a["ins"] = Lx[Lx.channel == "Insurance"].groupby(g).net_before_vat.sum(); a["was"] = Lx[Lx.channel == "Wasfaty"].groupby(g).net_before_vat.sum()
+        a["pl"] = Lx[Lx.pl_].groupby(g).net_before_vat.sum()
+        a = a.fillna(0).reset_index().rename(columns={kc: "k"})
+        out_rows += [{"month": x["ym"], "pharmacist": x["user"], "k": x["k"], **{c_: round(float(x[c_]), 2) for c_ in ["n", "g", "ds", "u", "i", "cn", "cu", "ci", "ins", "was", "pl"]}}
+                     for x in a.to_dict("records")]
+    dump("cat_kpi", out_rows)
+except Exception as _e:
+    print("WARNING category KPIs skipped:", type(_e).__name__, _e)
 dump("about", [{"as_of": AS_OF.strftime("%Y-%m-%d"), "current_month": CUR, "mix_period": per,
                 "drawer_errors": int(sh.system_error.sum()), "weights": json.dumps(W, ensure_ascii=False), "min_days": MIN_DAYS, "tolerance": TOL}])

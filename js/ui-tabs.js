@@ -14,8 +14,8 @@
     ['res', 'نتايج المتابعة', 'Results', R('Follow-up results', 'نتايج المتابعة')],
     ['cfg', 'الإعدادات', 'Settings', null, 1]];
   const G = {
-    branch: [['sum', 'الملخص', 'Summary', R('Targets', 'التارجت', 'KPIs', 'المؤشرات', 'Branch KPIs', 'Performance analysis', 'تحليل الأداء')],
-      ['mix', 'التوزيع', 'Mix', R('Sales types share', 'نسبة أنواع البيع', 'Division share', 'نسبة الأقسام', 'Achievement by sales type', 'التحقيق حسب نوع البيع')],
+    branch: [['sum', 'الملخص', 'Summary', R('Targets', 'التارجت', 'KPIs', 'المؤشرات', 'Branch KPIs', 'Performance analysis', 'تحليل الأداء', 'Strengths and weaknesses', 'نقاط القوة والضعف')],
+      ['mix', 'التوزيع', 'Mix', R('Sales types share', 'نسبة أنواع البيع', 'Division share', 'نسبة الأقسام', 'Achievement by sales type', 'التحقيق حسب نوع البيع', 'Categories', 'الكاتيجوريز', 'Sub-categories', 'الساب كاتيجوري', 'Division', 'القسم')],
       ['sales', 'المبيعات', 'Sales', null, 1],
       ['team', 'الفريق', 'Team', R('Side by side', 'مقارنة الفريق', 'All KPIs', 'كل المؤشرات')]],
     cash: TRK, was: TRK, ins: TRK,   // orders has its own tabs; home, numbers, tasks, stock, inv stay as they are
