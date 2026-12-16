@@ -18,7 +18,8 @@
       ['mix', 'التوزيع', 'Mix', R('Sales types share', 'نسبة أنواع البيع', 'Division share', 'نسبة الأقسام', 'Achievement by sales type', 'التحقيق حسب نوع البيع', 'Categories', 'الكاتيجوريز', 'Sub-categories', 'الساب كاتيجوري', 'Division', 'القسم')],
       ['sales', 'المبيعات', 'Sales', null, 1],
       ['team', 'الفريق', 'Team', R('Side by side', 'مقارنة الفريق', 'All KPIs', 'كل المؤشرات')]],
-    cash: TRK, was: TRK, ins: TRK,   // orders has its own tabs; home, numbers, tasks, stock, inv stay as they are
+    cash: TRK, was: TRK, ins: TRK,   // orders has its own tabs; home, numbers, tasks, inv stay as they are
+    stock: [['stk', 'المخزون', 'Stock', null, 1], ['im', 'ماستر الأصناف', 'Item master', R('🗂️ Item master', '🗂️ ماستر الأصناف', 'Item master', 'ماستر الأصناف')]],   // Dr Ali 16 Dec
     shifts: [['wk', 'الجدول', 'Schedule', null, 1], ['away', 'تغطية وإجازات', 'Cover & leave', R('Transfers', 'نقل وتغطية')],
       ['chg', 'تغيير شيفت', 'Shift changes', R('One-off', 'تغيير شيفت', 'Weekly rotation', 'التبديل الأسبوعي')], ['new', 'صيدلي جديد', 'New pharmacist', R('Add a pharmacist', 'إضافة صيدلي')]],
     daily: [['sup', 'تقرير المشرف', 'Supervisor report', R('Supervisor report', 'تقرير المشرف')], ['cards', 'الكروت', 'Cards', null, 1], ['wa', 'نصوص الواتساب', 'WhatsApp texts', R('WhatsApp texts', 'نصوص الواتساب')]],
