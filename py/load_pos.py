@@ -55,17 +55,31 @@ def cash_balance():
     return df.drop_duplicates(["time", "type", "pos", "shift_no"], keep="last").sort_values("time").reset_index(drop=True)
 
 
+PAY_COLS = ["Cash", "Cards", "Post to Account", "Paid Online", "Total Paid"]
+
+
 def payment_daily():
+    """One row per day. Reads cells by the header's column positions, so an empty cell (e.g. a payment type with no
+    amount that day) no longer drops the whole row; an empty folder gives an empty table instead of an error (16 Dec)."""
     out = []
     for p in _files("14 Sales Payment Type Report"):
+        ws = openpyxl.load_workbook(p, read_only=True, data_only=True).worksheets[0]
         hdr = None
-        for r in _rows(p):
-            if r and r[0] == "№":
-                hdr = [str(h).replace("\n", " ").strip() for h in r]
-            elif hdr and r and re.fullmatch(r"\d+", str(r[0])) and len(r) == len(hdr):
-                d = dict(zip(hdr, r)); out.append({"date": d["Date"], **{k: num(v) for k, v in d.items() if k not in ("№", "Date")}})
+        for r in ws.iter_rows(values_only=True):
+            r = list(r)
+            first = next((x for x in r if x is not None), None)
+            if first == "№":
+                hdr = [(i, str(h).replace("\n", " ").strip()) for i, h in enumerate(r) if h is not None]
+            elif hdr and first is not None and re.fullmatch(r"\d+", str(first)):
+                d = {h: (r[i] if i < len(r) else None) for i, h in hdr}
+                if d.get("Date") is None: continue
+                out.append({"date": d["Date"], **{k: num(v) for k, v in d.items() if k not in ("№", "Date")}})
+    if not out:
+        return pd.DataFrame(columns=["date"] + PAY_COLS)
     df = pd.DataFrame(out).drop_duplicates("date", keep="last"); df["date"] = pd.to_datetime(df["date"])
-    return df
+    for c in PAY_COLS:
+        if c not in df: df[c] = 0.0
+    return df.fillna({c: 0.0 for c in df.columns if c != "date"})
 
 
 def _period_start(p):
