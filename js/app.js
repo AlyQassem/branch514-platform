@@ -388,6 +388,11 @@ function upBox() {
     ${!upP.done ? `<p class="note">${L('Keep this page open.', 'سيب الصفحة مفتوحة.')}</p>` : upP.bad ? `<p class="note bad">${L('Failed files stay in the list below: press Upload again.', 'الملفات اللي فشلت فاضلة في القايمة تحت: اضغط «ارفع» تاني.')}</p>${fails.map(p => `<p class="note bad">✗ ${esc(p.file.name)}: ${esc(String(p.status).replace(/^✗\s*/, ''))}</p>`).join('')}`
       : `<p class="note">👉 ${L('Now press “Update numbers now”.', 'دلوقتي اضغط «حدّث الأرقام دلوقتي».')}</p>`}</div>`;
 }
+// a step that failed but let the run finish (e.g. the item master) used to be visible only under «Technical details» (Dr Ali 16 Dec)
+function runSkips() {
+  const sk = runLog.filter(x => / skipped: /.test(x));
+  return sk.length ? `<p class="note bad">⚠️ ${L('Finished, but these parts were not updated:', 'خلص، بس الأجزاء دي ماتحدثتش:')}<br>${sk.map(esc).join('<br>')}</p>` : '';
+}
 function runBox() {
   if (!runP) return '';
   const idx = Math.max(0, RUN_ST.findIndex(x => x[0] === runP.st)), tot = RUN_ST.reduce((a, x) => a + x[1], 0);
@@ -400,7 +405,7 @@ function runBox() {
   return `<div class="rpb ${runP.err ? 'err' : runP.done ? 'done' : 'live'}"><div class="rpb-h">${head}<b class="rpb-p">${pct}%</b></div>
     <div class="rpb-bar"><i style="width:${pct}%"></i></div>
     <div class="rpb-dots">${RUN_ST.map((x, i) => `<span class="${runP.done && !runP.err ? 'ok' : i < idx ? 'ok' : i === idx ? (runP.err ? 'bad' : 'now') : ''}" title="${esc(L(...x[2]))}"></span>`).join('')}</div>
-    ${runP.err ? `<p class="note bad">${esc(runP.err)}</p>` : runP.done ? '' : `<p class="note">${L('Keep this page open. Takes a few minutes.', 'سيب الصفحة مفتوحة، بياخد كام دقيقة.')}</p>`}
+    ${runP.err ? `<p class="note bad">${esc(runP.err)}</p>` : runP.done ? runSkips() : `<p class="note">${L('Keep this page open. Takes a few minutes.', 'سيب الصفحة مفتوحة، بياخد كام دقيقة.')}</p>`}
     <details class="rpb-log" ${runLogOpen ? 'open' : ''}><summary>${L('Technical details', 'تفاصيل تقنية')}</summary><pre>${esc(runLog.slice(-40).join('\n'))}</pre></details></div>`;
 }
 const thisMonth = () => todayStr().slice(0, 7);
