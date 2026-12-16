@@ -61,15 +61,49 @@
   const isNum = v => typeof v === 'number';
   const fmt = (c, v) => v == null ? '' : c === 'List class %' ? Math.round(v * 100) + '%' : isNum(v) && c !== 'Material' ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(v);
 
+  // ---- forgiving search (Dr Ali 16 Dec: «مش شرط اكتب اسم العلاج مضبوط»): words in any order, spaces optional (concor5),
+  // one or two typos (augmantin), and Arabic spelling (كونكور, بنادول) via a consonant skeleton shared by both scripts.
+  const AR2L = { 'ب': 'b', 'ت': 't', 'ث': 's', 'ج': 'j', 'ح': '', 'خ': 'k', 'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 's', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z',
+    'ع': '', 'غ': 'g', 'ف': 'f', 'ق': 'k', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': '', 'ة': '', 'و': '', 'ي': '', 'ى': '', 'ا': '', 'أ': '', 'إ': '', 'آ': '', 'ء': '', 'ئ': '', 'ؤ': '', 'ڤ': 'f', 'پ': 'b', 'گ': 'j' };
+  const isAr = t => /[\u0600-\u06FF]/.test(t);
+  const skel = w => isAr(w) ? [...w].map(c => AR2L[c] ?? '').join('').replace(/(.)\1+/g, '$1')
+    : w.toLowerCase().replace(/ph/g, 'f').replace(/ch/g, 's').replace(/sh/g, 's').replace(/x/g, 'ks').replace(/[cq]/g, 'k').replace(/p/g, 'b').replace(/v/g, 'f').replace(/g/g, 'j').replace(/[^a-z]/g, '').replace(/[aeiouywh]/g, '').replace(/(.)\1+/g, '$1');
+  const norm = v => String(v == null ? '' : v).toLowerCase().replace(/([a-z])(\d)|(\d)([a-z])/g, '$1$3 $2$4').replace(/[^a-z0-9\u0600-\u06FF.]+/g, ' ').trim();
+  function lev(a, b, max) {   // edit distance with an early stop above max
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const cur = [i]; let best = i;
+      for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; }
+      if (best > max) return max + 1; prev = cur; }
+    return prev[b.length];
+  }
+  function prep(D, r) {
+    if (r._t) return; const I = D.ix;
+    const txt = ['Material', 'Item name', 'Barcode(s)', 'Scientific name', 'Company', 'Brand (first word)', 'SFDA trade name'].filter(c => c in I).map(c => r[I[c]]).filter(v => v != null).join(' ');
+    r._t = [...new Set(norm(txt).split(' ').filter(Boolean))]; r._c = r._t.join('');
+    r._s = [...new Set(r._t.filter(w => /[a-z]/.test(w)).map(skel).filter(x => x.length >= 2))];
+  }
+  function score(D, r, qt, qc) {
+    prep(D, r); let tot = 0;
+    if (qc.length >= 4 && r._c.includes(qc)) tot += 2;
+    for (const q of qt) { let best = 0;
+      if (isAr(q)) { const k = skel(q); if (k.length >= 2) for (const s_ of r._s) { if (s_.startsWith(k)) { best = 2; break; } if (k.length >= 5 && lev(k, s_.slice(0, k.length), 1) <= 1) best = Math.max(best, 1); } }
+      else { for (const w of r._t) { if (w.startsWith(q)) { best = 3; break; } if (w.includes(q)) best = Math.max(best, 2);
+          else if (q.length >= 4 && /[a-z]/.test(q)) { const m = q.length >= 7 ? 2 : 1; if (lev(q, w.slice(0, q.length), m) <= m || lev(q, w, m) <= m) best = Math.max(best, 1); } }
+        if (!best && q.length >= 4 && /[a-z]/.test(q)) { const k = skel(q); if (k.length >= 3 && r._s.some(s_ => s_.startsWith(k))) best = 1; } }
+      if (!best && !(qc.length >= 4 && r._c.includes(qc))) return 0;
+      tot += best; }
+    return tot;
+  }
   function filtered(D) {
-    const I = D.ix, q = st.q.trim().toLowerCase();
-    const hay = ['Material', 'Item name', 'Barcode(s)', 'Scientific name', 'Company', 'Brand (first word)', 'SFDA trade name'].filter(c => c in I).map(c => I[c]);
+    const I = D.ix, q = st.q.trim().toLowerCase(), qt = norm(q).split(' ').filter(Boolean), qc = qt.join(''), sc = new Map();
     const FL = { list: r => r[I[`In Product Mix ${ds().list_month}`]] === 'Y', pl: r => r[I['Private Label']] === 'Y', was: r => ['Y', 'New'].includes(r[I['Wasfaty list 12-2026']]),
       special: r => r[I['Special item']] === 'Y', ctrl: r => r[I['Controlled']] === 'Y' || /^Controlled/i.test(r[I['Product control (SFDA)']] || ''), avalon: r => r[I['Avalon']] === 'Y', jamjoom: r => r[I['Jamjoom']] === 'Y',
       review: r => !!r[I['Review']], better: r => { if (!r._k) return false; const p = r[I['List class %']] || 0, s0 = strength(r[I['Item name']]); return !!s0 && (cache.alt.get(r._k) || []).some(x => (x[I['List class %']] || 0) > p && (x[I['Stock now']] || 0) > 0 && strength(x[I['Item name']]) === s0); }, nocomp: r => !r[I['Company']], sfda: r => !!r[I['SFDA match']] };
     let out = D.rows.filter(r => (!st.branch || r[I['At branch']] === 'Y') && (!st.div || r[I['Division']] === st.div) && (!st.cls || r[I['List class']] === st.cls)
       && (!st.status || r[I['Status']] === st.status) && (!st.flag || (FL[st.flag] && FL[st.flag](r)))
-      && (!q || hay.some(j => r[j] != null && String(r[j]).toLowerCase().includes(q))));
+      && (!qt.length || (() => { const v = score(D, r, qt, qc); if (v) sc.set(r, v); return v > 0; })()));
+    if (qt.length && !st.sort) { const stk = r => r[I['Stock now']] || 0; out.sort((a, b) => (sc.get(b) - sc.get(a)) || (stk(b) - stk(a))); }   // best match first
     if (st.sort && st.sort in I) { const j = I[st.sort], d = st.dir;
       out = out.slice().sort((a, b) => { const x = a[j], y = b[j]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (isNum(x) && isNum(y) ? x - y : String(x).localeCompare(String(y))) * d; }); }
     return out;
@@ -102,7 +136,7 @@
       ['ctrl', L('Controlled', 'مراقب')], ['avalon', 'Avalon'], ['jamjoom', 'Jamjoom'], ['sfda', L('Matched to SFDA', 'مطابق مع الهيئة')], ['nocomp', L('No company yet', 'من غير شركة')], ['review', L('Needs review', 'محتاج مراجعة')], ['better', L('Same-strength alternative in stock with a higher list %', 'ليه بديل بنفس التركيز متوفر ونسبة ليستته أعلى')]];
     return head + `<small>${L(`sales to ${d.as_of} · list ${d.list_month}`, `المبيعات لحد ${d.as_of} · ليستة ${d.list_month}`)}</small></h2>
       <div class="trktools" style="display:flex;flex-wrap:wrap;gap:8px">
-        <input id="imQ" type="search" value="${esc(st.q)}" placeholder="${L('🔎 Code, name, barcode, scientific name or company', '🔎 الكود، الاسم، الباركود، الاسم العلمي أو الشركة')}" autocomplete="off" style="flex:1 1 260px">
+        <input id="imQ" type="search" value="${esc(st.q)}" placeholder="${L('🔎 Code, name (any spelling, Arabic too), barcode, scientific name or company', '🔎 الكود، الاسم (بأي كتابة، وبالعربي كمان)، الباركود، الاسم العلمي أو الشركة')}" autocomplete="off" style="flex:1 1 260px">
         ${sel('imDiv', st.div, opts(D, 'Division'), L('All divisions', 'كل الأقسام'))}${sel('imCls', st.cls, opts(D, 'List class'), L('All list classes', 'كل فئات الليستة'))}${sel('imSt', st.status, opts(D, 'Status'), L('All statuses', 'كل الحالات'))}
         <select id="imFlag">${FLAGS.map(([k, t]) => `<option value="${k}" ${k === st.flag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="imBr" ${st.branch ? 'checked' : ''}>${L('At the branch only', 'اللي في الفرع بس')}</label></div>
