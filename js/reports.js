@@ -17,7 +17,10 @@
     { id: '12 Invoice Types Report', mode: 'keep', en: 'Invoice types', ar: 'أنواع الفواتير', kw: ['invoice type'] },
     { id: "13 Item's Types Report", mode: 'keep', en: 'Item types', ar: 'أنواع الأصناف', kw: ["item's type", "items' type", 'item type', 'items type'] },
     { id: '14 Sales Payment Type Report', mode: 'keep', en: 'Payment types', ar: 'طرق الدفع', kw: ['payment'] },
-    { id: '15 POS Report-Cash Balance Report', mode: 'keep', en: 'Cash balance (POS)', ar: 'رصيد الكاش (POS)', kw: ['cash balance', 'pos report'] }
+    { id: '15 POS Report-Cash Balance Report', mode: 'keep', en: 'Cash balance (POS)', ar: 'رصيد الكاش (POS)', kw: ['cash balance', 'pos report'] },
+    // Dr Ali 16 Dec: item master inputs (py/build_item_master.py). Both optional: without them the master is built without those flags.
+    { id: '17 Wasfaty List', mode: 'single', en: 'Wasfaty list (this month)', ar: 'لستة وصفتي (الشهر الحالي)', kw: ['wasfaty list'] },
+    { id: '18 Special Core', mode: 'single', en: 'Special Core (special / hormones / controlled)', ar: 'Special Core (سبيشيال / هرمونات / مراقب)', kw: ['special core', 'special'] }
   ];
   const byId = Object.fromEntries(FOLDERS.map(f => [f.id, f]));
   // a folder on disk may be spelled a bit differently (e.g. «15 POS Repor-…», another apostrophe): match by its number
@@ -74,7 +77,8 @@
     catch (e) { await py.loadPackage(['pandas', 'numpy', 'micropip']); await py.runPythonAsync("import micropip\nawait micropip.install('openpyxl')"); }
     return py;
   }
-  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py'];
+  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py', 'build_item_master.py'];
+  const REF = ['sfda_match.csv', 'sfda_details.jsonl', 'brand_companies.csv'];   // public reference data for the item master (py/ref/item-master)
 
   // files: [{path}] from report_files; fetchFile(path) -> ArrayBuffer; returns {name: rows}
   async function run(files, fetchFile, log, prog = () => {}) {
@@ -83,6 +87,8 @@
     try { P.runPython("import shutil, os\nfor d in ['/data','/out','/py']:\n    shutil.rmtree(d, ignore_errors=True)"); } catch (e) {}
     mk('/py'); mk('/out/platform'); mk(ROOT);
     for (const s of SCRIPTS) FS.writeFile('/py/' + s, await (await fetch('py/' + s, { cache: 'no-cache' })).text());
+    mk('/py/ref/item-master');
+    for (const s of REF) { try { const r = await fetch('py/ref/item-master/' + s, { cache: 'no-cache' }); if (r.ok) FS.writeFile('/py/ref/item-master/' + s, new Uint8Array(await r.arrayBuffer())); } catch (e) {} }
     let i = 0;
     for (const f of files) {
       prog('files', i / Math.max(files.length, 1));
@@ -122,6 +128,7 @@ except Exception as e:
     try { await step('Computing the supervisor view (3/4)…', 'build_supervisor_data.py', [ROOT, '/out/platform']); } catch (e) { log('Supervisor view skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the follow-up lists (4/4)…', 'build_tracking.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Follow-up lists skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the daily report cards (5/5)…', 'build_daily.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Daily cards skipped: ' + String(e.message || e).split('\n').pop()); }
+    try { await step('Building the item master (6/6)…', 'build_item_master.py', [ROOT, '/out/platform']); } catch (e) { log('Item master skipped: ' + String(e.message || e).split('\n').pop()); }
     prog('save', 0);
     const out = {};
     for (const n of FS.readdir('/out/platform')) if (n.endsWith('.json')) out[n.slice(0, -5)] = JSON.parse(FS.readFile('/out/platform/' + n, { encoding: 'utf8' }));
