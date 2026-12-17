@@ -87,13 +87,15 @@
     const head = headCard(c, D, chips);
     if (!D || !D.rows) return hero + head + P().emptyState('📊', L('No competition numbers yet', 'لسه مفيش أرقام للمسابقات'), L('Press “Update numbers now” in Reports once: it collects the sales of every competition item.', 'دوس «حدّث الأرقام دلوقتي» في التقارير مرة: هتجمع مبيعات كل أصناف المسابقات.'), P().can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null) + (canCfg ? cfgForm(c) : '');
     if (!codes(c).length) return hero + head + `<section class="card"><p class="note">⚠️ ${L('This competition has no items yet. Upload its scoring sheet or type the codes in the settings below.', 'المسابقة دي لسه من غير أصناف. ارفع شيت النقاط بتاعها أو اكتب الأكواد في الإعدادات تحت.')}</p></section>` + (canCfg ? cfgForm(c) : '');
-    const S = score(c, D);
+    const S = score(c, D); S.stale = isStale(c, D);
     return hero + head + rankCard(c, S) + (c.kind === 'points' ? catCard(c, S) : '') + itemsCard(c, S, D) + (canCfg ? cfgForm(c) : '');
   };
 
+  // the sales lines were collected for other items or dates than the settings now hold: «Update numbers now» is needed
+  function isStale(c, D) { const b = D && D.built && D.built[c.id]; return !!D && (!b || b.from !== c.from || (b.to || '') !== (c.to || '') || b.codes !== codes(c).length); }
   function headCard(c, D, chips) {
     const t = today(), live = !c.to || c.to >= t, left = c.to ? Math.round((new Date(c.to + 'T12:00:00') - new Date(t + 'T12:00:00')) / 864e5) : null;
-    const b = D && D.built && D.built[c.id], stale = D && (!b || b.from !== c.from || (b.to || '') !== (c.to || '') || b.codes !== codes(c).length);
+    const stale = isStale(c, D);
     const per_ = [['all', L('Whole competition', 'المسابقة كلها')], ['m', L('This month', 'الشهر ده')], ['7', L('Last 7 days', 'آخر ٧ أيام')], ['y', L('Last day', 'آخر يوم')]];
     return `<section class="card cptop">${chips}<h2><span>${live ? '🟢' : '⚪'} ${esc(c.name)}</span><small>${esc(c.co || '')}</small></h2>
       <div class="cppills"><span class="pill">📅 ${dlab(c.from)} → ${c.to ? dlab(c.to) : L('until it is stopped', 'مستمرة لحد ما تقف')}</span>
@@ -126,7 +128,7 @@
       ${S.list.length ? `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>#</th><th>${L('Pharmacist', 'الصيدلي')}</th>
         ${pts ? `<th class="num">${L('Points', 'النقاط')}</th><th class="num">${L('Item points', 'نقاط الأصناف')}</th><th class="num">${L('Bundle bonus', 'بونص التجميع')}</th>` : ''}
         <th class="num">${L('Value', 'القيمة')}</th><th class="num">${L('Units', 'العلب')}</th><th class="num">${L('Invoices', 'الفواتير')}</th><th class="num">${L('Share', 'النسبة من الفرع')}</th><th class="num">${L('Per selling day', 'لكل يوم بيع')}</th>
-        ${c.cust ? `<th class="num">${L('No mobile', 'من غير جوال')}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="empty">${L('No sales of these items in this period.', 'مفيش مبيعات للأصناف دي في الفترة دي.')}</p>`}
+        ${c.cust ? `<th class="num">${L('No mobile', 'من غير جوال')}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : S.stale ? `<p class="empty">⏳ ${L('Each pharmacist’s points show after “Update numbers now”: the items were saved after the last update.', 'نقاط كل صيدلي هتظهر بعد «حدّث الأرقام دلوقتي»: الأصناف اتحفظت بعد آخر تحديث.')}</p>${P().can('upload') ? `<div class="row" style="justify-content:center"><a class="btn sm" href="#reports">${L('Go to Reports', 'روح للتقارير')}</a></div>` : ''}` : `<p class="empty">${L('No sales of these items in this period.', 'مفيش مبيعات للأصناف دي في الفترة دي.')}</p>`}
       <p class="note">${L('Value = net without VAT, returns taken off. A return counts on the pharmacist who made it.', 'القيمة = الصافي من غير ضريبة والمرتجع مخصوم. المرتجع بيتحسب على الصيدلي اللي عمله.')}${pts ? L(' Points = units × item points (returns take points off) + bundle bonus per invoice (2 / 3 / 4 categories = +2 / +3 / +4). The company dashboard is the official rank.', ' النقاط = العلب × نقاط الصنف (المرتجع بيخصم) + بونص التجميع لكل فاتورة (٢ / ٣ / ٤ فئات = +٢ / +٣ / +٤). الترتيب الرسمي هو داشبورد الشركة.') : ''}</p></section>`;
   }
 
