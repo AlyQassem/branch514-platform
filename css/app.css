@@ -1685,3 +1685,12 @@ html[data-mode=night] .gchip.up{color:#5FD8CF}html[data-mode=night] .gchip.dn{co
 .catsmall{margin:-4px 4px 14px}
 .linkbtn{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
 #cats{scroll-margin-top:calc(var(--tbh,0px) + var(--jbh,0px) + 130px)}
+
+/* competitions page (17 Dec): settings fields in a grid, checkboxes and pills like the other cards */
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.cpchk{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;font-weight:600}
+.cpchk label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.cpchk input{width:18px;height:18px;accent-color:var(--acc)}
+.fld textarea{font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:8px 10px;width:100%;font-family:ui-monospace,monospace;resize:vertical}
+.cppills{display:flex;flex-wrap:wrap;gap:6px}
+.cptop .cpsel{margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
