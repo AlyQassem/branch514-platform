@@ -13,6 +13,7 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', area: 'M4 20V10m6 10V4m6 16v-7m4 7H2', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   more: 'M5 12h.01M12 12h.01M19 12h.01M5 6h14M5 18h14', branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
+  comp: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4m8-4h3a3 3 0 01-3 4M12 13v4m-4 3h8M10 17h4v3h-4z',
   cats: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',
   inv: 'M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21zM9 8h6M9 12h6M9 16h3', numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
   cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 10v4m12-4v4', was: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2', ins: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
@@ -49,14 +50,14 @@ const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
 // ---------- Permissions: role defaults, overridden per person by the admin (people.perms) ----------
-const PG_ALL = ['home', 'branch', 'daily', 'team', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'shifts', 'tasks'];
+const PG_ALL = ['home', 'branch', 'daily', 'team', 'comp', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'shifts', 'tasks'];
 const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقارير وتحديث الأرقام'], ['track', 'Log follow-up results', 'تسجيل نتيجة المتابعة'], ['callWorker', 'Call a worker on WhatsApp', 'استدعاء عامل على الواتس'],
   ['cfgOrders', 'Edit order rules', 'تعديل إعدادات الطلبية'], ['cfgTrack', 'Edit follow-up rules', 'تعديل إعدادات التراكينج'], ['cfgTargets', 'Set KPI targets', 'تحديد التارجت']];
 const ROLE_DEF = { pharmacist: new Set([...PG_ALL.filter(p => p !== 'area'), 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
 const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
 function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
 let mSheet = null;
-const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
+const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), comp: () => L('Avalon, Jamjoom, Skin Care: each pharmacist', 'أفالون وجمجوم والسكين كير: أداء كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
   cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
   orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
   reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), area: () => L('Daily stores & pharmacists Excel → red-flag tables and images', 'إكسل الفروع والصيادلة اليومي ← جداول ملوّنة وصور'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
@@ -84,7 +85,7 @@ function shell() {
   const cur = route();
   const nb = navBadges();
   const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}${nb[p] ? ' · ' + esc(nb[p].t) : ''}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span>${nb[p] ? `<em class="nbadge" dir="ltr">${esc(nb[p].n)}</em>` : ''}</a>`;
-  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
+  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team', 'comp'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
     [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
@@ -161,7 +162,7 @@ function home() {
   const staff = S.get().people.filter(p => p.active && isStaff(p));
   const calls = S.get().calls;
   // quick access: every page one tap away, coloured by its menu section
-  const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')],
+  const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')], ['comp', 'ov', L('Competitions: each pharmacist', 'المسابقات: أداء كل صيدلي')],
     ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')], ['inv', 'fu', L('Search invoices and customer profiles', 'دوّر على الفواتير وملف العميل')],
     ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
     ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
@@ -282,7 +283,7 @@ function tasks() {
 // ---------- Settings ----------
 function permsCard() {   // review 10 Dec: one card per user with switches grouped like the menu (was a wide table with vertical headers)
   const ppl = S.get().people.filter(p => p.active && p.role !== 'admin');
-  const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock'], 'st'],
+  const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team', 'comp'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock'], 'st'],
     [L('Admin', 'الإدارة'), ['reports', 'area', 'shifts', 'tasks'], 'ad'], [L('Actions', 'الصلاحيات الإضافية'), ACTS.map(a => a[0]), 'act']];
   const lbl = k => { const a = ACTS.find(x => x[0] === k); return a ? L(a[1], a[2]) : tn(k); };
   const sw = (p, k) => { const v = can(k, p), d = permDef(p.role, k); return `<label class="psw ${v !== d ? 'chg' : ''}"><input type="checkbox" name="${esc(p.id)}|${k}" ${v ? 'checked' : ''}><i></i><span>${ICON[k] ? svg(ICON[k]) : ''}${esc(lbl(k))}</span></label>`; };
@@ -370,7 +371,7 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
 // «Update numbers» progress: stages in run order with their share of the bar (rough time weights)
 const RUN_ST = [['engine', 12, ['Preparing the engine', 'تجهيز المحرك']], ['files', 16, ['Reading the reports', 'قراءة التقارير']], ['build_model', 22, ['Branch model', 'نموذج الفرع']],
   ['build_platform_data', 16, ['Platform numbers', 'أرقام المنصة']], ['build_supervisor_data', 5, ['Supervisor view', 'عين المشرف']], ['build_tracking', 14, ['Follow-up lists', 'قوايم المتابعة']],
-  ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['save', 5, ['Saving', 'الحفظ']]];
+  ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['build_competitions', 3, ['Competitions', 'المسابقات']], ['save', 5, ['Saving', 'الحفظ']]];
 const fmtEl = ms => { const s_ = Math.round(ms / 1000); return `${Math.floor(s_ / 60)}:${String(s_ % 60).padStart(2, '0')}`; };
 // redraw only the progress box (a full render replays the page animations and makes the screen flicker); also show % in the tab title
 const TITLE0 = document.title;
@@ -462,7 +463,8 @@ async function doRun() {
   clearInterval(runTick); runTick = setInterval(() => { const el = document.getElementById('runEl'); if (el && runP && !runP.done) el.textContent = fmtEl(Date.now() - runP.t0); }, 1000);
   try {
     const files = await S.listReports();
-    const out = await Reports.run(files, S.downloadReport, log, prog);
+    let extra = {}; try { if (window.compCfgForPy) extra['comp_cfg.json'] = await window.compCfgForPy(); } catch (e) { log('Competitions settings not read: ' + (e.message || e)); }
+    const out = await Reports.run(files, S.downloadReport, log, prog, extra);
     const asOf = (out.about && out.about[0] && (out.about[0].as_of || out.about[0].to)) || null;
     log(L('Saving results…', 'بيحفظ النتايج…'));
     await S.saveDatasets(out, asOf);
@@ -1753,7 +1755,7 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), shifts, tasks, settings };
+const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), shifts, tasks, settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div><div class="tickMark" aria-hidden="true"><div class="mk">${MARK}</div></div>`); const m = M(), r = route(), same = r === lastR && Date.now() - enterAt > 450; if (r !== lastR) enterAt = Date.now(); lastR = r; const y = window.scrollY;
   m.innerHTML = VIEWS[r]();
@@ -2034,7 +2036,7 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
   const a = e.target.closest && e.target.closest('#qk .qki'); if (a) qkHide(); });
 addEventListener('hashchange', () => qkPush(location.hash.slice(1)));
 window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
-window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render };   // helpers for js/daily.js
+window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState };   // helpers for js/daily.js
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));
   if (st === 'ready') { me = S.me(); beat(); } render(); });
