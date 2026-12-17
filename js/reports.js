@@ -77,11 +77,11 @@
     catch (e) { await py.loadPackage(['pandas', 'numpy', 'micropip']); await py.runPythonAsync("import micropip\nawait micropip.install('openpyxl')"); }
     return py;
   }
-  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py', 'build_item_master.py'];
+  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py', 'build_item_master.py', 'build_competitions.py'];
   const REF = ['sfda_match.csv', 'sfda_details.jsonl', 'brand_companies.csv'];   // public reference data for the item master (py/ref/item-master)
 
   // files: [{path}] from report_files; fetchFile(path) -> ArrayBuffer; returns {name: rows}
-  async function run(files, fetchFile, log, prog = () => {}) {
+  async function run(files, fetchFile, log, prog = () => {}, extra = {}) {
     prog('engine', 0); const P = await loadPy(log), FS = P.FS, ROOT = '/data/514 Analysis';
     const mk = d => { let cur = ''; for (const part of d.split('/').filter(Boolean)) { cur += '/' + part; try { FS.mkdir(cur); } catch (e) {} } };
     try { P.runPython("import shutil, os\nfor d in ['/data','/out','/py']:\n    shutil.rmtree(d, ignore_errors=True)"); } catch (e) {}
@@ -89,6 +89,7 @@
     for (const s of SCRIPTS) FS.writeFile('/py/' + s, await (await fetch('py/' + s, { cache: 'no-cache' })).text());
     mk('/py/ref/item-master');
     for (const s of REF) { try { const r = await fetch('py/ref/item-master/' + s, { cache: 'no-cache' }); if (r.ok) FS.writeFile('/py/ref/item-master/' + s, new Uint8Array(await r.arrayBuffer())); } catch (e) {} }
+    for (const [n, txt] of Object.entries(extra || {})) FS.writeFile('/py/ref/' + n, txt);   // settings from the platform (e.g. comp_cfg.json)
     let i = 0;
     for (const f of files) {
       prog('files', i / Math.max(files.length, 1));
@@ -129,6 +130,7 @@ except Exception as e:
     try { await step('Building the follow-up lists (4/4)…', 'build_tracking.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Follow-up lists skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the daily report cards (5/5)…', 'build_daily.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Daily cards skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the item master (6/6)…', 'build_item_master.py', [ROOT, '/out/platform']); } catch (e) { log('Item master skipped: ' + String(e.message || e).split('\n').pop()); }
+    if (extra && extra['comp_cfg.json']) { try { await step('Scoring the competitions (7/7)…', 'build_competitions.py', [ROOT, '/out/model.pkl', '/out/platform', '/py/ref/comp_cfg.json']); } catch (e) { log('Competitions skipped: ' + String(e.message || e).split('\n').pop()); } }
     prog('save', 0);
     const out = {};
     for (const n of FS.readdir('/out/platform')) if (n.endsWith('.json')) out[n.slice(0, -5)] = JSON.parse(FS.readFile('/out/platform/' + n, { encoding: 'utf8' }));
