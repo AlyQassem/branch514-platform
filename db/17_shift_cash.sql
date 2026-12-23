@@ -123,3 +123,5 @@ grant select, insert, update on public.shift_cash, public.cash_pickups to authen
 revoke all on function public.till_ok(), public.till_balance(int), public.till_locked(int, timestamptz), public.till_state(date), public.till_stamp() from public, anon;
 grant execute on function public.till_ok(), public.till_locked(int, timestamptz), public.till_state(date) to authenticated;
 commit;
+notify pgrst, 'reload schema';   -- the platform sees the new tables at once
+select 'Shift cash is ready ✓' as result;
