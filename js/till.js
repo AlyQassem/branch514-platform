@@ -91,25 +91,37 @@
 
   // typed vs SAP, per day × POS × pharmacist (admin only). The POS is inside the shift number: yymmddhhmm + 0514 + POS (2) + serial.
   // A SAP shift opened before 4 AM belongs to the shift of the day before (closing and re-opening around midnight).
-  function sapCard(rows, mon) { if (!admin() || !S.isCloud()) return ''; P().need(['shifts']); const X = P().DS().shifts; if (!Array.isArray(X) || !X.length) return '';
+  // Shared by the card below and the Excel / PDF report (js/till-export.js). One line per shift: st = ok | swap (cash short, network over by the
+  // same amount) | short | over | noTyped (in SAP only) | noSap (typed only) | wait (typed after the last day of the uploaded SAP report).
+  const TOL = 5;
+  function compare(rows, from, to, onlyPos) { const X = Array.isArray(P().DS().shifts) ? P().DS().shifts : [], sh = rows.filter(r => r.kind === 'shift');
     // the shift type is compared only when one pharmacist typed two types on the same day and POS: SAP can open several numbers in one shift
-    const types = {}; rows.forEach(r => { if (r.kind === 'shift' && r.slot) { const k = r.day + '|' + r.pos + '|' + r.person; (types[k] = types[k] || new Set()).add(r.slot); } });
+    const types = {}; sh.forEach(r => { if (r.slot) { const k = r.day + '|' + r.pos + '|' + r.person; (types[k] = types[k] || new Set()).add(r.slot); } });
     const split = (k, f) => types[k] && types[k].size > 1 ? k + '|' + (f(SLOTS.filter(s => types[k].has(s[0]))) || '') : k;
-    const key = (d, p, k) => d + '|' + p + '|' + k, typed = {}, sap = {}, byPos = Object.fromEntries(S.get().people.filter(p => p.pos).map(p => [p.pos, p.id]));
-    rows.filter(r => r.kind === 'shift').forEach(r => { const k = split(key(r.day, r.pos, r.person), () => r.slot), o = typed[k] = typed[k] || [0, 0]; o[0] += +r.cash; o[1] += +r.card; });
-    const first = rows.filter(r => r.kind === 'shift').map(r => r.day).sort()[0]; if (!first) return '';
-    let last = ''; X.forEach(x => { const no = String(x.shift_no || ''), p = +no.slice(14, 16), k = byPos[x.pharmacist], t = String(x.opened || '').replace('T', ' ').slice(0, 16); if (no.length < 17 || !k || ![1, 2].includes(p) || t.length < 16) return;
+    const key = (d, p, k) => d + '|' + p + '|' + k, inR = (d, p) => d >= from && d <= to && (!onlyPos || p === onlyPos), typed = {}, sap = {}, byPos = Object.fromEntries(S.get().people.filter(p => p.pos).map(p => [p.pos, p.id]));
+    sh.filter(r => inR(r.day, r.pos)).forEach(r => { const k = split(key(r.day, r.pos, r.person), () => r.slot), o = typed[k] = typed[k] || { cash: 0, card: 0, slots: new Set(), notes: [] }; o.cash += +r.cash; o.card += +r.card; if (r.slot) o.slots.add(r.slot); if (r.note) o.notes.push(r.note); });
+    const first = sh.map(r => r.day).sort()[0] || ''; let last = '';   // days before the first typed shift are not «missing»
+    X.forEach(x => { const no = String(x.shift_no || ''), p = +no.slice(14, 16), k = byPos[x.pharmacist] || x.pharmacist, t = String(x.opened || '').replace('T', ' ').slice(0, 16); if (no.length < 17 || !k || ![1, 2].includes(p) || t.length < 16) return;
       const d0 = P().pDate(t); d0.setHours(d0.getHours() - 4); const d = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`; if (d > last) last = d;
-      if (d < first || d.slice(0, 7) !== mon || (pos && p !== pos)) return; const h = d0.getHours() + 4 + d0.getMinutes() / 60, sk = split(key(d, p, k), xs => ([...xs].reverse().find(s => s[4] <= h + 1.5) || xs[0])[0]), o = sap[sk] = sap[sk] || [0, 0]; o[0] += +x.cash || 0; o[1] += +x.cards || 0; });
-    const ks = [...new Set([...Object.keys(typed).filter(k => k.slice(0, 10) <= last), ...Object.keys(sap)])].sort().reverse(); if (!ks.length) return '';
+      if (!first || d < first || !inR(d, p)) return; const h = d0.getHours() + 4 + d0.getMinutes() / 60, sk = split(key(d, p, k), xs => ([...xs].reverse().find(s => s[4] <= h + 1.5) || xs[0])[0]), o = sap[sk] = sap[sk] || { cash: 0, card: 0, nos: [] }; o.cash += +x.cash || 0; o.card += +x.cards || 0; o.nos.push(no); });
+    const list = [...new Set([...Object.keys(typed), ...Object.keys(sap)])].sort().map(k => { const [day, p, person, sl] = k.split('|'), a = typed[k], b = sap[k], o = { day, pos: +p, person, split: sl || '', slot: sl || (a && a.slots.size === 1 ? [...a.slots][0] : ''), notes: a ? a.notes.join(' · ') : '', nos: b ? b.nos : [] };
+      if (a) { o.tCash = r2(a.cash); o.tCard = r2(a.card); } if (b) { o.sCash = r2(b.cash); o.sCard = r2(b.card); }
+      if (!a) o.st = 'noTyped'; else if (!b) o.st = day > last ? 'wait' : 'noSap';
+      else { o.dCash = r2(a.cash - b.cash); o.dCard = r2(a.card - b.card); o.net = r2(o.dCash + o.dCard); o.st = Math.abs(o.net) > TOL ? (o.net < 0 ? 'short' : 'over') : Math.abs(o.dCash) > TOL ? 'swap' : 'ok'; }
+      return o; }).sort((x, y) => x.day.localeCompare(y.day) || 'men'.indexOf(x.slot) - 'men'.indexOf(y.slot) || x.pos - y.pos);
+    return { list, last }; }
+  window.tillKit = { compare, who, slotT, posN, num, r2, TOL, get T() { return T; }, get mon() { return ym || today().slice(0, 7); }, get pos() { return pos; } };
+
+  function sapCard(rows, mon) { if (!admin() || !S.isCloud()) return ''; P().need(['shifts']); const X = P().DS().shifts; if (!Array.isArray(X) || !X.length) return '';
+    const { list, last } = compare(rows, mon + '-01', mon + '-31', pos), ks = list.filter(o => o.st !== 'wait').reverse(); if (!ks.length) return '';
     const df = v => `<td class="num ${Math.abs(v) <= 5 ? '' : v < 0 ? 'neg' : 'posi'}">${v > 0 ? '<bdi dir="ltr">+' + m2(v) + '</bdi>' : N(v)}</td>`;
     return `<section class="card"><h2><span>⚖️ ${L('Typed vs SAP', 'المكتوب مقابل الساب')}</span><small>${L('SAP report up to ', 'تقرير الساب لحد ')}<bdi>${dm(last)}</bdi></small></h2>
       <p class="note">${L('Typed minus SAP. Look at the net: cash short with the same amount over on the network means a card sale was entered as cash, not missing money.', 'المكتوب ناقص الساب. بص على الصافي: كاش ناقص وقصاده نفس المبلغ زيادة في الشبكة معناه عملية شبكة اتسجلت كاش، مش فلوس ناقصة.')}</p>
       <div class="scroll"><table class="tl-pk"><thead><tr><th>${L('Shift', 'الشيفت')}</th><th class="num">${L('Cash', 'كاش')}</th><th class="num">${L('Network', 'شبكة')}</th><th class="num">${L('Net', 'الصافي')}</th></tr></thead><tbody>
-      ${ks.map(k => { const [d, p, w, sl] = k.split('|'), a = typed[k], b = sap[k], lab = `<td><bdi>${dm(d)}</bdi> · ${posN(p)}<br><small class="note">${esc(who(w))}${sl ? ' · ' + slotT(sl) : ''}</small></td>`;
-        if (!a) return `<tr>${lab}<td colspan="3" class="neg">${L('In SAP, not typed here', 'على الساب ومش متسجل هنا')} · ${N(r2(b[0]))} / ${N(r2(b[1]))}</td></tr>`;
-        if (!b) return `<tr>${lab}<td colspan="3">${L('Not found in SAP', 'مش موجود على الساب')}</td></tr>`;
-        const c = r2(a[0] - b[0]), n = r2(a[1] - b[1]); return `<tr>${lab}${df(c)}${df(n)}${df(r2(c + n))}</tr>`; }).join('')}</tbody></table></div></section>`; }
+      ${ks.map(o => { const lab = `<td><bdi>${dm(o.day)}</bdi> · ${posN(o.pos)}<br><small class="note">${esc(who(o.person))}${o.split ? ' · ' + slotT(o.split) : ''}</small></td>`;
+        if (o.st === 'noTyped') return `<tr>${lab}<td colspan="3" class="neg">${L('In SAP, not typed here', 'على الساب ومش متسجل هنا')} · ${N(o.sCash)} / ${N(o.sCard)}</td></tr>`;
+        if (o.st === 'noSap') return `<tr>${lab}<td colspan="3">${L('Not found in SAP', 'مش موجود على الساب')}</td></tr>`;
+        return `<tr>${lab}${df(o.dCash)}${df(o.dCard)}${df(o.net)}</tr>`; }).join('')}</tbody></table></div></section>`; }
 
   // a redraw while a form is open (numbers that finished loading, day/night button) must not lose what was typed
   const keep = e => { const f = e.target.closest && e.target.closest('.tl-form'); if (f && form) form.typed = Object.fromEntries(new FormData(f)); };
@@ -133,7 +145,7 @@
         <div class="row tl-flt"><label class="fld">${L('Month', 'الشهر')}<select id="tlMon">${mons.map(m => `<option value="${m}" ${m === mon ? 'selected' : ''}>${esc(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString(L('en-GB', 'ar-EG-u-nu-latn'), { month: 'long', year: 'numeric' }))}</option>`).join('')}</select></label>
         ${seg('pos', [[0, L('Both', 'الاتنين')], [1, 'POS 1'], [2, 'POS 2']], pos)}${seg('view', [['days', L('By day', 'بالأيام')], ['list', L('Shift by shift', 'شيفت شيفت')]], view)}</div>
         ${rows.length ? (view === 'days' ? daysTable(rows) : listTable(rows)) : `<p class="empty">${L('Nothing recorded this month yet.', 'لسه مفيش حاجة متسجلة الشهر ده.')}</p>`}</section>`
-      + pickups(pk) + sapCard(rows, mon);
+      + pickups(pk) + (window.tillReport && admin() ? window.tillReport() : '') + sapCard(rows, mon);
   };
 
   const left = () => { const f = document.getElementById('fPick'), o = document.getElementById('tlLeft'); if (!f || !o) return; const p = f.elements.pos.value, a = num(f.elements.amount.value); if (!p) { o.textContent = L('Choose the POS first.', 'اختار الجهاز الأول.'); return; }
