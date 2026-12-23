@@ -1345,7 +1345,7 @@ const TR = { 'الكل': 'All', 'كل الأدوية المزمنة': 'All chron
   'الدكتور وقف أو غيّر العلاج': 'Therapy stopped or changed by the physician', 'الوصفة منتهية': 'Prescription expired', 'التأمين انتهى': 'Insurance coverage ended',
   'رقم العميل على فاتورة الصرف': 'From the customer mobile on the dispensing invoice', 'نفس الهوية في وصفة تانية': 'Same national ID on another prescription', 'اتسجل من الفريق': 'Entered by the team',
   'عميل كاش': 'Cash customer', 'وصفتي': 'Wasfaty', 'تأمين': 'Insurance', 'الاسم كامل': 'full name', 'الأول والأخير': 'first and last name', 'رد بـ 1 على الواتساب': 'Replied 1 on WhatsApp', 'رد بـ 2 على الواتساب': 'Replied 2 on WhatsApp', 'من مساعد الرقم': 'from the number finder', 'رقم اتعدل يدوي': 'mobile edited manually',
-  'صرفة واحدة · شهري': 'Single dispense · monthly', 'أدوية تانية': 'Other medicines', '✅ سنسور مفتوح': '✅ Sensor open', '✅ إنسولين مفتوح': '✅ Insulin open', '✅ أدوية تانية مفتوحة': '✅ Other medicines open', 'الإجمالي': 'Total', 'كاش': 'Cash', 'تأمين': 'Insurance', 'سنسور (9 = 90 يوم)': 'CGM sensor (9 = 90 days)' };
+  'صرفة واحدة · شهري': 'Single dispense · monthly', 'أدوية تانية': 'Other medicines', 'الأصناف لسه متقرتش': 'Open items not read yet', '❔ الأصناف لسه متقرتش': '❔ Open items not read', '✅ سنسور مفتوح': '✅ Sensor open', '✅ إنسولين مفتوح': '✅ Insulin open', '✅ أدوية تانية مفتوحة': '✅ Other medicines open', 'الإجمالي': 'Total', 'كاش': 'Cash', 'تأمين': 'Insurance', 'سنسور (9 = 90 يوم)': 'CGM sensor (9 = 90 days)' };
 const tv = x => { if (AR() || x == null) return x; const t = String(x); if (TR[t] || TR[t.trim()]) return TR[t] || TR[t.trim()];
   if (t.includes(' · ')) return t.split(' · ').map(tv).join(' · '); const m = /^من (\d+) إعادة صرف$/.exec(t); return m ? `From ${m[1]} refills` : t; };
 // phone finder: same name (first + last) with a mobile in the other follow-up lists
@@ -1440,7 +1440,7 @@ function trkState(k, rows) {
   return { info, opt, nid, expired, newPh, badPh, badNum, loc, dlv, cov, covItem, covM };
 }
 function trkRows(k, allR = false) {
-  const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw), bo = k === 'was' ? botOpenMap() : {};
+  const raw = DS['trk_' + k] || [], c = tcfg(k), today = todayStr(), now = new Date(), st = trkState(k, raw), bo = k === 'was' ? botOpenMap() : {}, br = k === 'was' ? botReadMap() : {};
   let rows = [];
   for (const r0 of raw) {
     const r = { ...r0 };
@@ -1464,7 +1464,7 @@ function trkRows(k, allR = false) {
       r.cls = r.prio === 3 ? 'bad' : r.prio <= 1 ? 'hot' : r.prio === 2 ? 'hot' : 'ok';
       r.sort = [r.prio === 0 ? 4 : r.prio, +opens];
       r.pk = r.pid;
-      if (bo[r.key]) botMark(r, bo[r.key]);
+      if (bo[r.key]) botMark(r, bo[r.key]); else if (br[r.key] && !(rowT('was', r) > Date.parse(br[r.key].at))) openMark(r, br[r.key]);
     } else {
       const om = st.covM[r.pkey] || st.covM[r.key]; if (om) { r.monthsAuto = r.months; r.months = om; r.covSet = 'me'; }   // cycle set by a pharmacist (kept for the patient)
       const cy = { 1: c.c1, 2: c.c2, 3: c.c3 }[r.months] || c.c1, rj = (st.info[r.key] || {}).rej, next = rj ? pDate(rj) : addD(r.first, cy);   // Rejected: due on the chosen day
@@ -1516,7 +1516,7 @@ function trkChips(k, rows) {
   else {
     const grp = [...new Set(rows.flatMap(r => (r.group || '').split(' · ').filter(Boolean)))].filter(g => !['سكر', 'ضغط وقلب', 'دهون'].includes(g)).sort();
     defs = [['all', 'الكل', () => true]];
-    if (k === 'was') defs.push(['bot', '🤖 مفتوحة على وصفتي', r => r.botOpen], ['op:سنسور', '✅ سنسور مفتوح', r => hasOpen(r, 'سنسور')], ['op:إنسولين', '✅ إنسولين مفتوح', r => hasOpen(r, 'إنسولين')], ['op:تانية', '✅ أدوية تانية مفتوحة', r => hasOpen(r, 'أدوية تانية')],
+    if (k === 'was') defs.push(['bot', '🤖 مفتوحة على وصفتي', r => r.botOpen], ['op:سنسور', '✅ سنسور مفتوح', r => hasOpen(r, 'سنسور')], ['op:إنسولين', '✅ إنسولين مفتوح', r => hasOpen(r, 'إنسولين')], ['op:تانية', '✅ أدوية تانية مفتوحة', r => hasOpen(r, 'أدوية تانية')], ['op:unread', '❔ الأصناف لسه متقرتش', r => !!r.openUnread],
       ['إنسولين', 'إنسولين', r => wasKind(r, 'إنسولين')], ['سنسور', 'سنسور', r => wasKind(r, 'سنسور')]);
     defs.push(['سكر', 'سكر', r => (r.group || '').includes('سكر')], ['ضغط وقلب', 'ضغط', r => (r.group || '').includes('ضغط')], ['دهون', 'دهون', r => (r.group || '').includes('دهون')],
       ...grp.map(g => [g, g, r => (r.group || '').includes(g)]));
@@ -1568,8 +1568,8 @@ const OPEN_NOTE = '🤖 مفتوحة على المنصة';
 // Dr Ali 23 Dec: a prescription belongs to a type by the items that are OPEN inside it now (read by the bot), not by what was dispensed before.
 // The bot may send brand names or the generic names Wasfaty shows, so both are listed. First match wins: [type, group, test]
 const OPEN_CLS = [
-  ['', '', /\b(needles?|insulin syringes?|lancets?|test strips?|swabs?|glucagon)\b/i],
-  ['سنسور', 'سكر', /(dexcom|libre|\bcgm\b|glucose monitor).*sensor|sensor.*(dexcom|libre|\bcgm\b|glucose)|continuous glucose monitor(?!.*(reader|receiver|transmitter))/i],
+  ['', '', /\b(needles?|insulin syringes?|lancets?|lancing|strips?|swabs?|glucometers?|glucose meters?|readers?|receivers?|transmitters?|glucagon)\b/i],
+  ['سنسور', 'سكر', /dexcom|libre|\bsensors?\b|\bcgm\b|continuous glucose monitor/i],
   ['', 'سكر', /mounjaro|ozempic|rybelsus|wegovy|saxenda|victoza|trulicity|tirzepatide|semaglutide|liraglutide|dulaglutide/i],
   ['إنسولين', 'سكر', /\binsulin\b|lantus|toujeo|tresiba|ryzodeg|novorapid|novomix|humalog|humulin|mixtard|insulatard|actrapid|apidra|levemir|basaglar|abasaglar|fiasp|soliqua|xultophy/i],
   ['', 'سكر', /metformin|glucophage|gliclazide|glimepiride|glibenclamide|\w*gliptin|\w*gliflozin|pioglitazone|januvia|janumet|galvus|jardiance|synjardy|forxiga|xigduo|trajenta|jentadueto|diamicron|amaryl/i],
@@ -1582,17 +1582,23 @@ const openCls = n => { const c = OPEN_CLS.find(x => x[2].test(n)); return c ? { 
 const openParts = x => (Array.isArray(x) ? x : String(x || '').split(/\s*\|\s*/)).map(y => String(y == null ? '' : y).trim()).filter(Boolean);
 function botOpenMap() { const last = {}, out = {}; for (const a of TA.was || []) if (!last[a.row_key] || a.at >= last[a.row_key].at) last[a.row_key] = a;
   for (const a of Object.values(last)) if (a.by_key === 'wasbot' && !a.status && String(a.note || '').startsWith(OPEN_NOTE) && Date.now() - Date.parse(a.at) < 7 * dayMs) out[a.row_key] = a; return out; }
+// type, group and stock warning from the items the bot read open; false when they were not read
+function openMark(r, a) {
+  const op = openParts((a.extra || {}).open_items); if (!op.length) return false;
+  const cl = op.map(openCls), has = z => cl.some(q => q.kind === z);
+  r.openItems = op.join(' | '); r.openKinds = ['سنسور', 'إنسولين'].filter(has); if (cl.some(q => !q.kind)) r.openKinds.push('أدوية تانية');
+  r.kind = r.openKinds.join(' · '); r.group = [...new Set(cl.map(q => q.group).filter(Boolean))].sort().join(' · ');
+  if (r.short) r.short = openParts(r.short).filter(n => { const q = openCls(n); return cl.some(z => z.kind === q.kind && z.group === q.group); }).join(' | ');
+  return true;
+}
+// the bot's newest check per Rx (max 7 days): its open items still give the type after the team logs a call
+function botReadMap() { const last = {}, out = {}; for (const a of TA.was || []) if (a.by_key === 'wasbot' && (!last[a.row_key] || a.at >= last[a.row_key].at)) last[a.row_key] = a;
+  for (const a of Object.values(last)) if (!a.status && String(a.note || '').startsWith(OPEN_NOTE) && Date.now() - Date.parse(a.at) < 7 * dayMs) out[a.row_key] = a; return out; }
 function botMark(r, a) { const old = Date.now() - Date.parse(a.at) > 3 * dayMs;
   r.botOpen = true; r.botAt = a.at; r.prio = 1; r.cls = old ? 'ok' : 'hot'; r.held = r.held && !!r.heldTxt && r.heldTxt === L('Asked not to be called', 'مش عايز اتصالات');
   r.when = old ? L(`Open on Wasfaty · bot check ${fmtDT(new Date(a.at))} (needs a new check)`, `مفتوحة على وصفتي · فحص البوت ${fmtDT(new Date(a.at))} (محتاجة فحص جديد)`) : L(`✅ Open on Wasfaty now · bot ${fmtDT(new Date(a.at))}`, `✅ مفتوحة على وصفتي دلوقتي · البوت ${fmtDT(new Date(a.at))}`);
   const x = a.extra || {}; if (+x.open_value > 0) r.openVal = +x.open_value;
-  const op = openParts(x.open_items);
-  if (op.length) {   // the type, the group and the stock warning follow the open items only
-    const cl = op.map(openCls), has = z => cl.some(q => q.kind === z);
-    r.openItems = op.join(' | '); r.openKinds = ['سنسور', 'إنسولين'].filter(has); if (cl.some(q => !q.kind)) r.openKinds.push('أدوية تانية');
-    r.kind = r.openKinds.join(' · '); r.group = [...new Set(cl.map(q => q.group).filter(Boolean))].sort().join(' · ');
-    if (r.short) r.short = openParts(r.short).filter(n => { const q = openCls(n); return cl.some(z => z.kind === q.kind && z.group === q.group); }).join(' | ');
-  }
+  if (!openMark(r, a)) { r.openUnread = true; r.kind = ''; r.group = ''; }   // «Automation» 23 Dec: not read = say so, never guess from the last dispense
   r.sort = [0, -(r.openVal || r.cycle_value || 0)]; }   // all bot-open Rx: highest value first (open items value when the bot sends it)
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
@@ -1706,8 +1712,8 @@ function trkRow(k, r) {
     meta = [(r.invoices ? cpy(L('Invoice', 'فاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].filter(Boolean).join(' · ');
     msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + '\n\n✅ نجهزه لك؟ ردّ بـ *1*.\n🚫 لإيقاف رسائلنا: ردّ بـ *2*.\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍';
   } else if (k === 'was') {
-    tags = `${r.botOpen ? `<span class="pill botpill">🤖 ${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.botOpen && !r.openItems ? `<span class="pill soft">❔ ${L('type from the last dispense, open items not read', 'النوع من آخر صرفة، الأصناف المفتوحة لسه ماتقرتش')}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
-    sub = (r.openItems ? `<b>${L('Still open: ', 'المفتوح: ')}</b>` + esc(r.openItems) : esc(r.items)) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
+    tags = `${r.botOpen ? `<span class="pill botpill">🤖 ${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.openUnread ? `<span class="pill soft">❔ ${L('open items not read yet', 'الأصناف لسه متقرتش')}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
+    sub = (r.openItems ? `<b>${L('Still open: ', 'المفتوح: ')}</b>` + esc(r.openItems) : r.openUnread && r.items ? `${L('Last dispense (not what is open now): ', 'آخر صرفة (مش المفتوح دلوقتي): ')}${esc(r.items)}` : esc(r.items)) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
     meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), (r.anchor ? (r.fromFull ? L(`last dispense ${esc(r.anchor)}`, `آخر صرفة ${esc(r.anchor)}`) : L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`)) : '')].filter(Boolean).join(' · ');
     msg = rxMsg('was', r);
   } else {
@@ -1742,9 +1748,9 @@ function trkRow(k, r) {
     <p class="note">${L('Used for this card until the data brings a number by itself.', 'بيتستخدم للكارت ده لحد ما البيانات تجيب الرقم لوحدها.')}</p></form>` : '';
   const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''}`.toLowerCase();
   const T = custTier(k, r), exp = trkExp.has(r.key) || open || phEdit === r.key || phOpen === r.key;
-  const kindTxt = k === 'cash' ? tv(r.segment) : k === 'was' ? tv(r.kind || '') : r.company;
+  const kindTxt = k === 'cash' ? tv(r.segment) : k === 'was' ? tv(r.openUnread ? 'الأصناف لسه متقرتش' : r.kind || '') : r.company;
   const full = [r.name, ph && `${L('Mobile', 'الجوال')}: ${ph}`, kindTxt && `${L('Type', 'النوع')}: ${kindTxt}${r.group ? ' · ' + tv(r.group) : ''}`, `${L('Class', 'الفئة')}: ${T.lab.replace(/^\S+\s/, '')} · ${T.times}${T.rate ? ' · ' + T.rate : ''}`,
-    r.when, r.items && `${L('Items', 'الأصناف')}: ${r.openItems || r.items}`, r.ref && `${L('Rx', 'الوصفة')}: ${r.ref}`, (r.pid || r.nid) && `${L('ID', 'الهوية')}: ${r.pid || r.nid}`, r.appr && `${L('Approval', 'الموافقة')}: ${r.appr}`,
+    r.when, r.items && `${r.openUnread ? L('Last dispense', 'آخر صرفة') : L('Items', 'الأصناف')}: ${r.openItems || r.items}`, r.ref && `${L('Rx', 'الوصفة')}: ${r.ref}`, (r.pid || r.nid) && `${L('ID', 'الهوية')}: ${r.pid || r.nid}`, r.appr && `${L('Approval', 'الموافقة')}: ${r.appr}`,
     r.invoices && `${L('Invoice', 'الفاتورة')}: ${r.invoices}`, r.loc && `${L('Location', 'الموقع')}: ${r.loc}`, T.tot && `${L('Total with us', 'إجمالي مشترياته عندنا')}: ${nf(T.tot)} ${L('SAR', 'ريال')}`].filter(Boolean).join('\n');
   const val = k === 'was' ? (r.openVal || r.cycle_value) : k === 'cash' ? r.value_last : r.value;
   let lt = r.late == null ? null : r.late, wl = '';
