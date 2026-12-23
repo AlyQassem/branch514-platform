@@ -99,7 +99,14 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
     },
     async adminSetPassword(key, pw) { chk(await sb.rpc('admin_set_password', { p_key: key, p_pass: pw })); },
     async changePassword(pw) { chk(await sb.auth.updateUser({ password: pw })); },
-    async signOut(scope = 'local') { if (sb) await sb.auth.signOut({ scope }); myKey = null; },   // 'local' = this device only, 'global' = every device
+    // 'local' = this device only, 'global' = every device. On a weak connection the server call can hang (Dr Ali 23 Dec: could not
+    // sign out in the phone app), so this device is signed out after a short wait anyway. Returns false when the server did not confirm.
+    async signOut(scope = 'local') {
+      let ok = true;
+      if (sb) { const r = await Promise.race([sb.auth.signOut({ scope }).catch(error => ({ error })), new Promise(res => setTimeout(() => res({ error: 'timeout' }), scope === 'local' ? 2500 : 10000))]); ok = !r.error; }
+      if (sb && (ok || scope === 'local')) try { for (const k of Object.keys(localStorage)) if (/^sb-.+-auth-token/.test(k)) localStorage.removeItem(k); } catch (e) {}
+      if (ok || scope === 'local') myKey = null;
+      return ok; },
     async touchSeen(deviceId, device, page) { if (!cloud || !myKey) return; try { await sb.rpc('touch_seen', { p_device_id: deviceId, p_device: device, p_page: page }); } catch (x) {} },
     // admin «system check» (10 Dec): which db/*.sql files are applied, probed read-only
     async health() { if (!cloud) return null;
