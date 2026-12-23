@@ -43,6 +43,7 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
   const demoLoad = () => { try { db = JSON.parse(localStorage.getItem(KEY)) || clone(SEED); } catch (e) { db = clone(SEED); } };
   const demoSave = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 
+  const demoTill = () => { try { const d = JSON.parse(localStorage.getItem('p514_till')); if (d && d.shift_cash) return d; } catch (e) {} return { shift_cash: [], cash_pickups: [] }; };
   const chk = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   // Supabase returns at most 1000 rows per request, so long tables are read page by page (make() builds a fresh query)
   async function pages(make) { const out = []; for (let from = 0; ; from += 1000) { const r = chk(await make().range(from, from + 999)); out.push(...r); if (r.length < 1000) return out; } }
@@ -108,11 +109,11 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       out['09'] = await q('people', 'perms'); const wb = await q('people', 'key', b => b.eq('key', 'wasbot')); out['10'] = wb.ok ? (wb.rows.length ? { ok: true } : { ok: false, err: 'no wasbot person' }) : wb;
       { const r = await sb.rpc('has_perm', { p: 'upload' }); out['16'] = r.error ? { ok: false, err: r.error.message } : { ok: true }; }
       const j = await q('bot_jobs', 'id'), st = await q('bot_status', '*'); out['11'] = j.ok && st.ok ? { ok: true } : (j.ok ? st : j);
-      out['12'] = await q('tracking_actions', 'extra'); out['13'] = await q('bot_phones', 'pkey'); out['15'] = await q('user_seen', 'key');
+      out['12'] = await q('tracking_actions', 'extra'); out['13'] = await q('bot_phones', 'pkey'); out['15'] = await q('user_seen', 'key'); out['17'] = await q('shift_cash', 'id');
       return out; },
     // weekly backup (10 Dec): everything that can't be rebuilt from the report files → one JSON file on the admin's device
     async backup(progress) { if (!cloud) return null;
-      const T = ['people', 'roster_rotation', 'roster_overrides', 'roster_away', 'tasks', 'task_done', 'call_templates', 'tracking_actions', 'bot_phones', 'bot_jobs', 'report_files', 'report_types', 'user_seen'];
+      const T = ['people', 'roster_rotation', 'roster_overrides', 'roster_away', 'tasks', 'task_done', 'call_templates', 'tracking_actions', 'bot_phones', 'bot_jobs', 'report_files', 'report_types', 'user_seen', 'shift_cash', 'cash_pickups'];
       const out = { app: 'branch514-platform', made_at: new Date().toISOString(), made_by: myKey, tables: {}, skipped: {} };
       const all = async (t, cols = '*', f) => { const rows = []; for (let from = 0; ; from += 1000) { let b = sb.from(t).select(cols).range(from, from + 999); if (f) b = f(b); const r = await b; if (r.error) throw r.error; rows.push(...(r.data || [])); if (!r.data || r.data.length < 1000) break; } return rows; };
       for (const t of T) { if (progress) progress(t); try { out.tables[t] = await all(t); } catch (e) { out.skipped[t] = e.message || String(e); } }
@@ -211,6 +212,24 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       if (db.done[k]) chk(await sb.from('task_done').delete().eq('task', tid).eq('day', day));
       else chk(await sb.from('task_done').insert({ task: tid, day, by_key: by }));
       await cloudLoad(); },
+    // shift cash + collector pickups (db/17_shift_cash.sql); demo mode keeps them in this browser with the same rules
+    async tillState(from) {
+      if (cloud) return chk(await sb.rpc('till_state', { p_from: from }));
+      const D = demoTill(), out = { rows: [], pickups: D.cash_pickups.filter(x => !x.void).reverse().map(x => ({ id: x.id, pos: x.pos, at: x.taken_at, amount: x.amount, before: x.bal_before, collector: x.collector, by: x.by_key, note: x.note, can: true })), pos: {} };
+      for (const p of [1, 2]) { const pk = D.cash_pickups.filter(x => x.pos === p && !x.void), got = pk.reduce((a, x) => a + x.amount, 0), l = pk[pk.length - 1]; let upto = 0;
+        for (const s of D.shift_cash.filter(x => x.pos === p && !x.void).sort((a, b) => (b.kind === 'open') - (a.kind === 'open') || a.day.localeCompare(b.day) || a.created_at.localeCompare(b.created_at))) {
+          upto += s.cash; out.rows.push({ ...s, left: upto <= got ? 0 : upto - s.cash >= got ? s.cash : upto - got, edits: 0, can: true }); }
+        out.pos[p] = { bal: upto - got, at: l ? l.taken_at : null, last: l ? l.amount : null, left: l ? l.bal_before - l.amount : null, collector: l ? l.collector : null, open: D.shift_cash.some(x => x.pos === p && x.kind === 'open' && !x.void) }; }
+      out.rows.sort((a, b) => a.day.localeCompare(b.day)); return out;
+    },
+    async tillSave(table, row) {
+      if (!cloud) { const D = demoTill(), i = D[table].findIndex(x => x.id === row.id), bal = p => D.shift_cash.filter(x => x.pos === p && !x.void).reduce((a, x) => a + x.cash, 0) - D.cash_pickups.filter(x => x.pos === p && !x.void).reduce((a, x) => a + x.amount, 0);
+        if (i >= 0) D[table][i] = { ...D[table][i], ...row }; else D[table].push({ ...row, id: 'd' + Date.now(), by_key: 'demo', created_at: new Date().toISOString(), ...(table === 'cash_pickups' ? { bal_before: bal(row.pos) } : {}) });
+        return localStorage.setItem('p514_till', JSON.stringify(D)); }
+      const { id, ...r } = row; if (!id) return void chk(await sb.from(table).insert(r));
+      if (!chk(await sb.from(table).update(r).eq('id', id).select('id')).length) throw new Error('locked');   // the database refused silently: the collector has been since
+    },
+    async tillVoid(table, id) { return this.tillSave(table, { id, void: true }); },
     // task list (Tasks page). x: {id?, icon, title:{en,ar,..}, who, every, due}
     async saveTask(x) {
       if (!cloud) { const i = db.tasks.findIndex(q => q.id === x.id); if (i < 0) db.tasks.push({ ...x, id: 't' + Date.now(), created: new Date().toISOString() }); else db.tasks[i] = { ...db.tasks[i], ...x }; return demoSave(); }
