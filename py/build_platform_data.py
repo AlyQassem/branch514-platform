@@ -181,16 +181,16 @@ fu = pat[pat.follow_up != "-"].groupby("follow_up").agg(patients=("PatientId", "
 dump("patients", [{"status": FU.get(x.follow_up, x.follow_up), "order": list(FU).index(x.follow_up) if x.follow_up in FU else 9,
                    "patients": x.patients, "chronic": x.chronic, "value": x.value} for _, x in fu.iterrows()])
 ST = {"Out of stock · selling": "ناقص وبيتباع", "Reorder · under 7 days": "يطلب · أقل من 7 أيام", "Negative stock": "رصيد بالسالب",
-      "No sale in 60 days": "راكد 60 يوم", "Overstock · over 120 days": "زيادة · أكتر من 120 يوم", "OK": "سليم"}
+      "No sale in 60 days": "راكد 60 يوم", "Overstock · over 120 days": "زيادة · أكتر من 120 يوم", "OK": "سليم", "Healthy": "سليم"}
 dump("stock_status", [{"status": ST.get(x.stock_status, x.stock_status), "items": x["items"], "units": x.units, "value": x.est_value}
                       for _, x in M["stock_summary"].iterrows()])
 items = M["items"]
 acts = []
-for grp, df in [("Out of stock · selling", items[items.stock_status == "Out of stock · selling"].sort_values("qty_last30", ascending=False).head(60)),
-                ("Reorder · under 7 days", items[items.stock_status == "Reorder · under 7 days"].sort_values("days_cover").head(60)),
-                ("Negative stock", items[items.stock_status == "Negative stock"].sort_values("stock").head(40)),
-                ("No sale in 60 days", items[items.stock_status == "No sale in 60 days"].sort_values("stock_value_est", ascending=False).head(40)),
-                ("Overstock · over 120 days", items[items.stock_status == "Overstock · over 120 days"].sort_values("stock_value_est", ascending=False).head(40))]:
+for grp, df in [("Out of stock · selling", items[items.stock_status == "Out of stock · selling"].sort_values("qty_last30", ascending=False)),
+                ("Reorder · under 7 days", items[items.stock_status == "Reorder · under 7 days"].sort_values("days_cover")),
+                ("Negative stock", items[items.stock_status == "Negative stock"].sort_values("stock")),
+                ("No sale in 60 days", items[items.stock_status == "No sale in 60 days"].sort_values("stock_value_est", ascending=False)),
+                ("Overstock · over 120 days", items[items.stock_status == "Overstock · over 120 days"].sort_values("stock_value_est", ascending=False))]:
     for _, x in df.iterrows():
         acts.append({"key": f"{grp}·{x.material}", "code": str(x.material), "item": x.item_name, "action": ST[grp], "category": x.category,
                      "stock": x.stock, "sold_30d": x.qty_last30, "days_cover": x.days_cover, "last_sale": x.last_sale, "value": x.stock_value_est})

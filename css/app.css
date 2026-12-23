@@ -1685,3 +1685,23 @@ html[data-mode=night] .gchip.up{color:#5FD8CF}html[data-mode=night] .gchip.dn{co
 .catsmall{margin:-4px 4px 14px}
 .linkbtn{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
 #cats{scroll-margin-top:calc(var(--tbh,0px) + var(--jbh,0px) + 130px)}
+
+/* competitions page (17 Dec): settings fields in a grid, checkboxes and pills like the other cards */
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.cpchk{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;font-weight:600}
+.cpchk label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.cpchk input{width:18px;height:18px;accent-color:var(--acc)}
+.fld textarea{font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:8px 10px;width:100%;font-family:ui-monospace,monospace;resize:vertical}
+.cppills{display:flex;flex-wrap:wrap;gap:6px}
+.cptop .cpsel{margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+/* 23 Dec review: tasks page, stock table sorting, «show more», new-numbers bar, on-duty tag */
+.task .grow{flex:1}.tk-act{display:flex;gap:6px;flex:none}.tk-ok>div>b{color:var(--mut)}.tk-late{background:var(--bad);color:#fff}.tk-chk{color:var(--good)}.tk-del{color:var(--bad);margin-inline-start:auto}
+.tk-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}#fTask .fld[hidden]{display:none}#fTask .fld input,#fTask .fld select{width:100%}
+.tk-rep td,.tk-rep th{padding:6px 4px}.tk-rep td:first-child{min-width:150px}
+.tkc{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font-style:normal;font-size:12px;font-weight:800}.tkc.y{background:color-mix(in srgb,var(--good) 24%,transparent);color:var(--good)}.tkc.n{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}.tkc.o{color:var(--mut)}
+@media (max-width:640px){.task{flex-wrap:wrap}.task .grow{flex:1 1 60%}.tk-act{order:3;width:100%;padding-inline-start:56px}}
+.sorth{cursor:pointer;white-space:nowrap}.sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:2px solid var(--acc2)}
+.tgmore{justify-content:center;margin:12px 0}main .tag.nowt{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}
+#liveBar{position:fixed;inset-inline:0;margin:auto;width:max-content;max-width:calc(100vw - 24px);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px #0006;font-weight:700}
+#stkQ{flex:1;min-width:200px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 12px}
+.pal+.tkprog{margin-top:14px}
