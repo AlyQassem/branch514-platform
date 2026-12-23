@@ -1736,3 +1736,4 @@ main .neg,.tl-bal.neg b{color:var(--bad)}main .posi{color:var(--hot)}
 /* the «More» sheet grew taller than the phone: the title and sign-out stay in view, the tiles scroll */
 @media (max-width:900px){.msheet{display:flex;flex-direction:column;max-height:calc(100vh - 112px - env(safe-area-inset-bottom));max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))}.msheet .msh-g{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;min-height:0}.msheet .msh-h,.msheet .msh-out{flex:none}}
 .msheet .btn.msh-out{width:100%;margin-top:12px;color:var(--bad)}
+.tbb.tbout{color:var(--bad)}

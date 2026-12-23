@@ -121,6 +121,7 @@ function shell() {
   setH(tb, `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
       <button class="tbb qkb" id="qkOpen" title="${AR() ? 'روح لأي صفحة بسرعة (Ctrl+K)' : 'Jump to any page (Ctrl+K)'}"><span class="ic">${tbi('search')}</span><span class="tl2">${AR() ? 'روح لـ…' : 'Go to…'}</span><kbd>Ctrl K</kbd></button>
+      ${S.isCloud() ? `<button type="button" class="tbb tbmore tbout" data-signout="1" aria-label="${esc(t('out'))}" title="${esc(t('out'))}"><span class="ic">${tbi('out')}</span></button>` : ''}
       <button class="tbb tbmore" id="tbMore" aria-label="${AR() ? 'المزيد' : 'More'}"><span class="ic">${tbi('dots')}</span></button>
       <div class="tbx">
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">${tbi('refresh')}</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
@@ -1944,7 +1945,7 @@ async function onClick(e) {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
   if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
-  if (b.id === 'out' || b.dataset.signout) { await S.signOut('local'); return location.reload(); }   // reload: nothing of this user's data stays in the page for the next one
+  if (b.id === 'out' || b.dataset.signout) { if (b.classList.contains('tbout') && !confirm(L('Sign out of this device?', 'تخرج من الجهاز ده؟'))) return; await S.signOut('local'); return location.reload(); }   // reload: nothing of this user's data stays in the page for the next one
   if (b.id === 'outAll') { if (!confirm(L('Sign out of every device, including this one?', 'تخرج من كل الأجهزة، ومنها الجهاز ده؟'))) return; if (!(await S.signOut('global'))) return alert(L('No answer from the server, so the other devices may still be signed in. Check the internet and try again.', 'السيرفر ماردّش، فممكن باقي الأجهزة تكون لسه مفتوحة. اتأكد من النت وجرّب تاني.')); return location.reload(); }
   if (b.dataset.taretry) { const k = b.dataset.taretry; delete TA[k]; delete TA['err_' + k]; return render(); }
   if (b.id === 'dsRetry') { dsErr = ''; for (const k of Object.keys(DS)) if (DS[k] === null) delete DS[k]; return render(); }
