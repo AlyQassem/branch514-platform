@@ -29,7 +29,7 @@
       ['cmp', 'المقارنة', 'Compare', R('Compare', 'مقارنة')], ['thr', 'حدود الأحمر', 'Red limits', R('Red thresholds', 'حدود اللون الأحمر')]],
     reports: [['up', 'ارفع', 'Upload', R('1 ·', '١ ·')], ['run', 'حدّث الأرقام', 'Update numbers', R('2 ·', '٢ ·')], ['files', 'الملفات اللي على المنصة', 'Files', null, 1]],
     settings: [['look', 'شكلي ولغتي', 'Look & language', null, 1], ['acc', 'الباسورد والأجهزة', 'Password & devices', R('Change my password', 'غيّر الباسورد بتاعي', 'Sessions', 'الأجهزة المسجّل')],
-      ['team', 'الفريق', 'Team', R('Worker WhatsApp', 'أرقام واتساب العمال', 'Permissions', 'صلاحيات', 'Set a team', 'غيّر باسورد حد')],
+      ['team', 'الفريق', 'Team', R('Worker WhatsApp', 'أرقام واتساب العمال', 'Permissions', 'صلاحيات', 'Private messages', 'رسايل خاصة', 'Set a team', 'غيّر باسورد حد')],
       ['sys', 'المنصة', 'Platform', R('Backup', 'النسخة الاحتياطية', 'System check', 'فحص المنصة', 'Who is active', 'مين أونلاين')]],
   };
   const main = () => document.querySelector('.app main');
