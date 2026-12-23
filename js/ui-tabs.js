@@ -20,7 +20,7 @@
       ['team', 'الفريق', 'Team', R('Side by side', 'مقارنة الفريق', 'All KPIs', 'كل المؤشرات')]],
     cash: TRK, was: TRK, ins: TRK,   // orders has its own tabs; home, numbers, tasks, inv stay as they are
     comp: [['res', 'النتايج', 'Results', null, 1], ['items', 'الأصناف', 'Items', R('Items', 'الأصناف')], ['cfg', 'الإعدادات', 'Settings', R('Competition settings', 'إعدادات المسابقة')]],   // competitions (17 Dec)
-    till: [['sh', 'الشيفتات', 'Shifts', null, 1], ['pk', 'التحصيل', 'Pickups', R('Pickups', 'التحصيل')], ['sap', 'مقابل الساب', 'Vs SAP', R('Typed vs SAP', 'المكتوب مقابل')]],   // shift cash (23 Dec)
+    till: [['sh', 'الشيفتات', 'Shifts', null, 1], ['pk', 'التحصيل', 'Pickups', R('Pickups', 'التحصيل')], ['sap', 'الساب والتقرير', 'SAP & report', R('Typed vs SAP', 'المكتوب مقابل', 'Shift report', 'تقرير الشيفتات')]],   // shift cash (23 Dec)
     stock: [['stk', 'المخزون', 'Stock', null, 1], ['im', 'ماستر الأصناف', 'Item master', R('🗂️ Item master', '🗂️ ماستر الأصناف', 'Item master', 'ماستر الأصناف')]],   // Dr Ali 16 Dec
     shifts: [['wk', 'الجدول', 'Schedule', null, 1], ['away', 'تغطية وإجازات', 'Cover & leave', R('Transfers', 'نقل وتغطية')],
       ['chg', 'تغيير شيفت', 'Shift changes', R('One-off', 'تغيير شيفت', 'Weekly rotation', 'التبديل الأسبوعي')], ['new', 'صيدلي جديد', 'New pharmacist', R('Add a pharmacist', 'إضافة صيدلي')]],
