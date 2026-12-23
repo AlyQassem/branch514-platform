@@ -110,7 +110,7 @@
       else { o.dCash = r2(a.cash - b.cash); o.dCard = r2(a.card - b.card); o.net = r2(o.dCash + o.dCard); o.st = Math.abs(o.net) > TOL ? (o.net < 0 ? 'short' : 'over') : Math.abs(o.dCash) > TOL ? 'swap' : 'ok'; }
       return o; }).sort((x, y) => x.day.localeCompare(y.day) || 'men'.indexOf(x.slot) - 'men'.indexOf(y.slot) || x.pos - y.pos);
     return { list, last }; }
-  window.tillKit = { compare, who, slotT, posN, num, r2, TOL, get T() { return T; }, get mon() { return ym || today().slice(0, 7); }, get pos() { return pos; } };
+  window.tillKit = { compare, r2, TOL, get mon() { return ym || today().slice(0, 7); }, get pos() { return pos; } };
 
   function sapCard(rows, mon) { if (!admin() || !S.isCloud()) return ''; P().need(['shifts']); const X = P().DS().shifts; if (!Array.isArray(X) || !X.length) return '';
     const { list, last } = compare(rows, mon + '-01', mon + '-31', pos), ks = list.filter(o => o.st !== 'wait').reverse(); if (!ks.length) return '';
