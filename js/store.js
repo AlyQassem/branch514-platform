@@ -219,7 +219,7 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       for (const p of [1, 2]) { const pk = D.cash_pickups.filter(x => x.pos === p && !x.void), got = pk.reduce((a, x) => a + x.amount, 0), l = pk[pk.length - 1]; let upto = 0;
         for (const s of D.shift_cash.filter(x => x.pos === p && !x.void).sort((a, b) => (b.kind === 'open') - (a.kind === 'open') || a.day.localeCompare(b.day) || a.created_at.localeCompare(b.created_at))) {
           upto += s.cash; out.rows.push({ ...s, left: upto <= got ? 0 : upto - s.cash >= got ? s.cash : upto - got, edits: 0, can: true }); }
-        out.pos[p] = { bal: upto - got, at: l ? l.taken_at : null, last: l ? l.amount : null, left: l ? l.bal_before - l.amount : null, collector: l ? l.collector : null, open: D.shift_cash.some(x => x.pos === p && x.kind === 'open' && !x.void) }; }
+        out.pos[p] = { bal: upto - got, at: l ? l.taken_at : null, last: l ? l.amount : null, left: l ? l.bal_before - l.amount : null, collector: l ? l.collector : null, open: D.shift_cash.some(x => x.pos === p && x.kind === 'open' && !x.void), old: l ? l.bal_before - l.amount : (D.shift_cash.find(x => x.pos === p && x.kind === 'open' && !x.void) || { cash: 0 }).cash }; }
       out.rows.sort((a, b) => a.day.localeCompare(b.day)); return out;
     },
     async tillSave(table, row) {

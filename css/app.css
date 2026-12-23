@@ -1717,3 +1717,4 @@ main .neg,.tl-bal.neg b{color:var(--bad)}main .posi{color:var(--hot)}
 .tl-st{padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--hot) 18%,transparent)}.tl-st.ok{background:color-mix(in srgb,var(--good) 22%,transparent)}.tl-lock{padding:0 12px}
 .tl-pk td,.tl-pk th{padding:8px 6px}
 @media (max-width:640px){.tl-who{flex-basis:100%}.tl-row{column-gap:8px}.tl-n{min-width:64px}.tl-row .tl-st{margin-inline-start:auto}.tl-pk{font-size:14px}.tl-pk td,.tl-pk th{white-space:normal}}
+.tl-split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tl-split>div{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}.tl-split small{display:block}.tl-split b{font-size:19px;font-variant-numeric:tabular-nums;margin-inline-end:8px}

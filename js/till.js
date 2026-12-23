@@ -38,7 +38,7 @@
         <label class="fld">${L('Collector', 'اسم المحصل')}<input name="collector" maxlength="80" list="tlCol" value="${esc(names[0] || '')}"><datalist id="tlCol">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
         <label class="fld">${L('Note (optional)', 'ملاحظة (اختياري)')}<input name="note" maxlength="200"></label></div>
         <p class="note tl-live" id="tlLeft" role="status"></p>${acts()}</form>`; }
-    if (form.k === 'open') return `<form class="card tl-form" id="fOpen"><h2><span>${L('Old balance', 'الرصيد القديم')}</span><small>${posN(x.pos || form.pos)}</small></h2>
+    if (form.k === 'open') return `<form class="card tl-form" id="fOpen"><h2><span>${L('Old cash', 'الكاش القديم')}</span><small>${posN(x.pos || form.pos)}</small></h2>
       <p class="note">${L('Cash that was in the drawer before the first shift recorded here and not collected yet. Typed once; it is the first to be collected.', 'الكاش اللي كان موجود قبل أول شيفت هيتسجل هنا ولسه ما اتحصلش. بيتكتب مرة واحدة، وهو أول حاجة بتتقفل مع التحصيل.')}</p>
       <div class="tl-grid">${amt('cash', L('Amount', 'المبلغ'), x.cash)}<label class="fld">${L('Up to the day', 'لحد يوم')}<input type="date" name="day" required value="${x.day || today()}" max="${today()}"></label></div>${acts(x.id)}</form>`;
     return `<form class="card tl-form" id="fTill"><h2><span>${x.id ? L('Edit shift', 'تعديل الشيفت') : L('Record a shift', 'سجّل شيفت')}</span></h2>${posPick(x.pos || form.pos)}
@@ -49,13 +49,14 @@
       <p class="note">${L('Night shift: choose the day it started, not the day it ended.', 'الشيفت الليلي: اختار اليوم اللي بدأ فيه، مش اللي خلص فيه.')}</p>${acts(x.id)}</form>`;
   }
 
-  function posCard(p) { const q = T.pos[p], neu = q.at ? r2(q.bal - q.left) : null;
+  function posCard(p) { const q = T.pos[p], row = admin() && !q.at ? T.rows.find(r => r.kind === 'open' && r.pos === p) : null;
     return `<section class="card tl-card"><h2><span>${posN(p)}</span><small>${q.at ? L('last pickup ', 'آخر تحصيل ') + `<bdi>${when(q.at)}</bdi> · ${N(q.last)}` : L('no pickup yet', 'لسه مفيش تحصيل')}</small></h2>
       <div class="tl-bal ${q.bal < 0 ? 'neg' : ''}"><small>${L('Cash not collected yet', 'كاش لسه ما اتحصلش')}</small><b>${N(q.bal)}</b><em>${L('SAR', 'ريال')}</em></div>
-      ${q.at ? `<p class="note">${L('Left from the last pickup', 'الباقي من آخر تحصيل')} <b>${N(q.left)}</b> + ${L('new since then', 'الجديد بعده')} <b>${N(neu)}</b></p>` : ''}
+      <div class="tl-split"><div><small>${q.at ? L('Old: left from the last pickup', 'قديم: الباقي من آخر تحصيل') : L('Old cash', 'كاش قديم')}</small><b>${N(q.old)}</b>${row ? `<button type="button" class="linkbtn" data-tl="edit" data-id="${esc(row.id)}">${L('Edit', 'عدّل')}</button>` : ''}</div>
+        <div><small>${L('New: shifts after it', 'جديد: الشيفتات اللي بعده')}</small><b>${N(r2(q.bal - q.old))}</b></div></div>
       ${q.bal < 0 ? `<p class="note bad">${L('More was collected than recorded: a shift is missing or an amount is wrong.', 'اللي اتحصل أكتر من المسجل: فيه شيفت ناقص أو مبلغ غلط.')}</p>` : ''}
       <div class="row"><button type="button" class="btn sm" data-tl="shift" data-p="${p}">＋ ${L('Shift', 'شيفت')}</button><button type="button" class="btn sm ghost" data-tl="pick" data-p="${p}">💵 ${L('Pickup', 'تحصيل')}</button>
-      ${admin() && !q.open ? `<button type="button" class="btn sm ghost" data-tl="open" data-p="${p}">${L('Old balance', 'رصيد قديم')}</button>` : ''}</div></section>`; }
+      ${admin() && !q.open ? `<button type="button" class="btn sm ghost" data-tl="open" data-p="${p}">＋ ${L('Old cash', 'كاش قديم')}</button>` : ''}</div></section>`; }
 
   const state = r => r.left === 0 || r.cash === 0 ? ['ok', L('Collected', 'اتحصّل')] : r.left === r.cash ? ['wait', L('Waiting', 'مستني')] : ['part', L('Left ', 'باقي ') + m2(r.left)];
   const stTag = r => { const [c, t] = r.cash === 0 ? ['ok', L('No cash', 'مفيش كاش')] : state(r); return `<span class="tl-st ${c}">${esc(t)}</span>`; };
@@ -70,7 +71,7 @@
       <tbody>${days.map(d => { const xs = sh.filter(r => r.day === d); return (xs.length ? line(xs, `<bdi>${dm(d)}</bdi>`) : '') + op.filter(r => r.day === d).map(r => `<tr><th scope="row">${L('Old', 'قديم')} ${posN(r.pos)}</th>${ks.map(() => '<td></td>').join('')}<td class="num tl-tot ${r.left === 0 ? 'tl-done' : ''}"><b>${N(r.cash)}</b></td></tr>`).join(''); }).join('')}</tbody>
       <tfoot>${line(sh, L('Shifts', 'الشيفتات'), 'tl-sum')}</tfoot></table></div>`; }
 
-  function listTable(rows) { return `<div class="tl-list">${[...rows].reverse().map(r => `<div class="tl-row"><div class="tl-who"><b><bdi>${dm(r.day)}</bdi> · ${posN(r.pos)}</b><small>${r.kind === 'open' ? L('Old balance', 'رصيد قديم') : esc(who(r.person))}${r.edits ? ' · ' + L('edited', 'اتعدّل') : ''}${r.note ? ' · ' + esc(r.note) : ''}</small></div>
+  function listTable(rows) { return `<div class="tl-list">${[...rows].reverse().map(r => `<div class="tl-row"><div class="tl-who"><b><bdi>${dm(r.day)}</bdi> · ${posN(r.pos)}</b><small>${r.kind === 'open' ? L('Old cash', 'كاش قديم') : esc(who(r.person))}${r.edits ? ' · ' + L('edited', 'اتعدّل') : ''}${r.note ? ' · ' + esc(r.note) : ''}</small></div>
       <div class="tl-n"><small>${L('Cash', 'كاش')}</small><b>${N(r.cash)}</b></div><div class="tl-n"><small>${L('Network', 'شبكة')}</small><b>${r.kind === 'open' ? '—' : N(r.card)}</b></div>${stTag(r)}
       ${r.can ? `<button type="button" class="btn sm ghost" data-tl="edit" data-id="${esc(r.id)}" aria-label="${L('Edit', 'تعديل')} ${dm(r.day)} ${posN(r.pos)}">✏️</button>` : `<span class="tl-lock" title="${L('Locked after the pickup. Ask the admin.', 'اتقفل بعد التحصيل. كلّم الأدمن.')}">🔒</span>`}</div>`).join('')}</div>`; }
 

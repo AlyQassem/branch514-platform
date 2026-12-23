@@ -112,7 +112,9 @@ begin
     'pickups', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'pos', pos, 'at', taken_at, 'amount', amount, 'before', bal_before, 'collector', collector, 'by', by_key, 'note', note,
         'can', adm or (by_key = k and created_at > now() - interval '24 hours')) order by created_at desc) from public.cash_pickups where not void and taken_at >= p_from), '[]'::jsonb),
     'pos', (select jsonb_object_agg(col.pos, jsonb_build_object('bal', public.till_balance(col.pos), 'at', lp.taken_at, 'last', lp.amount, 'left', lp.bal_before - lp.amount, 'collector', lp.collector,
-        'open', exists (select 1 from public.shift_cash s where s.pos = col.pos and s.kind = 'open' and not s.void))) from col left join lp using (pos))) into out;
+        'open', exists (select 1 from public.shift_cash s where s.pos = col.pos and s.kind = 'open' and not s.void),
+        -- old cash = left after the last pickup; before the first pickup, the old balance typed by the admin
+        'old', coalesce(lp.bal_before - lp.amount, (select s.cash from public.shift_cash s where s.pos = col.pos and s.kind = 'open' and not s.void), 0))) from col left join lp using (pos))) into out;
   return out;
 end $$;
 
