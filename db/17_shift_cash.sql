@@ -1,5 +1,6 @@
 -- Branch 514 platform: step 17, cash and network of every shift + collector pickups (Dr Ali 23 Dec 2026).
--- Run once in Supabase → SQL Editor. Safe to run again. Works with or without db/16.
+-- Run once in Supabase → SQL Editor. Safe to run again (nothing recorded is lost). Works with or without db/16.
+-- Later the same day: shift type (slot). If you ran the first version, run this file again.
 --   shift_cash    one row per shift: day, POS, pharmacist, cash counted, network (card terminal) total.
 --                 kind 'open' = old cash that was in the drawer before recording started (admin only)
 --   cash_pickups  what the collector took, when, from which POS; the balance before it is stored by the database
@@ -22,6 +23,8 @@ create table if not exists public.shift_cash (
   hist       jsonb not null default '[]'::jsonb,
   check (kind = 'open' or (person is not null and card is not null))
 );
+-- m = morning, e = evening, n = night (saved on the day it started). Empty on rows typed before this column existed
+alter table public.shift_cash add column if not exists slot text check (slot in ('m', 'e', 'n'));
 create unique index if not exists shift_cash_one_open on public.shift_cash (pos) where kind = 'open' and not void;
 create index if not exists shift_cash_day on public.shift_cash (pos, day);
 
@@ -103,12 +106,12 @@ $$ declare adm boolean := public.is_admin(); k text := public.my_key(); out json
 begin
   if not public.till_ok() then raise exception 'no permission for the shift cash page' using errcode = '42501'; end if;
   with col as (select p.pos, coalesce(sum(c.amount), 0) as got from (values (1), (2)) p(pos) left join public.cash_pickups c on c.pos = p.pos and not c.void group by p.pos),
-  run as (select s.*, sum(s.cash) over (partition by s.pos order by (s.kind = 'open') desc, s.day, s.created_at, s.id) as upto from public.shift_cash s where not s.void),
+  run as (select s.*, sum(s.cash) over (partition by s.pos order by (s.kind = 'open') desc, s.day, coalesce(position(s.slot in 'men'), 0), s.created_at, s.id) as upto from public.shift_cash s where not s.void),
   r as (select run.*, case when run.upto <= col.got then 0 when run.upto - run.cash >= col.got then run.cash else run.upto - col.got end as remain from run join col using (pos)),
   lp as (select distinct on (pos) pos, taken_at, amount, bal_before, collector, by_key from public.cash_pickups where not void order by pos, created_at desc)
-  select jsonb_build_object(
-    'rows', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'day', day, 'pos', pos, 'person', person, 'cash', cash, 'card', card, 'note', note, 'left', remain, 'edits', jsonb_array_length(hist),
-        'can', adm or not public.till_locked(pos, created_at)) order by day, created_at) from r where (adm or person = k) and (day >= p_from or remain <> 0 or kind = 'open')), '[]'::jsonb),
+  select jsonb_build_object('slots', true,
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'day', day, 'pos', pos, 'person', person, 'slot', slot, 'cash', cash, 'card', card, 'note', note, 'left', remain, 'edits', jsonb_array_length(hist),
+        'can', adm or not public.till_locked(pos, created_at)) order by day, coalesce(position(slot in 'men'), 0), created_at) from r where (adm or person = k) and (day >= p_from or remain <> 0 or kind = 'open')), '[]'::jsonb),
     'pickups', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'pos', pos, 'at', taken_at, 'amount', amount, 'before', bal_before, 'collector', collector, 'by', by_key, 'note', note,
         'can', adm or (by_key = k and created_at > now() - interval '24 hours')) order by created_at desc) from public.cash_pickups where not void and taken_at >= p_from), '[]'::jsonb),
     'pos', (select jsonb_object_agg(col.pos, jsonb_build_object('bal', public.till_balance(col.pos), 'at', lp.taken_at, 'last', lp.amount, 'left', lp.bal_before - lp.amount, 'collector', lp.collector,
