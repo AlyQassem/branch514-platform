@@ -64,9 +64,11 @@ const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'د
 function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
 // "Last update": when the numbers were last recalculated (newest data set, settings excluded)
 let lastUpd = null, lastUpdBusy = false;
+const SHARED = ['urgent_done', 'ord_ver', 'man_rev', 'bot_runs'];   // typed by the team, not computed: they never count as «numbers updated»
+const isNumSet = x => !/^cfg_/.test(x.name) && !SHARED.includes(x.name) && !!x.updated_at;
 function lastUpdText() {
   if (!S.isCloud() || isStaff(user())) return '';
-  if (lastUpd === null && !lastUpdBusy) { lastUpdBusy = true; S.datasetInfo().then(d => { const xs = (d || []).filter(x => !/^cfg_/.test(x.name) && !['urgent_done', 'bot_runs'].includes(x.name) && x.updated_at); lastUpd = xs.reduce((a, x) => (!a || x.updated_at > a.updated_at ? x : a), null) || false; lastUpdBusy = false; shell(); if (route() === 'home') render(); }).catch(() => { lastUpd = false; lastUpdBusy = false; }); }
+  if (lastUpd === null && !lastUpdBusy) { lastUpdBusy = true; S.datasetInfo().then(d => { const xs = (d || []).filter(isNumSet); lastUpd = xs.reduce((a, x) => (!a || x.updated_at > a.updated_at ? x : a), null) || false; lastUpdBusy = false; shell(); if (route() === 'home') render(); }).catch(() => { lastUpd = false; lastUpdBusy = false; }); }
   if (!lastUpd) return '';
   const loc2 = AR() ? 'ar-EG-u-nu-latn' : 'en-GB', d = new Date(lastUpd.updated_at);
   const when = d.toLocaleString(loc2, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -113,7 +115,7 @@ function shell() {
       ? `<button class="mtab ${x.on ? 'on' : ''} ${mSheet === x.sheet ? 'open' : ''}" data-msec="${x.sheet}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></button>`
       : `<a class="mtab ${x.on ? 'on' : ''}" href="#${x.href}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></a>`).join('')}</div>`);
   // quick controls live in a bar at the top of every page (easy to reach), not at the bottom of the menu
-  const pgA = document.querySelector('#nav a.on'), here = pgA ? pgA.textContent.trim() : tn(cur);
+  const pgA = document.querySelector('#nav a.on'), here = tn(cur);
   const tb = document.getElementById('topbar'); if (!tb) return;
   setH(tb, `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
     <div class="tbtools">
@@ -143,12 +145,13 @@ function installBtn() { return standalone() ? '' : `<button class="tbb" id="inst
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (document.getElementById('meBox')) shell(); });
 addEventListener('appinstalled', () => { installEvt = null; if (document.getElementById('meBox')) shell(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
-  let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } }); }
+  let reloaded = false; const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && had && !H.classList.contains('longrun') && !liveEditing()) {   /* never reload in the middle of an upload / numbers run or while someone is typing */ reloaded = true; location.reload(); } }); }
 function route() { const h = location.hash.slice(1); return pages().includes(h) ? h : pages()[0]; }
 
 // side-menu counts (Dr Ali 12 Dec): what is waiting on a page, only from data already loaded (the menu never starts a download)
 function navBadges() { const o = {};
-  try { ['cash', 'was', 'ins'].forEach(k => { if (!can(k) || !DS['trk_' + k] || !('cfg_tracking' in DS) || (k === 'was' && !('was_all' in DS)) || (S.isCloud() && !(k in TA))) return;
+  try { if (can('tasks') && window.TK) { const n = TK.list().filter(r => !r.on && (r.late || r.x.every === 'daily')).length; if (n) o.tasks = { n, t: L(`${n} tasks not done yet`, `${n} مهام لسه ماخلصتش`) }; } } catch (x) {}
+  try { ['cash', 'was', 'ins'].forEach(k => { if (!can(k) || !DS['trk_' + k] || !('cfg_tracking' in DS) || (k === 'was' && !('was_all' in DS)) || (S.isCloud() && (!(k in TA) || taBad(k)))) return;
       const n = trkRows(k).length; if (n) o[k] = { n, t: L(`${n} waiting for a call / message`, `${n} مستنيين اتصال أو رسالة`) }; });
     if (can('orders') && 'urgent' in DS && 'urgent_done' in DS && ORDM !== undefined && !stockPending() && !urgToday()) { const n = (DS.urgent || []).length; if (n) o.orders = { n, t: L(`urgent order: ${n} items not done yet`, `الطلبية العاجلة: ${n} صنف لسه مااتعملتش`) }; }
   } catch (e) {}
@@ -159,6 +162,8 @@ function heroBlock(title, sub) { return `<section class="hero"><div><h1>${esc(ti
 function home() {
   const u = user(), day = todayStr(), on = R.shifts(S.get().roster, day);
   const ppl = Object.entries(on).sort((a, b) => a[1][0] - b[1][0]);
+  // on duty this minute, including last night's shift that ends this morning
+  const hNow = new Date().getHours(), onNow = new Set([...Object.entries(on).filter(([, [a, b]]) => b > a ? hNow >= a && hNow < b : hNow >= a), ...Object.entries(R.shifts(S.get().roster, R.addDays(day, -1))).filter(([, [a, b]]) => b <= a && hNow < b)].map(x => x[0]));
   const staff = S.get().people.filter(p => p.active && isStaff(p));
   const calls = S.get().calls;
   // quick access: every page one tap away, coloured by its menu section
@@ -176,7 +181,7 @@ function home() {
       if (DS.cfg_backup !== undefined && (ag === null || ag > 7) && !nxOff('bk')) warn += `<section class="card warnbox stale"><b>💾 ${ag === null ? L('No backup yet', 'لسه مفيش نسخة احتياطية') : L(`Last backup ${Math.floor(ag)} days ago`, `آخر نسخة احتياطية من ${Math.floor(ag)} يوم`)}</b><p class="note">${L('One click in Settings downloads everything the team typed.', 'دوسة واحدة في الإعدادات بتحمّل كل اللي الفريق كتبه.')}</p><a class="btn sm" href="#settings">${L('Back up now', 'اعمل نسخة دلوقتي')}</a><button type="button" class="nx" data-nx="bk" aria-label="close">✕</button></section>`; } }
   return heroBlock(t('hi')(nm(u)), dayLong(day)) + warn + (isStaff(u) ? '' : todayPulse()) + `
   <section class="grid2">
-    <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div><span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
+    <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div>${onNow.has(id) ? `<span class="tag nowt">${L('on now', 'شغال دلوقتي')}</span>` : ''}<span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
     <div class="card" ${can('callWorker') ? '' : 'hidden'}><h2>${user().lang === 'ar' ? 'استدعاء عامل على الواتس' : 'Call a worker on WhatsApp'}</h2><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
     <p class="note" id="callNote">${user().lang === 'ar' ? 'الرسالة بتتبعت بالإنجليزي ولغة العامل. أرقام العمال تتضاف من الإعدادات.' : 'The message goes in English and the worker’s language. Add worker numbers in settings.'}</p></div>
   </section>
@@ -196,10 +201,10 @@ function todayPulse() {
       <div class="pt-side"><small>${L('Sales month to date', 'مبيعات الشهر لحد دلوقتي')} · ${esc(dk.slice(8))}/${esc(dk.slice(5, 7))}</small><b class="pt-big" dir="ltr">${fmt(A.Total.act)} <span>${L('SAR', 'ريال')}</span></b>
         <div class="pt-bars">${[['Cash', L('Cash', 'كاش')], ['Insurance', L('Insurance', 'تأمين')], ['Wasfaty', L('Wasfaty', 'وصفتي')]].filter(([k]) => A[k]).map(([k, n]) => { const v = A[k].pct, col = v >= 1 ? '#2ECC71' : v >= .9 ? '#F3B21E' : '#F0605D';
           return `<div class="ptb"><span>${n}</span><i><em style="width:${Math.min(v, 1) * 100}%;background:${col}"></em></i><b dir="ltr">${pc(v)}</b></div>`; }).join('')}</div>
-        ${A.Total.need_day > 0 ? `<small class="pt-need">${L(`Needed per day for the month: ${fmt(A.Total.day_target + A.Total.need_day)} SAR`, `المطلوب يوميًا لحد آخر الشهر: ${fmt(A.Total.day_target + A.Total.need_day)} ريال`)}</small>` : `<small class="pt-need ok">${L('Ahead of the month target ✨', 'سابقين تارجت الشهر ✨')}</small>`}</div></a>`;
+        ${A.Total.need_day > 0 ? `<small class="pt-need">${L(`Needed per day for the month: ${fmt(A.Total.need_day)} SAR`, `المطلوب يوميًا لحد آخر الشهر: ${fmt(A.Total.need_day)} ريال`)}</small>` : `<small class="pt-need ok">${L('Ahead of the month target ✨', 'سابقين تارجت الشهر ✨')}</small>`}</div></a>`;
   const NAMES = { cash: [L('Cash customers', 'عملاء الكاش'), '💵'], was: [L('Wasfaty Rx', 'وصفات وصفتي'), '📄'], ins: [L('Insurance refills', 'صرف التأمين'), '🛡️'] };
   const item = (href, ic, n, v, sub) => `<a class="pitem" href="#${href}"><span class="pi-ic">${ic}</span><span class="pi-t"><b>${n}</b><small>${sub}</small></span><span class="pi-n ${v === null ? 'skel' : v ? '' : 'zero'}" dir="ltr">${v === null ? '' : v}</span></a>`;
-  const acts = ks.map(k => { const ready = DS['trk_' + k] && 'cfg_tracking' in DS && (k !== 'was' || 'was_all' in DS) && (!S.isCloud() || needActs(k)); let v = null; if (ready) { try { v = trkRows(k).length; } catch (x) { v = null; } }
+  const acts = ks.map(k => { const ready = DS['trk_' + k] && 'cfg_tracking' in DS && (k !== 'was' || 'was_all' in DS) && (!S.isCloud() || (needActs(k) && !taBad(k))); let v = null; if (ready) { try { v = trkRows(k).length; } catch (x) { v = null; } }
     return item(k, NAMES[k][1], NAMES[k][0], v, L('waiting for a call / message', 'مستنيين اتصال أو رسالة')); });
   if (can('orders')) { needOrdMeta(); need(['ord_ver']); const ud = 'urgent_done' in DS && ORDM !== undefined ? urgToday() : null, nU = 'urgent' in DS ? (DS.urgent || []).length : null, stH = ORDM && ORDM.stock ? hAgo(ORDM.stock.at) : null;
     acts.push(stockPending() ? item('orders', '🔄', L('Urgent order', 'الطلبية العاجلة'), nU, L('new stock uploaded · being recalculated', 'اترفع ستوك جديد · بتتحسب من جديد'))
@@ -266,19 +271,7 @@ function shifts() {
   return html;
 }
 
-// ---------- Tasks ----------
-function tasks() {
-  const u = user(), day = todayStr(), D = S.get();
-  const dow = new Date().getDay();   // weekly tasks show on Sunday (start of the Saudi week) until done that week
-  const mine = isStaff(u) ? D.tasks.filter(x => x.who === u.id) : D.tasks;
-  const visible = mine.filter(x => x.every === 'daily' || dow === 0 || D.done[day + '|' + x.id]);
-  const n = visible.filter(x => D.done[day + '|' + x.id]).length;
-  const pct = visible.length ? Math.round(n / visible.length * 100) : 0;   // review 10 Dec: own title (staff keep the greeting) + progress bar
-  return heroBlock(isStaff(u) ? t('hi')(nm(u)) : tn('tasks'), dayLong(day)) + `<section class="card"><h2><span>${esc(isStaff(u) ? t('tasksT') : t('allT'))}</span><small>${esc(t('doneN')(n, visible.length))}</small></h2>
-  ${visible.length ? `<div class="tkprog"><i style="width:${pct}%"></i><b dir="ltr">${pct}%</b></div>` : ''}
-  ${visible.length ? visible.map(x => { const ok = D.done[day + '|' + x.id]; const w = S.person(x.who);
-    return `<div class="task"><span class="ic">${svg(ICON[x.icon] || ICON.tasks)}</span><div><b>${esc(loc(x.title))}</b>${u.lang !== 'en' && x.title.en !== loc(x.title) ? `<br><span class="note">${esc(x.title.en)}</span>` : ''}<br><span class="note">${esc(x.every === 'daily' ? t('daily') : t('weekly'))}${isStaff(u) ? '' : ' · ' + esc(w ? nm(w) : '')}</span></div><button class="check ${ok ? 'done' : ''}" data-task="${x.id}" aria-label="done" aria-pressed="${!!ok}">${ok ? '✓' : ''}</button></div>`; }).join('') : `<div class="empty">—</div>`}</section>`;
-}
+// Tasks page: js/tasks.js
 
 // ---------- Settings ----------
 function permsCard() {   // review 10 Dec: one card per user with switches grouped like the menu (was a wide table with vertical headers)
@@ -317,7 +310,7 @@ function backupCard() {
 let HC, hcBusy = false;
 const HC_SQL = [['03', 'Reports center (upload + storage)', 'مركز التقارير (الرفع والتخزين)'], ['04', 'Login by employee number', 'الدخول بالرقم الوظيفي'], ['08', 'Saving call results in the follow-up pages', 'حفظ نتايج الاتصال في صفحات المتابعة'],
   ['09', 'Per-user permissions', 'صلاحيات كل يوزر'], ['10', 'Wasfaty bot login', 'حساب بوت وصفتي'], ['11', 'Bot jobs (run / stop from the platform)', 'تشغيل وإيقاف البوت من المنصة'], ['12', 'Bot results (open Rx, value)', 'نتايج البوت (الوصفات المفتوحة وقيمتها)'],
-  ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين']];
+  ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين'], ['16', 'Safer permissions + pharmacists can update the numbers', 'صلاحيات أأمن + الصيدلي يقدر يحدّث الأرقام']];
 const HC_DS = [['kpi_daily', 'Dashboard & pharmacists', 'الداشبورد والصيادلة'], ['cat_kpi', 'Dashboard categories', 'كاتيجوريز الداشبورد'], ['daily_cards', 'Daily reports', 'التقارير اليومية'], ['trk_cash', 'Cash follow-up', 'تراكينج الكاش'], ['trk_was', 'Wasfaty follow-up', 'تراكينج وصفتي'], ['trk_ins', 'Insurance follow-up', 'تراكينج التأمين'],
   ['was_all', 'Wasfaty search (all Rx)', 'البحث في كل وصفات وصفتي'], ['was_auth', 'Bot «full» run (Wasfaty file)', 'تشغيل البوت «الكامل» (ملف وصفتي)'], ['order_items', 'Orders (urgent / Unicharm)', 'الطلبيات (العاجلة / يونيشارم)'], ['order_season', 'Season orders', 'طلبيات المواسم'], ['inv_search', 'Invoices search', 'البحث في الفواتير'], ['item_master', 'Item master (Stock page)', 'ماستر الأصناف (صفحة المخزون)']];
 function healthCard() {
@@ -371,7 +364,7 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
 // «Update numbers» progress: stages in run order with their share of the bar (rough time weights)
 const RUN_ST = [['engine', 12, ['Preparing the engine', 'تجهيز المحرك']], ['files', 16, ['Reading the reports', 'قراءة التقارير']], ['build_model', 22, ['Branch model', 'نموذج الفرع']],
   ['build_platform_data', 16, ['Platform numbers', 'أرقام المنصة']], ['build_supervisor_data', 5, ['Supervisor view', 'عين المشرف']], ['build_tracking', 14, ['Follow-up lists', 'قوايم المتابعة']],
-  ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['build_competitions', 3, ['Competitions', 'المسابقات']], ['save', 5, ['Saving', 'الحفظ']]];
+  ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['build_item_master', 6, ['Item master', 'ماستر الأصناف']], ['build_competitions', 3, ['Competitions', 'المسابقات']], ['save', 5, ['Saving', 'الحفظ']]];
 const fmtEl = ms => { const s_ = Math.round(ms / 1000); return `${Math.floor(s_ / 60)}:${String(s_ % 60).padStart(2, '0')}`; };
 // redraw only the progress box (a full render replays the page animations and makes the screen flicker); also show % in the tab title
 const TITLE0 = document.title;
@@ -414,9 +407,9 @@ function folderSel(i, v) { return `<select data-pf="${i}"><option value="">${L('
 function reports() {
   if (!S.isCloud()) return heroBlock(L('Reports center', 'مركز التقارير'), '') + `<section class="card"><p class="note">${L('Uploading works on the live site after signing in.', 'رفع التقارير بيشتغل على الموقع الحقيقي بعد الدخول.')}</p></section>`;
   if (repList === null) { S.listReports().then(r => { repList = r; return S.datasetInfo(); }).then(d => { dsInfo = d; render(); }).catch(e => { repList = []; render(); errBox(e); }); }
-  const last = (dsInfo || []).reduce((a, d) => (!a || d.updated_at > a.updated_at ? d : a), null);
+  const last = (dsInfo || []).filter(isNumSet).reduce((a, d) => (!a || d.updated_at > a.updated_at ? d : a), null);
   const byFolder = {}; for (const r of repList || []) (byFolder[r.kind] = byFolder[r.kind] || []).push(r);
-  return heroBlock(L('Reports center', 'مركز التقارير'), last ? L(`Numbers updated ${last.updated_at.slice(0, 16).replace('T', ' ')} by ${last.updated_by} · data to ${last.as_of || '—'}`, `آخر تحديث للأرقام ${last.updated_at.slice(0, 16).replace('T', ' ')} بواسطة ${last.updated_by} · البيانات لحد ${last.as_of || '—'}`) : L('No numbers computed yet', 'لسه مفيش أرقام اتحسبت')) + `
+  return heroBlock(L('Reports center', 'مركز التقارير'), last ? L(`Numbers updated ${fmtDT(new Date(last.updated_at))} by ${whoK(last.updated_by)} · data to ${last.as_of || '—'}`, `آخر تحديث للأرقام ${fmtDT(new Date(last.updated_at))} بواسطة ${whoK(last.updated_by)} · البيانات لحد ${last.as_of || '—'}`) : L('No numbers computed yet', 'لسه مفيش أرقام اتحسبت')) + `
   ${can('upload') ? '' : `<section class="card"><p class="note">🔒 ${L('You can see the files list. Uploading and updating the numbers need permission from the admin.', 'تقدر تشوف الملفات. رفع التقارير وتحديث الأرقام محتاجين صلاحية من الأدمن.')}</p></section>`}
   <section class="grid2" ${can('upload') ? '' : 'hidden'}>
     <div class="card"><h2>${L('1 · Upload today’s reports', '١ · ارفع تقارير النهارده')}</h2>
@@ -438,7 +431,7 @@ function reports() {
   <section class="card"><h2><span>${L('Files on the platform', 'الملفات اللي على المنصة')}</span><small>${(repList || []).length}</small></h2>
     ${(() => { const up = Reports.FOLDERS.filter(f => (byFolder[f.id] || []).length), no = Reports.FOLDERS.filter(f => !(byFolder[f.id] || []).length);   // review 10 Dec: uploaded types as cards, the rest folded
       const card = f => { const r = byFolder[f.id]; const lu = r.reduce((a, x) => (!a || x.uploaded_at > a.uploaded_at ? x : a), null); const lm = r.map(x => x.period).filter(Boolean).sort().pop(); const age = lu ? (Date.now() - new Date(lu.uploaded_at)) / 864e5 : 99;
-        return `<div class="rfc ${age < 1.5 ? 'fresh' : age < 4 ? 'mid' : 'old'}"><b>${esc(L(f.en, f.ar))}</b><span class="rf-n">${r.length} ${L('files', 'ملف')}${lm ? ' · ' + esc(lm) : ''}</span><small>${lu ? esc(lu.uploaded_at.slice(0, 16).replace('T', ' ') + ' · ' + lu.uploaded_by) : ''}</small></div>`; };
+        return `<div class="rfc ${age < 1.5 ? 'fresh' : age < 4 ? 'mid' : 'old'}"><b>${esc(L(f.en, f.ar))}</b><span class="rf-n">${r.length} ${L('files', 'ملف')}${lm ? ' · ' + esc(lm) : ''}</span><small>${lu ? esc(fmtDT(new Date(lu.uploaded_at)) + ' · ' + whoK(lu.uploaded_by)) : ''}</small></div>`; };
       return (up.length ? `<div class="rfgrid">${up.map(card).join('')}</div>` : `<p class="empty">${L('No files yet.', 'لسه مفيش ملفات.')}</p>`)
         + (no.length ? `<details class="rfno"><summary>${L(`Not uploaded yet (${no.length})`, `لسه مارفعتش (${no.length})`)}</summary><div class="rfchips">${no.map(f => `<span>${esc(L(f.en, f.ar))}</span>`).join('')}</div></details>` : ''); })()}
     </section>`;
@@ -472,7 +465,10 @@ async function doRun() {
     const out = await Reports.run(files, S.downloadReport, log, prog, extra);
     const asOf = (out.about && out.about[0] && (out.about[0].as_of || out.about[0].to)) || null;
     log(L('Saving results…', 'بيحفظ النتايج…'));
-    await S.saveDatasets(out, asOf);
+    const sv = await S.saveDatasets(out, asOf, f => prog('save', f));
+    if (sv.skipped.length) log(L(`Cash-drawer details can only be saved from the admin account until db/16 is run (${sv.skipped.join(', ')}).`, `تفاصيل الدرج مش بتتحفظ غير من حساب الأدمن لحد ما ملف db/16 يتشغّل (${sv.skipped.join('، ')}).`));
+    for (const x of sv.failed) log(`${x.name} skipped: ${x.err}`);
+    if (sv.failed.length === Object.keys(out).length) throw new Error(sv.failed[0].err);
     runP.done = true; runP.asOf = asOf; runP.n = Object.keys(out).length;
     log(L(`Done ✓ ${Object.keys(out).length} result sets, data to ${asOf || '—'}`, `خلص ✓ ${Object.keys(out).length} مجموعة نتايج، البيانات لحد ${asOf || '—'}`));
   } catch (e) { const m = String(e.message || e).split('\n').filter(Boolean); runP.err = (m.reverse().find(x => x.includes('RuntimeError:')) || m[0] || '').replace(/^.*RuntimeError:\s*/, ''); runP.done = true; log('✗ ' + runP.err); }
@@ -481,12 +477,12 @@ async function doRun() {
 }
 
 // ---------- data pages (results of «Update numbers now», table public.datasets) ----------
-const DS = {}; let dsLoading = false, dsErr = '';
+const DS = {}, DSU = {}; let dsLoading = false, dsErr = '';
 function need(names) {
   const miss = names.filter(n => !(n in DS));
   if (miss.length && !dsLoading && S.isCloud()) {
-    dsLoading = true;
-    Promise.all(miss.map(n => S.dataset(n).then(r => { DS[n] = r ? r.data : null; if (r && r.as_of) DS._asof = r.as_of; })))
+    dsLoading = true; dsErr = '';
+    Promise.all(miss.map(n => S.dataset(n).then(r => { DS[n] = r ? r.data : null; if (r) DSU[n] = r.updated_at; if (r && r.as_of) DS._asof = r.as_of; })))
       .catch(e => { dsErr = e.message || String(e); for (const n of miss) if (!(n in DS)) DS[n] = null; }).finally(() => { dsLoading = false; render(); });
   }
   return !miss.length;
@@ -499,7 +495,7 @@ function waitBlock(title) {
 }
 // empty state: icon + title + one line + the next step as a button (review 10 Dec)
 function emptyState(ic, title, text, btn) { return `<section class="card estate"><div class="es-ic">${ic}</div><b>${esc(title)}</b><p>${esc(text)}</p>${btn ? `<a class="btn" href="#${btn[0]}">${esc(btn[1])}</a>` : ''}</section>`; }
-const noData = title => heroBlock(title, '') + (dsErr ? emptyState('⚠️', L('Could not load the numbers', 'ماقدرتش أحمّل الأرقام'), dsErr, null)
+const noData = title => heroBlock(title, '') + (dsErr ? emptyState('⚠️', L('Could not load the numbers', 'ماقدرتش أحمّل الأرقام'), dsErr, null) + `<div class="row" style="justify-content:center"><button type="button" class="btn" id="dsRetry">🔄 ${L('Try again', 'جرّب تاني')}</button></div>`
   : emptyState('📊', L('No numbers yet', 'لسه مفيش أرقام'), L('Upload today’s files in Reports, then press “Update numbers now”.', 'ارفع ملفات النهارده في التقارير، وبعدين دوس «حدّث الأرقام دلوقتي».'), can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null));
 const asOfLine = () => DS._asof ? L(`Data to ${DS._asof}`, `البيانات لحد ${DS._asof}`) : '';
 
@@ -650,7 +646,7 @@ function ordSnap(k) { const key = ordKey(k), v = curVer(), ov = DS.ord_ver || {}
   if (!ORDM || !ORDM.items || ovSaving || !('ord_ver' in DS)) return ov[key];
   if (ov[key] && ov[key].ver === v) return ov[key];
   const nx = { ...ov, [key]: { ver: v, codes: baseCodes(k), prev: ov[key] ? ov[key].codes : null, prevVer: ov[key] ? ov[key].ver : null } };
-  DS.ord_ver = nx; ovSaving = true; S.saveConfig('ord_ver', nx).catch(() => {}).finally(() => { ovSaving = false; }); return nx[key]; }
+  DS.ord_ver = nx; ovSaving = true; S.updateConfig('ord_ver', cur => ({ ...(cur || {}), [key]: nx[key] })).catch(() => {}).finally(() => { ovSaving = false; }); return nx[key]; }
 function ordDiff(k) { const s = ordSnap(k); if (!s || !s.prev) return null; const p = new Set(s.prev), c = new Set(s.codes);
   return { add: s.codes.filter(x => !p.has(x)), out: s.prev.filter(x => !c.has(x)) }; }
 let ORD_NEW = new Set(); const isNew = code => ORD_NEW.has(code);
@@ -737,23 +733,64 @@ function orderTotals() {
 }
 
 // ---- Availability & stock ----
-let stkGroup = null;
+let stkGroup = null, stkQ = '', stkSort = '', stkDir = -1, stkLimit = 100;
+// status names come from the reports half in English, half in Arabic: one table for both languages
+const ST_N = [[/^(سليم|OK|Healthy)$/, 'Healthy', 'سليم'], [/^(ناقص|Out of stock · selling)/, 'Out of stock · selling', 'ناقص وبيتباع'], [/^(يطلب|Reorder)/, 'Reorder · under 7 days', 'يطلب · أقل من 7 أيام'], [/^(رصيد بالسالب|Negative)/, 'Negative stock', 'رصيد بالسالب'],
+  [/^(راكد|No sale in 60)/, 'No sale in 60 days', 'راكد 60 يوم'], [/^(زيادة|Overstock)/, 'Overstock · over 120 days', 'زيادة · أكتر من 120 يوم'], [/^Out of stock · no recent/, 'Out of stock · no recent sales', 'خلصان ومفيش عليه بيع قريب'], [/^Never sold/, 'Never sold since opening', 'مااتباعش من الافتتاح']];
+const stName = s => { const x = ST_N.find(r => r[0].test(s || '')); return x ? L(x[1], x[2]) : s; }, stGroupEn = s => { const x = ST_N.find(r => r[0].test(s || '')); return (x ? x[1] : s || 'stock').replace(/[^\w ]+/g, '-'); };
+function stockRows() { const q = qkNorm(stkQ).trim().split(/\s+/).filter(Boolean);
+  let xs = (DS.stock_actions || []).filter(r => r.action === stkGroup && (!q.length || q.every(w => qkNorm(`${r.code} ${r.item} ${r.category || ''}`).includes(w))));
+  if (stkSort) xs = [...xs].sort((a, b) => { const x = a[stkSort], y = b[stkSort]; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * stkDir; });
+  return xs; }
+function stockTable() { const rows = stockRows(), hd = (k, lab, num) => `<th class="${num ? 'num ' : ''}sorth" data-stsort="${k}" tabindex="0" role="button" ${stkSort === k ? `aria-sort="${stkDir > 0 ? 'ascending' : 'descending'}"` : ''}>${lab}${stkSort === k ? (stkDir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  return `<p class="note"><b>${nf(rows.length)}</b> ${L('items', 'صنف')}${(v => v > 0 ? ` · ${nf(v)} ${L('SAR', 'ريال')}` : '')(rows.reduce((a, r) => a + (r.value || 0), 0))}</p>${rows.length ? `<div class="scroll"><table><thead><tr>${hd('code', L('Code', 'الكود'))}${hd('item', L('Item', 'الصنف'))}${hd('stock', L('Stock', 'الرصيد'), 1)}${hd('sold_30d', L('Sold 30d', 'مبيع 30 يوم'), 1)}${hd('days_cover', L('Days cover', 'يكفّي (يوم)'), 1)}${hd('last_sale', L('Last sale', 'آخر بيع'))}${hd('value', L('Value', 'القيمة'), 1)}</tr></thead>
+    <tbody>${rows.slice(0, stkLimit).map(r => `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 0)}</td><td>${esc(r.last_sale || '—')}</td><td class="num">${nf(r.value)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">${L('No item matches.', 'مفيش صنف بالبحث ده.')}</p>`}
+    ${rows.length > stkLimit ? `<div class="row tgmore"><button type="button" class="btn ghost" id="stkMore">${L(`Show 100 more (${rows.length - stkLimit} left)`, `اعرض 100 كمان (فاضل ${rows.length - stkLimit})`)}</button></div>` : ''}`; }
 function stock() {
   const title = L('Availability & stock', 'التوافر والمخزون');
   if (!need(['stock_status', 'stock_actions'])) return waitBlock(title);
   const ss = DS.stock_status, sa = DS.stock_actions || []; if (!ss) return noData(title);
   const tot = ss.reduce((a, r) => a + (r.items || 0), 0);
   const groups = [...new Set(sa.map(r => r.action))];
-  const g = groups.includes(stkGroup) ? stkGroup : groups[0];
-  const list = sa.filter(r => r.action === g);
-  const ok = ss.find(r => r.status === 'سليم');
+  if (!groups.includes(stkGroup)) stkGroup = groups[0];
+  const g = stkGroup, ok = ss.find(r => ST_N[0][0].test(r.status)), full = (ss.find(r => r.status === g) || {}).items || 0, have = sa.filter(r => r.action === g).length;
   return heroBlock(title, asOfLine()) + `
   <section class="card"><h2><span>${L('Stock health', 'صحة المخزون')}</span><small>${nf(tot)} ${L('items', 'صنف')}</small></h2><div class="kpis">
     ${ok && tot ? `<div class="kpi"><span>${L('Healthy share', 'نسبة السليم')}</span><b>${pf(ok.items / tot, 0)}</b><div class="bar"><i style="width:${ok.items / tot * 100}%"></i></div></div>` : ''}
-    ${ss.map(r => `<div class="kpi"><span>${esc(r.status)}</span><b>${nf(r.items)}</b><small>${nf(r.units)} ${L('units', 'وحدة')} · ${nf(r.value)} ${L('SAR', 'ريال')}</small></div>`).join('')}</div></section>
-  <section class="card"><h2>${L('What to do', 'المطلوب')}</h2><div class="pal">${groups.map(x => `<button data-stk="${esc(x)}" aria-pressed="${x === g}">${esc(x)} (${sa.filter(r => r.action === x).length})</button>`).join('')}</div>
-    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Sold 30d', 'مبيع 30 يوم')}</th><th class="num">${L('Days cover', 'يكفّي (يوم)')}</th><th>${L('Last sale', 'آخر بيع')}</th><th class="num">${L('Value', 'القيمة')}</th></tr></thead>
-    <tbody>${list.map(r => `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.item)}</td><td class="num">${nf(r.stock)}</td><td class="num">${nf(r.sold_30d)}</td><td class="num">${r.days_cover == null ? '—' : nf(r.days_cover, 0)}</td><td>${esc(r.last_sale || '—')}</td><td class="num">${nf(r.value)}</td></tr>`).join('')}</tbody></table></div></section>` + (window.IM ? window.IM.card() : '');   // Dr Ali 16 Dec: his item master, tab «Item master»
+    ${ss.map(r => `<div class="kpi"><span>${esc(stName(r.status))}</span><b>${nf(r.items)}</b><small>${nf(r.units)} ${L('units', 'وحدة')}${r.value ? ` · ${nf(r.value)} ${L('SAR', 'ريال')}` : ''}</small></div>`).join('')}</div></section>
+  <section class="card"><h2><span>${L('What to do', 'المطلوب')}</span></h2><div class="pal">${groups.map(x => `<button data-stk="${esc(x)}" aria-pressed="${x === g}">${esc(stName(x))} (${nf((ss.find(r => r.status === x) || {}).items || 0)})</button>`).join('')}</div>
+    <div class="trktools"><input id="stkQ" type="search" value="${esc(stkQ)}" placeholder="${L('🔎 Code, item or category', '🔎 الكود أو الصنف أو الكاتيجوري')}" autocomplete="off"><button type="button" class="btn sm ghost" id="stkCsv">⬇️ ${L('Download (Excel / CSV)', 'تحميل (Excel / CSV)')}</button></div>
+    ${full > have ? `<p class="note">${L(`Showing the top ${have} of ${full}. Press “Update numbers now” once to get all of them.`, `ظاهر أهم ${have} من ${full}. دوس «حدّث الأرقام دلوقتي» مرة عشان يظهروا كلهم.`)}</p>` : ''}
+    <div id="stkBody">${stockTable()}</div></section>` + (window.IM ? window.IM.card() : '');   // Dr Ali 16 Dec: his item master, tab «Item master»
+}
+const stkDraw = () => { const b = document.getElementById('stkBody'); if (b) b.innerHTML = stockTable(); };
+document.addEventListener('input', e => { if (e.target.id === 'stkQ') { stkQ = e.target.value; stkLimit = 100; stkDraw(); } });
+const stkSortBy = el => { const k = el.dataset.stsort; stkDir = stkSort === k ? -stkDir : /^(code|item)$/.test(k) ? 1 : -1; stkSort = k; stkDraw(); };
+document.addEventListener('click', e => { const h = e.target.closest && e.target.closest('[data-stsort]'); if (h) stkSortBy(h); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.stsort) { e.preventDefault(); stkSortBy(e.target); } });
+
+// ---------- live sync: what a colleague logs on another device shows here without a refresh ----------
+// Every 2 minutes, and when the page comes back to the front: new call results and shared settings are pulled in quietly;
+// newly calculated numbers show a small bar (one tap to load them). Nothing is redrawn while someone is typing or a form is open.
+let liveAt = Date.now(), liveBusy = false;
+const liveHide = () => { const b = document.getElementById('liveBar'); if (b) b.remove(); };
+function liveEditing() { const a = document.activeElement; return !!(document.querySelector('#fTrk,#fPh,#fCfg,#fTgt,#fTrkCfg,#fTask,#fCp,.fdd.open,#qk') || pending.length || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('main'))); }
+async function liveSync() {
+  if (liveBusy || !S.isCloud() || !S.me() || document.visibilityState !== 'visible' || H.classList.contains('longrun') || Date.now() - liveAt < 60000) return;
+  liveBusy = true; liveAt = Date.now(); let changed = false;
+  try {
+    if (/^(tasks|home)$/.test(route())) { const was_ = JSON.stringify(S.get()); await S.reload(); if (JSON.stringify(S.get()) !== was_) changed = true; }
+    if (!isStaff(user())) {
+      for (const k of ['cash', 'was', 'ins']) if (Array.isArray(TA[k]) && !TA['err_' + k]) {
+        const last = TA[k].reduce((a, x) => x.id && x.at > a ? x.at : a, '') || new Date(Date.now() - 200 * 864e5).toISOString();
+        if (await S.trackNewer(k, last)) { TA[k] = await S.trackActions(k); changed = true; } }
+      const info = await S.datasetInfo(), num = info.filter(isNumSet).reduce((a, x) => !a || x.updated_at > a.updated_at ? x : a, null);
+      for (const x of info) if (!isNumSet(x) && x.name in DS && DSU[x.name] !== x.updated_at) { const r = await S.dataset(x.name); if (r) { DS[x.name] = r.data; DSU[x.name] = r.updated_at; changed = true; } }
+      if (num && lastUpd && new Date(num.updated_at) > new Date(lastUpd.updated_at) && !document.getElementById('liveBar'))
+        document.body.insertAdjacentHTML('beforeend', `<div id="liveBar" role="status"><span>📈 ${L('New numbers are ready', 'فيه أرقام جديدة اتحدثت')}</span><button type="button" class="btn sm" id="liveGo">${L('Show them', 'اعرضها')}</button></div>`);
+    }
+  } catch (e) { /* no connection: try again next time */ }
+  liveBusy = false; if (changed && !liveEditing()) render();
 }
 
 // ---- Branch stats: small inline-SVG charts (no chart library), colours from the United logo ----
@@ -1340,6 +1377,7 @@ function rxMsg(k, r) {   // Wasfaty: Dr Ali's approved text (8 Dec 2026), word f
 const TA = {}, taBusy = {};
 let trkSearch = '';   // search across ALL rows of the follow-up lists (ID, mobile, Rx / approval / invoice no., name)
 let trkF = { cash: 'all', was: 'all', ins: 'all' }, trkCo = '', trkOpen = null, trkCfgOpen = false, trkShowHeld = false;
+const taBad = k => !!TA['err_' + k] && !/tracking_actions|relation|schema/i.test(TA['err_' + k]);   // results did not load: the counts would be wrong
 function needActs(k) {
   if (k in TA) return true;
   if (!taBusy[k]) { taBusy[k] = true; S.trackActions(k).then(r => { TA[k] = r || []; }).catch(e => { TA[k] = []; TA['err_' + k] = e.message || String(e); }).finally(() => { taBusy[k] = false; render(); }); }
@@ -1556,6 +1594,8 @@ function trkPage(k) {
     } else { capped = list.length - c.max; list = list.slice(0, c.max); }
   }
   const err = TA['err_' + k];
+  // the team results did not load (weak connection): showing the list without them would bring back people already called or who asked not to be called
+  if (taBad(k)) return heroBlock(title, asOfLine()) + `<section class="card estate"><div class="es-ic">⚠️</div><b>${L('Could not load the call results', 'نتايج الاتصال ماتحمّلتش')}</b><p>${L('The list is hidden so nobody is called twice. Check the internet and try again.', 'القايمة مستخبية عشان محدش يتكلم مرتين. اتأكد من النت وجرّب تاني.')}</p><button type="button" class="btn" data-taretry="${k}">🔄 ${L('Try again', 'جرّب تاني')}</button></section>`;
   const warn = err ? `<section class="card warnbox"><b>${L('Team results are not saved yet', 'نتايج الاتصال لسه مش بتتحفظ')}</b><p class="note">${/tracking_actions|relation|schema/i.test(err) ? L('Run db/08_tracking.sql once in Supabase → SQL Editor.', 'شغّل ملف db/08_tracking.sql مرة واحدة في Supabase ← SQL Editor.') : esc(err)}</p></section>` : '';
   const cnt = (fn) => live.filter(fn).length;
   const stat = (lab, v, cls = '') => `<div class="kpi ${cls}"><span>${esc(lab)}</span><b>${nf(v)}</b></div>`;
@@ -1614,18 +1654,22 @@ function custTier(k, r) {
   const mr = n === 1 ? 'مرة' : n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`, times = k === 'cash' ? L(`bought here ${n}×`, `اشترى عندنا ${mr}`) : L(`dispensed here ${n}×`, `صرف عندنا ${mr}`);
   return { n, rate, tot, rx, cls: t[0], lab: t[1], times };
 }
+// long groups open in steps, so the page stays quick on a phone (Wasfaty can hold 400+ cards)
+const TG_PAGE = 30, trkMore = {};
+function tGrid(k, a, id) { const n = trkMore[id] || TG_PAGE, left = a.length - n;
+  return `<div class="tgrid">${a.slice(0, n).map(r => trkRow(k, r)).join('')}</div>${left > 0 ? `<div class="row tgmore"><button type="button" class="btn ghost" data-tgmore="${esc(id)}">${L(`Show ${Math.min(left, TG_PAGE)} more (${left} left)`, `اعرض ${Math.min(left, TG_PAGE)} كمان (فاضل ${left})`)}</button></div>` : ''}`; }
 // Wasfaty list in groups by prescription state: open now first, then past due, then opening soon
 function dayGroups(k, list) {   // Dr Ali 10 Dec: grouped by day (today, then overdue, then coming days), highest amount first inside each day
   const g = new Map(); for (const r of list) { const d = r.dOff || 0; if (!g.has(d)) g.set(d, []); g.get(d).push(r); }
   if (g.size < 2) return `<div class="tgrid">${list.map(r => trkRow(k, r)).join('')}</div>`;
   const lab = d => d === 0 ? ['📅', L('Today', 'النهارده'), 'open'] : d === -1 ? ['🔴', L('Yesterday (1 d overdue)', 'امبارح (فات بيوم)'), 'late'] : d < 0 ? ['🔴', L(`${-d} d overdue`, `فات ميعادهم بـ ${-d} يوم`), 'late'] : d === 1 ? ['⏳', L('Tomorrow', 'بكره'), 'soon'] : ['⏳', L(`In ${d} d`, `بعد ${d} يوم`), 'soon'];
-  return [...g.entries()].map(([d, a]) => { const [ic, t, cls] = lab(d); return `<h3 class="tgh ${cls}"><span>${ic} ${esc(t)}</span><b>${a.length}</b></h3><div class="tgrid">${a.map(r => trkRow(k, r)).join('')}</div>`; }).join('');
+  return [...g.entries()].map(([d, a]) => { const [ic, t, cls] = lab(d); return `<h3 class="tgh ${cls}"><span>${ic} ${esc(t)}</span><b>${a.length}</b></h3>${tGrid(k, a, k + d)}`; }).join('');
 }
 function wasGroups(list) {
   const g = { open: [], late: [], soon: [] };
   for (const r of list) (r.botOpen || r.prio === 1 || r.prio === 2 ? g.open : r.prio === 3 ? g.late : r.prio === 0 ? g.soon : g.open).push(r);
   const H = { open: ['🟢', L('Open: ready to dispense', 'مفتوحة وجاهزة للصرف')], late: ['🔴', L('Past due', 'فات ميعادها')], soon: ['⏳', L('Opening soon', 'هتفتح قريب')] };
-  return ['open', 'late', 'soon'].filter(x => g[x].length).map(x => `<h3 class="tgh ${x}"><span>${H[x][0]} ${esc(H[x][1])}</span><b>${g[x].length}</b></h3><div class="tgrid">${g[x].map(r => trkRow('was', r)).join('')}</div>`).join('');
+  return ['open', 'late', 'soon'].filter(x => g[x].length).map(x => `<h3 class="tgh ${x}"><span>${H[x][0]} ${esc(H[x][1])}</span><b>${g[x].length}</b></h3>${tGrid('was', g[x], 'was' + x)}`).join('');
 }
 function trkRow(k, r) {
   const ph = r.phone || '';
@@ -1760,7 +1804,7 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), shifts, tasks, settings };
+const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), shifts, tasks: () => window.tasksPage(), settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div><div class="tickMark" aria-hidden="true"><div class="mk">${MARK}</div></div>`); const m = M(), r = route(), same = r === lastR && Date.now() - enterAt > 450; if (r !== lastR) enterAt = Date.now(); lastR = r; const y = window.scrollY;
   m.innerHTML = VIEWS[r]();
@@ -1867,8 +1911,16 @@ async function onClick(e) {
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
   if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
-  if (b.id === 'out') { await S.signOut('local'); return loginView(); }
-  if (b.id === 'outAll') { if (!confirm(L('Sign out of every device, including this one?', 'تخرج من كل الأجهزة، ومنها الجهاز ده؟'))) return; await S.signOut('global'); return loginView(null, L0('Signed out of all devices.', 'خرجت من كل الأجهزة.')); }
+  if (b.id === 'out') { await S.signOut('local'); return location.reload(); }   // reload: nothing of this user's data stays in the page for the next one
+  if (b.id === 'outAll') { if (!confirm(L('Sign out of every device, including this one?', 'تخرج من كل الأجهزة، ومنها الجهاز ده؟'))) return; await S.signOut('global'); return location.reload(); }
+  if (b.dataset.taretry) { const k = b.dataset.taretry; delete TA[k]; delete TA['err_' + k]; return render(); }
+  if (b.id === 'dsRetry') { dsErr = ''; for (const k of Object.keys(DS)) if (DS[k] === null) delete DS[k]; return render(); }
+  if (b.id === 'liveGo') { liveHide(); for (const k of Object.keys(DS)) delete DS[k]; lastUpd = null; ORDM = undefined; dsInfo = null; return render(); }
+  if (b.dataset.tgmore) { trkMore[b.dataset.tgmore] = (trkMore[b.dataset.tgmore] || TG_PAGE) + TG_PAGE; return render(); }
+  if (b.id === 'stkMore') { stkLimit += 100; return render(); }
+  if (b.id === 'stkCsv') { const rows = stockRows(), q = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const csv = '\ufeff' + [['code', 'item', 'category', 'stock', 'sold_30d', 'days_cover', 'last_sale', 'value'], ...rows.map(r => [r.code, r.item, r.category, r.stock, r.sold_30d, r.days_cover == null ? '' : Math.round(r.days_cover), r.last_sale || '', Math.round(r.value || 0)])].map(x => x.map(q).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Branch 514 - ${stGroupEn(stkGroup)} ${todayStr()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return; }
   if (b.id === 'seenRf') { SEEN = undefined; return render(); }
   if (b.id === 'up') return doUpload();
   if (b.id === 'clr') { pending = []; upP = null; return render(); }
@@ -1917,14 +1969,14 @@ async function onClick(e) {
   if (b.id === 'trkHeld') { trkShowHeld = !trkShowHeld; return render(); }
   if (b.id === 'trkCfg') { trkCfgOpen = !trkCfgOpen; return render(); }
   if (b.dataset.tres !== undefined) { trkOpen = b.dataset.tres && trkOpen !== b.dataset.tres ? b.dataset.tres : null; render(); const f = document.getElementById('fTrk'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
-  if (b.id === 'trkCfgDef') { try { const all = { ...(DS.cfg_tracking || {}) }; delete all[b.dataset.trk]; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; } catch (x) { errBox(x); } return render(); }
+  if (b.id === 'trkCfgDef') { try { DS.cfg_tracking = await S.updateConfig('cfg_tracking', cur => { const all = { ...(cur || {}) }; delete all[b.dataset.trk]; return all; }); trkCfgOpen = false; } catch (x) { errBox(x); } return render(); }
   if (b.id === 'copyOrd' && doneFor(ordTab) && !confirm(L('This order was ALREADY placed on OPEX for this stock. Copy it again anyway?', 'الطلبية دي اتعملت بالفعل على OPEX للستوك ده. تنسخها تاني برده؟'))) return;
   if (b.id === 'copyOrd' && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
   if (b.id === 'urgDone') { const ls = orderLines(), note = (document.getElementById('urgNote') || {}).value || '', k = ordTab, v = curVer();
     if (!ls.length && !confirm(L('The order is empty. Mark it done anyway?', 'الطلبية فاضية. تسجلها إنها اتعملت برده؟'))) return;
     const e = { tab: k, ver: v, day: todayStr(), at: new Date().toLocaleString('sv-SE').slice(0, 16), by: user().id, n: ls.length, units: ls.reduce((a, r) => a + (+r.q || 0), 0), codes: ls.map(r => r.code + ',' + r.q).join(' '), note: note.trim().slice(0, 120) };
-    const all = [e, ...(DS.urgent_done || []).filter(x => !(tabOf(x) === k && x.ver === v))].slice(0, 150); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; ordFuAll = false; } catch (x) { errBox(x); } return render(); }
-  if (b.id === 'urgUndo') { const k = ordTab, v = curVer(), all = (DS.urgent_done || []).filter(x => !(tabOf(x) === k && x.ver === v)); try { await S.saveConfig('urgent_done', all); DS.urgent_done = all; } catch (x) { errBox(x); } return render(); }
+    try { DS.urgent_done = await S.updateConfig('urgent_done', cur => [e, ...(cur || []).filter(x => !(tabOf(x) === k && x.ver === v))].slice(0, 150)); ordFuAll = false; } catch (x) { errBox(x); } return render(); }
+  if (b.id === 'urgUndo') { const k = ordTab, v = curVer(); try { DS.urgent_done = await S.updateConfig('urgent_done', cur => (cur || []).filter(x => !(tabOf(x) === k && x.ver === v))); } catch (x) { errBox(x); } return render(); }
   if (b.id === 'ordFuAll') { ordFuAll = !ordFuAll; return render(); }
   if (b.id === 'copyOrd') { const txt = orderLines().map(r => r.code + ',' + r.q).join('\n'); const n = document.getElementById('copyNote');
     try { await navigator.clipboard.writeText(txt); n.textContent = L(`Copied ✓ ${orderLines().length} lines. Paste them into OPEX.`, `اتنسخ ✓ ${orderLines().length} سطر. الصقهم في OPEX.`); }
@@ -1939,8 +1991,8 @@ async function onClick(e) {
   else if (b.dataset.pick) { u.pal = b.dataset.pick; palOpen = false; setPal(u.pal); render(); await S.upsertPerson(u); }
   else if (b.dataset.lang) { u.lang = b.dataset.lang; await S.upsertPerson(u); render(); }
   else if (b.dataset.task) { await S.toggleDone(todayStr(), b.dataset.task, me); render(); }
-  else if (b.dataset.delaway) { await S.removeAway(+b.dataset.delaway); render(); }
-  else if (b.dataset.delov) { await S.removeOverride(+b.dataset.delov); render(); }
+  else if (b.dataset.delaway) { if (!confirm(L('Delete this cover / leave?', 'تمسح التغطية / الإجازة دي؟'))) return; await S.removeAway(+b.dataset.delaway); render(); }
+  else if (b.dataset.delov) { if (!confirm(L('Delete this shift change?', 'تمسح تغيير الشيفت ده؟'))) return; await S.removeOverride(+b.dataset.delov); render(); }
   else if (b.dataset.call) { const [w, c] = b.dataset.call.split('|'); const url = callLink(w, c);
     if (!url) document.getElementById('callNote').textContent = u.lang === 'ar' ? 'رقم العامل مش متسجّل. ضيفه من إعداداتي (للأدمن).' : 'No number saved for this worker yet. The admin adds it in My settings.'; }
   else if (b.id === 'reset') { await S.reset(); render(); }
@@ -1976,15 +2028,16 @@ async function onSubmit(e) {
     const a = { tracker: 'cash', row_key: all ? 'item|' + f.dataset.prod : f.dataset.key, pkey: all ? '' : f.dataset.pk, contact: '', status: '', note: '⏱' + n + (all ? ' · لكل عملاء الصنف' : ''), nid: '' };
     await S.addTrackAction(a); (TA.cash = TA.cash || []).push({ ...a, by_key: me, at: new Date().toISOString() }); return render(); }
   if (f.id === 'fTrkCfg') { const k = f.dataset.trk, n = {}; for (const [kk, val] of Object.entries(v)) if (val !== '' && +val >= 0) n[kk] = +val;
-    const all = { ...(DS.cfg_tracking || {}), [k]: n }; await S.saveConfig('cfg_tracking', all); DS.cfg_tracking = all; trkCfgOpen = false; return render(); }
+    DS.cfg_tracking = await S.updateConfig('cfg_tracking', cur => ({ ...(cur || {}), [k]: n })); trkCfgOpen = false; return render(); }
   if (f.id === 'fCfg') { const c = cfg(), packs = { ...c.packs };
     for (const [k, val] of Object.entries(v)) if (k.startsWith('pack_') && +val > 0) packs[k.slice(5)] = +val;
     if (/^\d{6}$/.test(v.newCode || '') && +v.newPack > 0) packs[v.newCode] = +v.newPack;
     const n = { perWeek: +v.perWeek || CFG0.perWeek, coverDays: +v.coverDays || CFG0.coverDays, minSold60: +v.minSold60 >= 0 ? +v.minSold60 : CFG0.minSold60,
       uniPerMonth: +v.uniPerMonth || CFG0.uniPerMonth, uniSafety: +v.uniSafety >= 0 ? +v.uniSafety : CFG0.uniSafety, packs };
     await S.saveConfig('cfg_orders', n); DS.cfg_orders = n; cfgOpen = false; return render(); }
-  if (f.id === 'fAway') { if (v.to < v.from) return; await S.addAway({ id: v.person, from: v.from, to: v.to, why: v.why, where: v.where }); }
-  else if (f.id === 'fOv') { if (v.to < v.from) return; await S.addOverride({ from: v.from, to: v.to, shifts: grab(), note: v.note }); }
+  if (/^f(Away|Ov)$/.test(f.id) && v.to < v.from) throw new Error(L('The end date is before the start date.', 'تاريخ النهاية قبل تاريخ البداية.'));
+  if (f.id === 'fAway') { await S.addAway({ id: v.person, from: v.from, to: v.to, why: v.why, where: v.where }); }
+  else if (f.id === 'fOv') { await S.addOverride({ from: v.from, to: v.to, shifts: grab(), note: v.note }); }
   else if (f.id === 'fBase') { await S.setWeek(grab(), [[v.a0, v.b0], [v.a1, v.b1]].filter(([a, b]) => a && b && a !== b)); }
   else if (f.id === 'fNew') { const id = v.en.toLowerCase().replace(/^dr\.?\s*/, '').split(/\s+/)[0].replace(/[^a-z]/g, '') + Date.now() % 1000;
     await S.upsertPerson({ id, role: 'pharmacist', name: { en: v.en, ar: v.ar }, g: v.g, pos: v.pos, lang: 'ar', pal: 'midnight', active: true }, true);
@@ -2041,10 +2094,11 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
   const a = e.target.closest && e.target.closest('#qk .qki'); if (a) qkHide(); });
 addEventListener('hashchange', () => qkPush(location.hash.slice(1)));
 window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
-window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState };   // helpers for js/daily.js
+window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState, nm, loc, t, tn, svg, ICON, dayLong, todayStr, isStaff, fmtDT, LANGS, fmtD, pDate };   // helpers for js/daily.js
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));
   if (st === 'ready') { me = S.me(); beat(); } render(); });
+addEventListener('visibilitychange', () => liveSync()); setInterval(() => liveSync(), 120000);
 // filters: search inside a drop-down (no re-render) + close an open drop-down by tapping outside it
 document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.fds) return; fddQ[i.dataset.fds] = i.value; const q = i.value.toLowerCase();
   i.closest('.fdd-p').querySelectorAll('.fdd-o').forEach(o => { o.hidden = !!q && !o.dataset.txt.includes(q); }); });

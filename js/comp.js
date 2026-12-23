@@ -209,7 +209,8 @@
     return { id, name: String(v.name || '').trim(), co: String(v.co || '').trim(), from: v.from, to: v.to || '', kind: v.kind, target: +String(v.target || '').replace(/,/g, '') || null,
       ch: ['c', 'i', 'w'].filter(k => v['ch_' + k]), bundle: !!v.bundle, cust: !!v.cust, note: String(v.note || '').trim(), items: parseText(v.items, base) };
   }
-  async function saveList(l) { const d = { list: l }; await Store.saveConfig('cfg_comp', d); DS().cfg_comp = d; }
+  // fn changes the list as it is saved NOW, so a competition a colleague added meanwhile is kept
+  async function saveList(fn) { DS().cfg_comp = await Store.updateConfig('cfg_comp', cur => ({ list: fn(cfgList(cur || null).slice()) })); }
 
   // ---------- events ----------
   document.addEventListener('click', async e => {
@@ -219,7 +220,7 @@
     if (b.dataset.cpit) { itMode = b.dataset.cpit; itLim = 120; return P().render(); }
     if (b.id === 'cpMore') { itLim += 300; return P().render(); }
     if (b.id === 'cpDel') { const c = cfgList().find(x => x.id === sel); if (!c || !confirm(L(`Delete «${c.name}»?`, `تمسح «${c.name}»؟`))) return;
-      try { await saveList(cfgList().filter(x => x.id !== sel)); sel = null; edit = null; msg = L('Deleted.', 'اتمسحت.'); } catch (x) { msg = '⚠️ ' + (x.message || x); } return P().render(); }
+      try { await saveList(l => l.filter(x => x.id !== sel)); sel = null; edit = null; msg = L('Deleted.', 'اتمسحت.'); } catch (x) { msg = '⚠️ ' + (x.message || x); } return P().render(); }
   });
   document.addEventListener('input', e => { if (e.target.id !== 'cpQ') return; itQ = e.target.value; itLim = 120; const pos = e.target.selectionStart; P().render();
     const n = document.getElementById('cpQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
@@ -233,7 +234,6 @@
     e.target.value = ''; P().render(); });
   document.addEventListener('submit', async e => { if (e.target.id !== 'fComp') return; e.preventDefault(); e.stopImmediatePropagation();
     const v = formVals(e.target); if (!v.name || !v.from) return;
-    const l = cfgList().slice(), i = l.findIndex(x => x.id === v.id); if (i >= 0) l[i] = v; else l.push(v);
-    try { await saveList(l); sel = v.id; edit = null; msg = '✅ ' + L('Saved. New items count after “Update numbers now”.', 'اتحفظ. الأصناف الجديدة بتتحسب بعد «حدّث الأرقام دلوقتي».'); } catch (x) { msg = '⚠️ ' + (x.message || x); }
+    try { await saveList(l => { const i = l.findIndex(x => x.id === v.id); if (i >= 0) l[i] = v; else l.push(v); return l; }); sel = v.id; edit = null; msg = '✅ ' + L('Saved. New items count after “Update numbers now”.', 'اتحفظ. الأصناف الجديدة بتتحسب بعد «حدّث الأرقام دلوقتي».'); } catch (x) { msg = '⚠️ ' + (x.message || x); }
     P().render(); }, true);
 })();

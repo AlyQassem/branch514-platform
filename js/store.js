@@ -44,21 +44,26 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
   const demoSave = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 
   const chk = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  // Supabase returns at most 1000 rows per request, so long tables are read page by page (make() builds a fresh query)
+  async function pages(make) { const out = []; for (let from = 0; ; from += 1000) { const r = chk(await make().range(from, from + 999)); out.push(...r); if (r.length < 1000) return out; } }
+  const noFn = e => e && (e.code === 'PGRST202' || /could not find the function/i.test(e.message || ''));
   async function cloudLoad() {
-    const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    const since = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
     const [pp, rot, ov, aw, tk, dn, cl] = (await Promise.all([
       sb.from('people').select('*').order('created_at'), sb.from('roster_rotation').select('*').maybeSingle(),
       sb.from('roster_overrides').select('*').order('d_from'), sb.from('roster_away').select('*').order('d_from'),
-      sb.from('tasks').select('*').eq('active', true).order('created_at'), sb.from('task_done').select('*').gte('day', since),
+      sb.from('tasks').select('*').eq('active', true).order('created_at'), pages(() => sb.from('task_done').select('*').gte('day', since).order('day').order('task')).then(data => ({ data })),
       sb.from('call_templates').select('*').order('sort')])).map(chk);
+    const once = tk.filter(x => x.every === 'once').map(x => x.id);   // a one-time task stays done however long ago it was done
+    if (once.length) dn.push(...chk(await sb.from('task_done').select('*').in('task', once).lt('day', since)));
     db = {
       people: pp.filter(p => p.key !== 'wasbot').map(p => ({ id: p.key, role: p.role, name: { en: p.name_en, ar: p.name_ar }, g: p.gender, pos: p.pos_user, lang: p.lang, pal: toneOf(p.key, p.pal), phone: p.phone || '', active: p.active, perms: p.perms || {} })),
       roster: { rotation: rot ? { start: rot.start, week: rot.week, swap: rot.swap } : clone(SEED.roster.rotation),
         overrides: ov.map(o => ({ rid: o.id, from: o.d_from, to: o.d_to, shifts: o.shifts, note: o.note })),
         away: aw.map(a => ({ rid: a.id, id: a.person, from: a.d_from, to: a.d_to, why: a.why, where: a.place })) },
-      tasks: tk.map(x => ({ id: x.id, icon: x.icon, title: x.title, who: x.assignee, every: x.every })),
+      tasks: tk.map(x => ({ id: x.id, icon: x.icon, title: x.title, who: x.assignee, every: x.every, due: x.due || null, created: x.created_at })),
       calls: cl.map(c => ({ id: c.id, label: c.label, msg: c.msg })),
-      done: Object.fromEntries(dn.map(d => [d.day + '|' + d.task, { by: d.by_key, at: d.at }]))
+      done: Object.fromEntries(dn.map(d => [d.day + '|' + d.task, { by: d.by_key, at: d.at, chk: d.checked_by || null }]))
     };
   }
   async function whoAmI() { myKey = chk(await sb.rpc('my_key')) || null; return myKey; }
@@ -67,6 +72,7 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
   const Store = root.Store = {
     get: () => db,
     isCloud: () => cloud,
+    async reload() { if (cloud && myKey) await cloudLoad(); },
     me: () => myKey,
     person: id => db.people.find(p => p.id === id),
     // returns 'demo' | 'login' | 'ready'
@@ -100,6 +106,7 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       const out = {};
       out['03'] = await q('report_files', 'path'); out['04'] = await q('people', 'emp_no'); out['08'] = await q('tracking_actions', 'id');
       out['09'] = await q('people', 'perms'); const wb = await q('people', 'key', b => b.eq('key', 'wasbot')); out['10'] = wb.ok ? (wb.rows.length ? { ok: true } : { ok: false, err: 'no wasbot person' }) : wb;
+      { const r = await sb.rpc('has_perm', { p: 'upload' }); out['16'] = r.error ? { ok: false, err: r.error.message } : { ok: true }; }
       const j = await q('bot_jobs', 'id'), st = await q('bot_status', '*'); out['11'] = j.ok && st.ok ? { ok: true } : (j.ok ? st : j);
       out['12'] = await q('tracking_actions', 'extra'); out['13'] = await q('bot_phones', 'pkey'); out['15'] = await q('user_seen', 'key');
       return out; },
@@ -146,26 +153,38 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
         sb.from('datasets').select('name,updated_at,updated_by,as_of').in('name', ['order_items', 'urgent'])]);
       const s0 = chk(st)[0], d = chk(ds), it = d.find(x => x.name === 'order_items') || d.find(x => x.name === 'urgent');
       return { stock: s0 ? { at: s0.uploaded_at, by: s0.uploaded_by } : null, items: it ? { at: it.updated_at, by: it.updated_by, as_of: it.as_of } : null }; },
-    async listReports() { if (!cloud) return []; return chk(await sb.from('report_files').select('*').order('path')); },
+    async listReports() { if (!cloud) return []; return pages(() => sb.from('report_files').select('*').order('path')); },
     async uploadReport(file, folder, period, path) {
       chk(await sb.storage.from('reports').upload(path, file, { upsert: true, contentType: file.type || 'application/octet-stream' }));
       chk(await sb.from('report_files').upsert({ path, kind: folder, period, size_bytes: file.size, uploaded_by: myKey, uploaded_at: new Date().toISOString() }));
     },
     async downloadReport(path) { const blob = chk(await sb.storage.from('reports').download(path)); return blob.arrayBuffer(); },
     // drawer and shift cash details stay with the admin; every other result set is for all pharmacists
-    async saveDatasets(out, asOf) {
-      const ADMIN = ['drawer', 'shifts'];
-      for (const [name, data] of Object.entries(out))
-        chk(await sb.from('datasets').upsert({ name, audience: ADMIN.includes(name) ? 'admin' : 'pharm', data, as_of: asOf || null, updated_by: myKey, updated_at: new Date().toISOString() }));
+    // db/16: save_dataset() lets any pharmacist with the upload permission save them, and the database decides who may read each one.
+    // One set that fails no longer stops the rest (before, a pharmacist's run stopped at «drawer» and left the numbers half updated).
+    async saveDatasets(out, asOf, prog = () => {}) {
+      const ADMIN = ['drawer', 'shifts'], names = Object.keys(out), failed = [], skipped = []; let useRpc = true, i = 0;
+      const one = async name => {
+        if (useRpc) { const r = await sb.rpc('save_dataset', { p_name: name, p_data: out[name], p_as_of: asOf || null }); if (!r.error) return; if (!noFn(r.error)) throw new Error(r.error.message); useRpc = false; }
+        if (ADMIN.includes(name) && !isAdmin()) { skipped.push(name); return; }
+        chk(await sb.from('datasets').upsert({ name, audience: ADMIN.includes(name) ? 'admin' : 'pharm', data: out[name], as_of: asOf || null, updated_by: myKey, updated_at: new Date().toISOString() }));
+      };
+      for (const name of names) { prog(i++ / names.length);
+        try { await one(name); } catch (e) { await new Promise(r => setTimeout(r, 1500)); try { await one(name); } catch (e2) { failed.push({ name, err: e2.message || String(e2) }); } } }   // one retry (weak connection)
+      return { failed, skipped };
     },
     // shared team settings (e.g. order rules) live in datasets too, readable by all pharmacists
     async saveConfig(name, data) { if (!cloud) return; chk(await sb.from('datasets').upsert({ name, audience: 'pharm', data, updated_by: myKey, updated_at: new Date().toISOString() })); },
+    // change a shared set safely: read what is saved NOW, apply the change to it, save (two devices no longer overwrite each other)
+    async updateConfig(name, fn) { let cur = null; if (cloud) { const r = await this.dataset(name); cur = r ? r.data : null; } const next = fn(cur); await this.saveConfig(name, next); return next; },
     // tracking results (db/08_tracking.sql); demo mode keeps them in this browser
     async trackActions(tracker) {
       if (!cloud) { try { return (JSON.parse(localStorage.getItem('p514_trk')) || []).filter(a => a.tracker === tracker); } catch (e) { return []; } }
       const since = new Date(Date.now() - 200 * 864e5).toISOString();
-      return chk(await sb.from('tracking_actions').select('*').eq('tracker', tracker).gte('at', since).order('at').limit(5000));
+      return pages(() => sb.from('tracking_actions').select('*').eq('tracker', tracker).gte('at', since).order('at').order('id'));
     },
+    // is there anything newer than what this device already has?
+    async trackNewer(tracker, at) { if (!cloud) return false; return chk(await sb.from('tracking_actions').select('id').eq('tracker', tracker).gt('at', at).limit(1)).length > 0; },
     async addTrackAction(a) {
       if (!cloud) { let x = []; try { x = JSON.parse(localStorage.getItem('p514_trk')) || []; } catch (e) {} x.push({ ...a, by_key: myKey || 'demo', at: new Date().toISOString() }); localStorage.setItem('p514_trk', JSON.stringify(x)); return; }
       chk(await sb.from('tracking_actions').insert({ ...a, by_key: myKey }));
@@ -186,11 +205,21 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
     },
     async cancelBotJob(id) { chk(await sb.from('bot_jobs').update({ status: 'cancel_requested' }).eq('id', id)); },
     async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
-    async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of').eq('name', name).maybeSingle()); return r; },
+    async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of,updated_at').eq('name', name).maybeSingle()); return r; },
     async toggleDone(day, tid, by) { const k = day + '|' + tid;
       if (!cloud) { db.done[k] ? delete db.done[k] : (db.done[k] = { by, at: new Date().toISOString() }); return demoSave(); }
       if (db.done[k]) chk(await sb.from('task_done').delete().eq('task', tid).eq('day', day));
       else chk(await sb.from('task_done').insert({ task: tid, day, by_key: by }));
-      await cloudLoad(); }
+      await cloudLoad(); },
+    // task list (Tasks page). x: {id?, icon, title:{en,ar,..}, who, every, due}
+    async saveTask(x) {
+      if (!cloud) { const i = db.tasks.findIndex(q => q.id === x.id); if (i < 0) db.tasks.push({ ...x, id: 't' + Date.now(), created: new Date().toISOString() }); else db.tasks[i] = { ...db.tasks[i], ...x }; return demoSave(); }
+      const row = { icon: x.icon, title: x.title, assignee: x.who || null, every: x.every, due: x.every === 'once' ? x.due || null : null };
+      chk(x.id ? await sb.from('tasks').update(row).eq('id', x.id) : await sb.from('tasks').insert(row)); await cloudLoad(); },
+    async removeTask(id) { if (!cloud) { db.tasks = db.tasks.filter(q => q.id !== id); return demoSave(); }
+      chk(await sb.from('tasks').update({ active: false }).eq('id', id)); await cloudLoad(); },   // kept in the database, so old reports stay right
+    async checkTask(day, tid) { const k = day + '|' + tid, d = db.done[k]; if (!d) return; const v = d.chk ? null : myKey || 'demo';
+      if (!cloud) { d.chk = v; return demoSave(); }
+      chk(await sb.from('task_done').update({ checked_by: v }).eq('task', tid).eq('day', day)); await cloudLoad(); }
   };
 })(window);
