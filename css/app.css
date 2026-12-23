@@ -1705,3 +1705,16 @@ html[data-mode=night] .gchip.up{color:#5FD8CF}html[data-mode=night] .gchip.dn{co
 #liveBar{position:fixed;inset-inline:0;margin:auto;width:max-content;max-width:calc(100vw - 24px);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px #0006;font-weight:700}
 #stkQ{flex:1;min-width:200px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 12px}
 .pal+.tkprog{margin-top:14px}
+/* shift cash page (23 Dec): POS balance cards, entry forms, day × pharmacist table, shift list */
+.tl-bal{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:4px 0 10px}.tl-bal small{flex-basis:100%}.tl-bal b{font-size:34px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.tl-bal em{font-style:normal;color:var(--mut)}
+main .neg,.tl-bal.neg b{color:var(--bad)}main .posi{color:var(--hot)}
+.tl-card .row{margin-top:12px}.tl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}.tl-grid .fld input,.tl-grid .fld select{width:100%;box-sizing:border-box}.tl-grid [inputmode=decimal]{font-size:22px;font-weight:800;min-height:52px}
+.tl-form{scroll-margin-top:calc(var(--tbh,0px) + 12px)}
+.tl-pos{border:0;padding:0;margin:0;display:flex;gap:8px}.tl-pos legend{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}.tl-pos label{flex:1;max-width:200px;position:relative;cursor:pointer}.tl-pos input{position:absolute;opacity:0;inset:0}
+.tl-pos span{display:grid;place-items:center;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:800}.tl-pos input:checked+span{background:var(--acc);color:var(--onacc);border-color:var(--acc)}.tl-pos input:focus-visible+span{outline:3px solid var(--acc2);outline-offset:2px}
+.tl-flt{margin-bottom:12px}.tl-days td b,.tl-days td small{display:block}.tl-days td,.tl-days th{padding:8px 6px}.tl-days th[scope=row]{text-align:start;white-space:nowrap}.tl-days .tl-done b{color:var(--good)}.tl-no{color:var(--mut)}.tl-sum td,.tl-sum th{border-top:2px solid var(--line)}
+.tl-list{display:grid;gap:8px}.tl-row{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}.tl-who{flex:1 1 150px;min-width:0}.tl-who small,.tl-n small{display:block}.tl-n{min-width:74px}
+.tl-st{padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--hot) 18%,transparent)}.tl-st.ok{background:color-mix(in srgb,var(--good) 22%,transparent)}.tl-lock{padding:0 12px}
+.tl-pk td,.tl-pk th{padding:8px 6px}
+@media (max-width:640px){.tl-who{flex-basis:100%}.tl-row{column-gap:8px}.tl-n{min-width:64px}.tl-row .tl-st{margin-inline-start:auto}.tl-pk{font-size:14px}.tl-pk td,.tl-pk th{white-space:normal}}
+.tl-split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tl-split>div{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}.tl-split small{display:block}.tl-split b{font-size:19px;font-variant-numeric:tabular-nums;margin-inline-end:8px}

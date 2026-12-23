@@ -13,6 +13,7 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', area: 'M4 20V10m6 10V4m6 16v-7m4 7H2', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   more: 'M5 12h.01M12 12h.01M19 12h.01M5 6h14M5 18h14', branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
+  till: 'M4 10h16v10H4zM7 10V4h10v6M9 7h6M9 15h6',
   comp: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4m8-4h3a3 3 0 01-3 4M12 13v4m-4 3h8M10 17h4v3h-4z',
   cats: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',
   inv: 'M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21zM9 8h6M9 12h6M9 16h3', numbers: 'M4 20V10m6 10V4m6 16v-7m4 7H2', daily: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', orders: 'M6 6h15l-2 8H8L6 3H3m5 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z', stock: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
@@ -50,7 +51,7 @@ const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
 // ---------- Permissions: role defaults, overridden per person by the admin (people.perms) ----------
-const PG_ALL = ['home', 'branch', 'daily', 'team', 'comp', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'shifts', 'tasks'];
+const PG_ALL = ['home', 'branch', 'daily', 'team', 'comp', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'till', 'shifts', 'tasks'];
 const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقارير وتحديث الأرقام'], ['track', 'Log follow-up results', 'تسجيل نتيجة المتابعة'], ['callWorker', 'Call a worker on WhatsApp', 'استدعاء عامل على الواتس'],
   ['cfgOrders', 'Edit order rules', 'تعديل إعدادات الطلبية'], ['cfgTrack', 'Edit follow-up rules', 'تعديل إعدادات التراكينج'], ['cfgTargets', 'Set KPI targets', 'تحديد التارجت']];
 const ROLE_DEF = { pharmacist: new Set([...PG_ALL.filter(p => p !== 'area'), 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
@@ -60,7 +61,7 @@ let mSheet = null;
 const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), comp: () => L('Avalon, Jamjoom, Skin Care: each pharmacist', 'أفالون وجمجوم والسكين كير: أداء كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
   cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
   orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
-  reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), area: () => L('Daily stores & pharmacists Excel → red-flag tables and images', 'إكسل الفروع والصيادلة اليومي ← جداول ملوّنة وصور'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
+  reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), area: () => L('Daily stores & pharmacists Excel → red-flag tables and images', 'إكسل الفروع والصيادلة اليومي ← جداول ملوّنة وصور'), till: () => L('Cash and network per shift, collector pickups', 'كاش وشبكة كل شيفت والتحصيل'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
 function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
 // "Last update": when the numbers were last recalculated (newest data set, settings excluded)
 let lastUpd = null, lastUpdBusy = false;
@@ -88,7 +89,7 @@ function shell() {
   const nb = navBadges();
   const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}${nb[p] ? ' · ' + esc(nb[p].t) : ''}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span>${nb[p] ? `<em class="nbadge" dir="ltr">${esc(nb[p].n)}</em>` : ''}</a>`;
   const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team', 'comp'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
-    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'shifts', 'tasks'], 'ad']];
+    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'till', 'shifts', 'tasks'], 'ad']];
   H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
   const pg = pages();
   setH(document.getElementById('nav'), isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return '';    // Dr Ali 12 Dec: every page always visible (no folding groups); the group name is a small coloured heading
@@ -170,7 +171,7 @@ function home() {
   const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')], ['comp', 'ov', L('Competitions: each pharmacist', 'المسابقات: أداء كل صيدلي')],
     ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')], ['inv', 'fu', L('Search invoices and customer profiles', 'دوّر على الفواتير وملف العميل')],
     ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
-    ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
+    ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['till', 'ad', L('Cash and network per shift, collector pickups', 'كاش وشبكة كل شيفت والتحصيل')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
   const quick = isStaff(u) ? '' : `<section class="card qwrap"><h2><span>${L('All pages', 'كل الصفحات')}</span></h2><div class="qa qa2">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}" title="${esc(d)}">${svg(ICON[p])}<b>${esc(tn(p))}</b></a>`).join('')}</div></section>`;
   // review 10 Dec: warn when nobody updated the numbers for > 30 h, and remind the admin of the weekly backup
   let warn = '';
@@ -277,7 +278,7 @@ function shifts() {
 function permsCard() {   // review 10 Dec: one card per user with switches grouped like the menu (was a wide table with vertical headers)
   const ppl = S.get().people.filter(p => p.active && p.role !== 'admin');
   const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team', 'comp'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock'], 'st'],
-    [L('Admin', 'الإدارة'), ['reports', 'area', 'shifts', 'tasks'], 'ad'], [L('Actions', 'الصلاحيات الإضافية'), ACTS.map(a => a[0]), 'act']];
+    [L('Admin', 'الإدارة'), ['reports', 'area', 'till', 'shifts', 'tasks'], 'ad'], [L('Actions', 'الصلاحيات الإضافية'), ACTS.map(a => a[0]), 'act']];
   const lbl = k => { const a = ACTS.find(x => x[0] === k); return a ? L(a[1], a[2]) : tn(k); };
   const sw = (p, k) => { const v = can(k, p), d = permDef(p.role, k); return `<label class="psw ${v !== d ? 'chg' : ''}"><input type="checkbox" name="${esc(p.id)}|${k}" ${v ? 'checked' : ''}><i></i><span>${ICON[k] ? svg(ICON[k]) : ''}${esc(lbl(k))}</span></label>`; };
   return `<form class="card" id="fPerms"><h2><span>🔐 ${L('Permissions for each user', 'صلاحيات كل يوزر')}</span><small>${ppl.length}</small></h2>
@@ -310,7 +311,7 @@ function backupCard() {
 let HC, hcBusy = false;
 const HC_SQL = [['03', 'Reports center (upload + storage)', 'مركز التقارير (الرفع والتخزين)'], ['04', 'Login by employee number', 'الدخول بالرقم الوظيفي'], ['08', 'Saving call results in the follow-up pages', 'حفظ نتايج الاتصال في صفحات المتابعة'],
   ['09', 'Per-user permissions', 'صلاحيات كل يوزر'], ['10', 'Wasfaty bot login', 'حساب بوت وصفتي'], ['11', 'Bot jobs (run / stop from the platform)', 'تشغيل وإيقاف البوت من المنصة'], ['12', 'Bot results (open Rx, value)', 'نتايج البوت (الوصفات المفتوحة وقيمتها)'],
-  ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين'], ['16', 'Safer permissions + pharmacists can update the numbers', 'صلاحيات أأمن + الصيدلي يقدر يحدّث الأرقام']];
+  ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين'], ['16', 'Safer permissions + pharmacists can update the numbers', 'صلاحيات أأمن + الصيدلي يقدر يحدّث الأرقام'], ['17', 'Shift cash and pickups', 'كاش الشيفتات والتحصيل']];
 const HC_DS = [['kpi_daily', 'Dashboard & pharmacists', 'الداشبورد والصيادلة'], ['cat_kpi', 'Dashboard categories', 'كاتيجوريز الداشبورد'], ['daily_cards', 'Daily reports', 'التقارير اليومية'], ['trk_cash', 'Cash follow-up', 'تراكينج الكاش'], ['trk_was', 'Wasfaty follow-up', 'تراكينج وصفتي'], ['trk_ins', 'Insurance follow-up', 'تراكينج التأمين'],
   ['was_all', 'Wasfaty search (all Rx)', 'البحث في كل وصفات وصفتي'], ['was_auth', 'Bot «full» run (Wasfaty file)', 'تشغيل البوت «الكامل» (ملف وصفتي)'], ['order_items', 'Orders (urgent / Unicharm)', 'الطلبيات (العاجلة / يونيشارم)'], ['order_season', 'Season orders', 'طلبيات المواسم'], ['inv_search', 'Invoices search', 'البحث في الفواتير'], ['item_master', 'Item master (Stock page)', 'ماستر الأصناف (صفحة المخزون)']];
 function healthCard() {
@@ -774,7 +775,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 // newly calculated numbers show a small bar (one tap to load them). Nothing is redrawn while someone is typing or a form is open.
 let liveAt = Date.now(), liveBusy = false;
 const liveHide = () => { const b = document.getElementById('liveBar'); if (b) b.remove(); };
-function liveEditing() { const a = document.activeElement; return !!(document.querySelector('#fTrk,#fPh,#fCfg,#fTgt,#fTrkCfg,#fTask,#fCp,.fdd.open,#qk') || pending.length || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('main'))); }
+function liveEditing() { const a = document.activeElement; return !!(document.querySelector('#fTrk,#fPh,#fCfg,#fTgt,#fTrkCfg,#fTask,#fCp,.tl-form,.fdd.open,#qk') || pending.length || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('main'))); }
 async function liveSync() {
   if (liveBusy || !S.isCloud() || !S.me() || document.visibilityState !== 'visible' || H.classList.contains('longrun') || Date.now() - liveAt < 60000) return;
   liveBusy = true; liveAt = Date.now(); let changed = false;
@@ -1804,7 +1805,7 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), shifts, tasks: () => window.tasksPage(), settings };
+const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), till: () => window.tillPage(), shifts, tasks: () => window.tasksPage(), settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div><div class="tickMark" aria-hidden="true"><div class="mk">${MARK}</div></div>`); const m = M(), r = route(), same = r === lastR && Date.now() - enterAt > 450; if (r !== lastR) enterAt = Date.now(); lastR = r; const y = window.scrollY;
   m.innerHTML = VIEWS[r]();
