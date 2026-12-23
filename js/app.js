@@ -66,7 +66,7 @@ function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
 // "Last update": when the numbers were last recalculated (newest data set, settings excluded)
 let lastUpd = null, lastUpdBusy = false;
 const SHARED = ['urgent_done', 'ord_ver', 'man_rev', 'bot_runs'];   // typed by the team, not computed: they never count as «numbers updated»
-const isNumSet = x => !/^cfg_/.test(x.name) && !SHARED.includes(x.name) && !!x.updated_at;
+const isNumSet = x => !/^(cfg_|note:)/.test(x.name) && !SHARED.includes(x.name) && !!x.updated_at;
 function lastUpdText() {
   if (!S.isCloud() || isStaff(user())) return '';
   if (lastUpd === null && !lastUpdBusy) { lastUpdBusy = true; S.datasetInfo().then(d => { const xs = (d || []).filter(isNumSet); lastUpd = xs.reduce((a, x) => (!a || x.updated_at > a.updated_at ? x : a), null) || false; lastUpdBusy = false; shell(); if (route() === 'home') render(); }).catch(() => { lastUpd = false; lastUpdBusy = false; }); }
@@ -349,6 +349,7 @@ function settings() {
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
   ${u.role === 'admin' && S.isCloud() ? backupCard() + healthCard() + seenCard() : ''}
+  ${u.role === 'admin' && S.isCloud() ? PNote.card() : ''}
   ${u.role === 'admin' ? permsCard() : ''}
   ${S.isCloud() && u.role === 'admin' ? `<form class="card" id="fAdminPw"><h2>${L('Set a team member’s password', 'غيّر باسورد حد في الفريق')}</h2><p class="note">${L('For a forgotten password or a new member. Send it privately; they can change it in My settings.', 'لو حد نسي الباسورد أو عضو جديد. ابعتهوله على الخاص، ويقدر يغيّره من إعداداتي.')}</p><div class="row"><label class="fld">${L('Who', 'مين')}<select name="who">${S.get().people.filter(p => p.active && p.id !== u.id).map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></label><label class="fld" style="flex:1">${L('New password (8+ characters)', 'باسورد جديد (٨ على الأقل)')}<input name="pw" minlength="8" required dir="ltr" autocomplete="off"></label><button class="btn">${esc(t('save'))}</button></div></form>` : ''}
   ${S.isCloud() ? `<section class="card"><h2><span>🚪 ${L('Sessions', 'الأجهزة المسجّل عليها')}</span></h2><p class="note">${L('«Sign out» in the top bar signs out THIS device only. Use this if you opened your account on a device you don’t trust: every device (this one too) is signed out within about an hour at most, most at once.', 'زرار «خروج» فوق بيخرّج الجهاز ده بس. استخدم الزرار ده لو فتحت حسابك على جهاز مش بتاعك: كل الأجهزة (والجهاز ده كمان) بتخرج، أغلبها على طول وأقصاها خلال ساعة.')}</p><div class="row"><button class="btn ghost" id="outAll">${L('Sign out of all devices', 'اخرج من كل الأجهزة')}</button></div></section>` : ''}
@@ -2034,7 +2035,7 @@ document.addEventListener('submit', e => { e.preventDefault(); withBusy(e, onSub
 async function onSubmit(e) {
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f));
   if (f.id === 'fLogin') { const go = document.getElementById('lgGo'); if (go) { if (go.classList.contains('busy')) return; go.classList.add('busy'); }
-    try { await S.signIn(v.u, v.p); me = S.me(); if (go) { go.classList.replace('busy', 'done'); await new Promise(r => setTimeout(r, 650)); } document.querySelector('.app').innerHTML = APP_HTML; render(); beat(); }
+    try { await S.signIn(v.u, v.p); me = S.me(); if (go) { go.classList.replace('busy', 'done'); await new Promise(r => setTimeout(r, 650)); } document.querySelector('.app').innerHTML = APP_HTML; render(); beat(); PNote.check(); }
     catch (x) { const m = String(x.message || x); loginView(m === 'not-linked' ? I18N[loginLang].notLinked : /invalid login/i.test(m) ? I18N[loginLang].bad : /not confirmed/i.test(m) ? (loginLang === 'ar' ? 'الحساب مش متأكد: من Supabase ← Users افتح اليوزر وأكّده (Confirm).' : 'Account not confirmed: confirm it in Supabase → Users.') : m); } return; }
   try {
   const pharm = S.get().people.filter(p => p.active && (p.role === 'pharmacist' || p.role === 'admin'));
@@ -2129,7 +2130,7 @@ window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trk
 window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState, nm, loc, t, tn, svg, ICON, dayLong, todayStr, isStaff, fmtDT, LANGS, fmtD, pDate };   // helpers for js/daily.js
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));
-  if (st === 'ready') { me = S.me(); beat(); } render(); });
+  if (st === 'ready') { me = S.me(); beat(); } render(); if (st === 'ready') PNote.check(); });
 addEventListener('visibilitychange', () => liveSync()); setInterval(() => liveSync(), 120000);
 // filters: search inside a drop-down (no re-render) + close an open drop-down by tapping outside it
 document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.fds) return; fddQ[i.dataset.fds] = i.value; const q = i.value.toLowerCase();

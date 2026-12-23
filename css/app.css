@@ -1724,3 +1724,12 @@ main .neg,.tl-bal.neg b{color:var(--bad)}main .posi{color:var(--hot)}
 @media (max-width:640px){.tl-who{flex-basis:100%}.tl-row{column-gap:8px}.tl-n{min-width:64px}.tl-row .tl-st{margin-inline-start:auto}.tl-pk{font-size:14px}.tl-pk td,.tl-pk th{white-space:normal}}
 .tl-split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tl-split>div{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}.tl-split small{display:block}.tl-split b{font-size:19px;font-variant-numeric:tabular-nums;margin-inline-end:8px}
 .tl-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+/* ---- private messages (js/note.js) ---- */
+.pnote{display:flex;align-items:flex-start;gap:10px;padding:10px 16px;border-radius:14px;background:var(--card2,var(--card));border:1px solid var(--line);color:var(--ink)}
+.pnote p{flex:1;min-width:0;margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:15px;line-height:1.7}
+.pnote button{flex:none;width:36px;height:36px;margin:-4px 0;border:0;border-radius:50%;background:transparent;color:var(--mut);font-size:15px;cursor:pointer}
+#pnote{margin:clamp(18px,3vw,34px) clamp(18px,3vw,34px) 0;max-width:calc(1240px - 2 * clamp(18px,3vw,34px));animation:mfade .3s}
+@media (max-width:760px){#pnote{margin:12px 12px 0}}
+#notePrev .pnote{margin-top:8px}
+@media (prefers-reduced-motion:reduce){#pnote{animation:none}}
+#fNote textarea{font:inherit;font-size:16px;line-height:1.7;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px;resize:vertical}

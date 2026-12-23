@@ -207,6 +207,11 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
     async cancelBotJob(id) { chk(await sb.from('bot_jobs').update({ status: 'cancel_requested' }).eq('id', id)); },
     async datasetInfo() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,audience,as_of,updated_by,updated_at').order('name')); },
     async dataset(name) { if (!cloud) return null; const r = chk(await sb.from('datasets').select('data,as_of,updated_at').eq('name', name).maybeSingle()); return r; },
+    // private messages to one person (js/note.js): the row's audience is «self:<key>», so the database shows it to that person and the admin only
+    async myNote() { if (!cloud || !myKey) return null; const r = await this.dataset('note:' + myKey); return r && r.data; },
+    async notes() { if (!cloud) return []; return chk(await sb.from('datasets').select('name,data').like('name', 'note:%').order('name')).map(x => ({ who: x.name.slice(5), ...x.data })); },
+    async saveNote(who, data) { chk(await sb.from('datasets').upsert({ name: 'note:' + who, audience: 'self:' + who, data, updated_by: myKey, updated_at: new Date().toISOString() })); },
+    async deleteNote(who) { chk(await sb.from('datasets').delete().eq('name', 'note:' + who)); },
     async toggleDone(day, tid, by) { const k = day + '|' + tid;
       if (!cloud) { db.done[k] ? delete db.done[k] : (db.done[k] = { by, at: new Date().toISOString() }); return demoSave(); }
       if (db.done[k]) chk(await sb.from('task_done').delete().eq('task', tid).eq('day', day));
