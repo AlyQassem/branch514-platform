@@ -1345,7 +1345,7 @@ const TR = { 'الكل': 'All', 'كل الأدوية المزمنة': 'All chron
   'الدكتور وقف أو غيّر العلاج': 'Therapy stopped or changed by the physician', 'الوصفة منتهية': 'Prescription expired', 'التأمين انتهى': 'Insurance coverage ended',
   'رقم العميل على فاتورة الصرف': 'From the customer mobile on the dispensing invoice', 'نفس الهوية في وصفة تانية': 'Same national ID on another prescription', 'اتسجل من الفريق': 'Entered by the team',
   'عميل كاش': 'Cash customer', 'وصفتي': 'Wasfaty', 'تأمين': 'Insurance', 'الاسم كامل': 'full name', 'الأول والأخير': 'first and last name', 'رد بـ 1 على الواتساب': 'Replied 1 on WhatsApp', 'رد بـ 2 على الواتساب': 'Replied 2 on WhatsApp', 'من مساعد الرقم': 'from the number finder', 'رقم اتعدل يدوي': 'mobile edited manually',
-  'صرفة واحدة · شهري': 'Single dispense · monthly', 'الإجمالي': 'Total', 'كاش': 'Cash', 'تأمين': 'Insurance', 'سنسور (9 = 90 يوم)': 'CGM sensor (9 = 90 days)' };
+  'صرفة واحدة · شهري': 'Single dispense · monthly', 'أدوية تانية': 'Other medicines', '✅ سنسور مفتوح': '✅ Sensor open', '✅ إنسولين مفتوح': '✅ Insulin open', '✅ أدوية تانية مفتوحة': '✅ Other medicines open', 'الإجمالي': 'Total', 'كاش': 'Cash', 'تأمين': 'Insurance', 'سنسور (9 = 90 يوم)': 'CGM sensor (9 = 90 days)' };
 const tv = x => { if (AR() || x == null) return x; const t = String(x); if (TR[t] || TR[t.trim()]) return TR[t] || TR[t.trim()];
   if (t.includes(' · ')) return t.split(' · ').map(tv).join(' · '); const m = /^من (\d+) إعادة صرف$/.exec(t); return m ? `From ${m[1]} refills` : t; };
 // phone finder: same name (first + last) with a mobile in the other follow-up lists
@@ -1505,6 +1505,8 @@ function trkRows(k, allR = false) {
   return rows;
 }
 const TRK_TITLE = { cash: ['Cash follow-up', 'تراكينج الكاش'], was: ['Wasfaty follow-up', 'تراكينج وصفتي'], ins: ['Insurance follow-up', 'تراكينج التأمين'] };
+// hasOpen = the bot read this item type open inside the prescription; wasKind = open items when known, else the last dispense (estimate)
+const hasOpen = (r, x) => !!r.openKinds && r.openKinds.includes(x), wasKind = (r, x) => r.openKinds ? r.openKinds.includes(x) : r.kind === x;
 function trkChips(k, rows) {
   let defs;
   if (k === 'cash') defs = [['all', 'الكل', () => true], ['online', 'أونلاين', r => r.online], ['حفاضات', 'حفاضات', r => r.segment === 'حفاضات'], ['حليب أطفال', 'حليب', r => r.segment === 'حليب أطفال'],
@@ -1514,7 +1516,8 @@ function trkChips(k, rows) {
   else {
     const grp = [...new Set(rows.flatMap(r => (r.group || '').split(' · ').filter(Boolean)))].filter(g => !['سكر', 'ضغط وقلب', 'دهون'].includes(g)).sort();
     defs = [['all', 'الكل', () => true]];
-    if (k === 'was') defs.push(['bot', '🤖 مفتوحة على وصفتي', r => r.botOpen], ['إنسولين', 'إنسولين', r => r.kind === 'إنسولين'], ['سنسور', 'سنسور', r => r.kind === 'سنسور']);
+    if (k === 'was') defs.push(['bot', '🤖 مفتوحة على وصفتي', r => r.botOpen], ['op:سنسور', '✅ سنسور مفتوح', r => hasOpen(r, 'سنسور')], ['op:إنسولين', '✅ إنسولين مفتوح', r => hasOpen(r, 'إنسولين')], ['op:تانية', '✅ أدوية تانية مفتوحة', r => hasOpen(r, 'أدوية تانية')],
+      ['إنسولين', 'إنسولين', r => wasKind(r, 'إنسولين')], ['سنسور', 'سنسور', r => wasKind(r, 'سنسور')]);
     defs.push(['سكر', 'سكر', r => (r.group || '').includes('سكر')], ['ضغط وقلب', 'ضغط', r => (r.group || '').includes('ضغط')], ['دهون', 'دهون', r => (r.group || '').includes('دهون')],
       ...grp.map(g => [g, g, r => (r.group || '').includes(g)]));
   }
@@ -1550,8 +1553,8 @@ function botCard() {
       ${botKind === 'only' ? `<label class="fld grow">${L('Prescription numbers (one per line or comma)', 'أرقام الوصفات (سطر لكل وصفة أو بفاصلة)')}<textarea name="rx" rows="2" dir="ltr" required></textarea></label>` : ''}
       <button class="btn" ${act ? 'disabled' : ''}>▶️ ${L('Run tracking', 'شغّل تراكينج')}</button>${act ? `<small class="note">${L('One job at a time.', 'طلب واحد بس في نفس الوقت.')}</small>` : ''}</form>`;
   const hist = jobs.length ? `<details class="bothist"><summary>${L('Last jobs', 'آخر الطلبات')}</summary><table><tbody>${jobs.map(j => `<tr><td>${fmtDT(new Date(j.requested_at))}</td><td>${esc(L(...BOT_KIND[j.kind]))}</td><td>${esc(L(...(BOT_JS[j.status] || [j.status, j.status])))}</td><td class="num">${nf(j.progress_done)}/${nf(j.progress_total)}</td><td>${cnt(j)}</td></tr>`).join('')}</tbody></table></details>` : '';
-  const nOpen = Object.keys(botOpenMap()).length, lastDone = jobs.find(j => j.status === 'done');
-  return `<section class="card botcard compact" id="botcard"><div class="botline"><b>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</b><span class="when ${tone}">${esc(stTxt)}</span>${lastDone ? `<small class="note">${L('last run', 'آخر تشغيل')} ${fmtDT(new Date(lastDone.finished_at || lastDone.requested_at))}</small>` : ''}<span class="pill ok">${L('Open on Wasfaty', 'مفتوحة على وصفتي')}: ${nf(nOpen)}</span>${BP && Object.keys(BP).length ? `<span class="pill soft">📞 ${L('Mobiles from Wasfaty', 'أرقام اتجابت من وصفتي')}: ${nf(Object.keys(BP).length)}</span>` : ''}</div>${bar}${form || hist ? `<details class="botmore"${act ? '' : ''}><summary>${can('cfgTrack') ? L('Run / last jobs', 'تشغيل / آخر الطلبات') : L('Last jobs', 'آخر الطلبات')}</summary>${form}${hist}</details>` : ''}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
+  const oMap = Object.values(botOpenMap()), nOpen = oMap.length, nRead = oMap.filter(a => openParts((a.extra || {}).open_items).length).length, lastDone = jobs.find(j => j.status === 'done');
+  return `<section class="card botcard compact" id="botcard"><div class="botline"><b>🤖 ${L('Wasfaty bot', 'بوت وصفتي')}</b><span class="when ${tone}">${esc(stTxt)}</span>${lastDone ? `<small class="note">${L('last run', 'آخر تشغيل')} ${fmtDT(new Date(lastDone.finished_at || lastDone.requested_at))}</small>` : ''}<span class="pill ok">${L('Open on Wasfaty', 'مفتوحة على وصفتي')}: ${nf(nOpen)}</span>${nOpen ? `<span class="pill ${nRead === nOpen ? 'ok' : 'soft'}">🔎 ${L('Open items read', 'الأصناف المفتوحة اتقرت')}: ${nf(nRead)} / ${nf(nOpen)}</span>` : ''}${BP && Object.keys(BP).length ? `<span class="pill soft">📞 ${L('Mobiles from Wasfaty', 'أرقام اتجابت من وصفتي')}: ${nf(Object.keys(BP).length)}</span>` : ''}</div>${bar}${form || hist ? `<details class="botmore"${act ? '' : ''}><summary>${can('cfgTrack') ? L('Run / last jobs', 'تشغيل / آخر الطلبات') : L('Last jobs', 'آخر الطلبات')}</summary>${form}${hist}</details>` : ''}${BOT.err ? `<p class="note">${esc(BOT.err)}</p>` : ''}</section>`;
 }
 // correct mobiles the bot read from Wasfaty (db/13_bot_phones.sql), by patient ID
 let BP = null, bpBusy = false;
@@ -1562,12 +1565,34 @@ function botPhone(k, r, st) { if (k === 'cash' || !BP) return; const id = k === 
   r.phone = b.phone; r.badPh = false; r.phBot = b.read_at; r.ph_src = ''; }
 // the bot's «open on Wasfaty» result: newest action per Rx is a wasbot row with empty status + open note (max 7 days old)
 const OPEN_NOTE = '🤖 مفتوحة على المنصة';
+// Dr Ali 23 Dec: a prescription belongs to a type by the items that are OPEN inside it now (read by the bot), not by what was dispensed before.
+// The bot may send brand names or the generic names Wasfaty shows, so both are listed. First match wins: [type, group, test]
+const OPEN_CLS = [
+  ['', '', /\b(needles?|insulin syringes?|lancets?|test strips?|swabs?|glucagon)\b/i],
+  ['سنسور', 'سكر', /(dexcom|libre|\bcgm\b|glucose monitor).*sensor|sensor.*(dexcom|libre|\bcgm\b|glucose)|continuous glucose monitor(?!.*(reader|receiver|transmitter))/i],
+  ['', 'سكر', /mounjaro|ozempic|rybelsus|wegovy|saxenda|victoza|trulicity|tirzepatide|semaglutide|liraglutide|dulaglutide/i],
+  ['إنسولين', 'سكر', /\binsulin\b|lantus|toujeo|tresiba|ryzodeg|novorapid|novomix|humalog|humulin|mixtard|insulatard|actrapid|apidra|levemir|basaglar|abasaglar|fiasp|soliqua|xultophy/i],
+  ['', 'سكر', /metformin|glucophage|gliclazide|glimepiride|glibenclamide|\w*gliptin|\w*gliflozin|pioglitazone|januvia|janumet|galvus|jardiance|synjardy|forxiga|xigduo|trajenta|jentadueto|diamicron|amaryl/i],
+  ['', 'دهون', /\w*vastatin|lipitor|crestor|zocor|ezetim|ezetrol|inegy|fenofib|lipanthyl|gemfib|omega-?3|omacor|evolocumab|alirocumab|repatha|praluent/i],
+  ['', 'ضغط وقلب', /amlodipine|nifedipine|\w+sartan|\w+pril\b|bisoprolol|carvedilol|metoprolol|atenolol|nebivolol|propranolol|hydrochlorothiazide|indapamide|furosemide|spironolactone|clopidogrel|apixaban|rivaroxaban|dabigatran|warfarin|digoxin|ivabradine|concor|exforge|entresto|eliquis|xarelto|plavix/i],
+  ['', 'غدة', /levothyroxine|thyroxine|euthyrox|eltroxin|carbimazole|methimazole/i],
+  ['', 'صدر وحساسية', /salbutamol|ventolin|budesonide|formoterol|symbicort|fluticasone|salmeterol|seretide|montelukast|tiotropium/i]
+];
+const openCls = n => { const c = OPEN_CLS.find(x => x[2].test(n)); return c ? { kind: c[0], group: c[1] } : { kind: '', group: '' }; };
+const openParts = x => (Array.isArray(x) ? x : String(x || '').split(/\s*\|\s*/)).map(y => String(y == null ? '' : y).trim()).filter(Boolean);
 function botOpenMap() { const last = {}, out = {}; for (const a of TA.was || []) if (!last[a.row_key] || a.at >= last[a.row_key].at) last[a.row_key] = a;
   for (const a of Object.values(last)) if (a.by_key === 'wasbot' && !a.status && String(a.note || '').startsWith(OPEN_NOTE) && Date.now() - Date.parse(a.at) < 7 * dayMs) out[a.row_key] = a; return out; }
 function botMark(r, a) { const old = Date.now() - Date.parse(a.at) > 3 * dayMs;
   r.botOpen = true; r.botAt = a.at; r.prio = 1; r.cls = old ? 'ok' : 'hot'; r.held = r.held && !!r.heldTxt && r.heldTxt === L('Asked not to be called', 'مش عايز اتصالات');
   r.when = old ? L(`Open on Wasfaty · bot check ${fmtDT(new Date(a.at))} (needs a new check)`, `مفتوحة على وصفتي · فحص البوت ${fmtDT(new Date(a.at))} (محتاجة فحص جديد)`) : L(`✅ Open on Wasfaty now · bot ${fmtDT(new Date(a.at))}`, `✅ مفتوحة على وصفتي دلوقتي · البوت ${fmtDT(new Date(a.at))}`);
-  const x = a.extra || {}; if (+x.open_value > 0) { r.openVal = +x.open_value; if (x.open_items) r.openItems = String(x.open_items); }
+  const x = a.extra || {}; if (+x.open_value > 0) r.openVal = +x.open_value;
+  const op = openParts(x.open_items);
+  if (op.length) {   // the type, the group and the stock warning follow the open items only
+    const cl = op.map(openCls), has = z => cl.some(q => q.kind === z);
+    r.openItems = op.join(' | '); r.openKinds = ['سنسور', 'إنسولين'].filter(has); if (cl.some(q => !q.kind)) r.openKinds.push('أدوية تانية');
+    r.kind = r.openKinds.join(' · '); r.group = [...new Set(cl.map(q => q.group).filter(Boolean))].sort().join(' · ');
+    if (r.short) r.short = openParts(r.short).filter(n => { const q = openCls(n); return cl.some(z => z.kind === q.kind && z.group === q.group); }).join(' | ');
+  }
   r.sort = [0, -(r.openVal || r.cycle_value || 0)]; }   // all bot-open Rx: highest value first (open items value when the bot sends it)
 function trkPage(k) {
   const title = L(...TRK_TITLE[k]);
@@ -1681,7 +1706,7 @@ function trkRow(k, r) {
     meta = [(r.invoices ? cpy(L('Invoice', 'فاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].filter(Boolean).join(' · ');
     msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + '\n\n✅ نجهزه لك؟ ردّ بـ *1*.\n🚫 لإيقاف رسائلنا: ردّ بـ *2*.\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍';
   } else if (k === 'was') {
-    tags = `${r.botOpen ? `<span class="pill botpill">🤖 ${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
+    tags = `${r.botOpen ? `<span class="pill botpill">🤖 ${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.botOpen && !r.openItems ? `<span class="pill soft">❔ ${L('type from the last dispense, open items not read', 'النوع من آخر صرفة، الأصناف المفتوحة لسه ماتقرتش')}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
     sub = (r.openItems ? `<b>${L('Still open: ', 'المفتوح: ')}</b>` + esc(r.openItems) : esc(r.items)) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
     meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), (r.anchor ? (r.fromFull ? L(`last dispense ${esc(r.anchor)}`, `آخر صرفة ${esc(r.anchor)}`) : L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`)) : '')].filter(Boolean).join(' · ');
     msg = rxMsg('was', r);
