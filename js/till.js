@@ -32,16 +32,16 @@
   function formHtml() {
     if (!form) return ''; const x = form.row || {};
     if (form.k === 'pick') { const names = [...new Set([1, 2].map(p => T.pos[p].collector).concat(T.pickups.map(p => p.collector)).filter(Boolean))];
-      return `<form class="card tl-form" id="fPick"><h2><span>${L('Record a pickup', 'سجّل تحصيل')}</span></h2>${posPick(form.pos)}
+      return `<form class="card tl-form" data-notab id="fPick"><h2><span>📥 ${L('Record a pickup', 'سجّل تحصيل')}</span></h2>${posPick(form.pos)}
         <div class="tl-grid">${amt('amount', L('Amount the collector took', 'المبلغ اللي المحصل أخده'))}
         <label class="fld">${L('When', 'امتى')}<input type="datetime-local" name="at" required value="${local()}" max="${local()}"></label>
         <label class="fld">${L('Collector', 'اسم المحصل')}<input name="collector" maxlength="80" list="tlCol" value="${esc(names[0] || '')}"><datalist id="tlCol">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
         <label class="fld">${L('Note (optional)', 'ملاحظة (اختياري)')}<input name="note" maxlength="200"></label></div>
         <p class="note tl-live" id="tlLeft" role="status"></p>${acts()}</form>`; }
-    if (form.k === 'open') return `<form class="card tl-form" id="fOpen"><h2><span>${L('Old cash', 'الكاش القديم')}</span><small>${posN(x.pos || form.pos)}</small></h2>
+    if (form.k === 'open') return `<form class="card tl-form" data-notab id="fOpen"><h2><span>${L('Old cash', 'الكاش القديم')}</span><small>${posN(x.pos || form.pos)}</small></h2>
       <p class="note">${L('Cash that was in the drawer before the first shift recorded here and not collected yet. Typed once; it is the first to be collected.', 'الكاش اللي كان موجود قبل أول شيفت هيتسجل هنا ولسه ما اتحصلش. بيتكتب مرة واحدة، وهو أول حاجة بتتقفل مع التحصيل.')}</p>
       <div class="tl-grid">${amt('cash', L('Amount', 'المبلغ'), x.cash)}<label class="fld">${L('Up to the day', 'لحد يوم')}<input type="date" name="day" required value="${x.day || today()}" max="${today()}"></label></div>${acts(x.id)}</form>`;
-    return `<form class="card tl-form" id="fTill"><h2><span>${x.id ? L('Edit shift', 'تعديل الشيفت') : L('Record a shift', 'سجّل شيفت')}</span></h2>${posPick(x.pos || form.pos)}
+    return `<form class="card tl-form" data-notab id="fTill"><h2><span>🧾 ${x.id ? L('Edit shift', 'تعديل الشيفت') : L('Record a shift', 'سجّل شيفت')}</span></h2>${posPick(x.pos || form.pos)}
       <div class="tl-grid">${amt('cash', L('Cash (goes to the collector)', 'الكاش (اللي هيتحصّل)'), x.cash)}${amt('card', L('Network (card terminal total)', 'الشبكة (إجمالي الماكينة)'), x.card)}
       <label class="fld">${L('Day the shift started', 'يوم بداية الشيفت')}<input type="date" name="day" required value="${x.day || today()}" max="${today()}"></label>
       ${admin() ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select name="person">${people().map(p => `<option value="${esc(p.id)}" ${p.id === (x.person || P().user().id) ? 'selected' : ''}>${esc(P().nm(p))}</option>`).join('')}</select></label>` : ''}
@@ -50,7 +50,7 @@
   }
 
   function posCard(p) { const q = T.pos[p], row = admin() && !q.at ? T.rows.find(r => r.kind === 'open' && r.pos === p) : null;
-    return `<section class="card tl-card"><h2><span>${posN(p)}</span><small>${q.at ? L('last pickup ', 'آخر تحصيل ') + `<bdi>${when(q.at)}</bdi> · ${N(q.last)}` : L('no pickup yet', 'لسه مفيش تحصيل')}</small></h2>
+    return `<section class="card tl-card" data-notab><h2><span>🖥️ ${posN(p)}</span><small>${q.at ? L('last pickup ', 'آخر تحصيل ') + `<bdi>${when(q.at)}</bdi> · ${N(q.last)}` : L('no pickup yet', 'لسه مفيش تحصيل')}</small></h2>
       <div class="tl-bal ${q.bal < 0 ? 'neg' : ''}"><small>${L('Cash not collected yet', 'كاش لسه ما اتحصلش')}</small><b>${N(q.bal)}</b><em>${L('SAR', 'ريال')}</em></div>
       <div class="tl-split"><div><small>${q.at ? L('Old: left from the last pickup', 'قديم: الباقي من آخر تحصيل') : L('Old cash', 'كاش قديم')}</small><b>${N(q.old)}</b>${row ? `<button type="button" class="linkbtn" data-tl="edit" data-id="${esc(row.id)}">${L('Edit', 'عدّل')}</button>` : ''}</div>
         <div><small>${L('New: shifts after it', 'جديد: الشيفتات اللي بعده')}</small><b>${N(r2(q.bal - q.old))}</b></div></div>
@@ -75,7 +75,7 @@
       <div class="tl-n"><small>${L('Cash', 'كاش')}</small><b>${N(r.cash)}</b></div><div class="tl-n"><small>${L('Network', 'شبكة')}</small><b>${r.kind === 'open' ? '—' : N(r.card)}</b></div>${stTag(r)}
       ${r.can ? `<button type="button" class="btn sm ghost" data-tl="edit" data-id="${esc(r.id)}" aria-label="${L('Edit', 'تعديل')} ${dm(r.day)} ${posN(r.pos)}">✏️</button>` : `<span class="tl-lock" title="${L('Locked after the pickup. Ask the admin.', 'اتقفل بعد التحصيل. كلّم الأدمن.')}">🔒</span>`}</div>`).join('')}</div>`; }
 
-  function pickups(xs) { return `<section class="card"><h2><span>${L('Pickups', 'التحصيل')}</span><small>${xs.length ? L('total ', 'الإجمالي ') + N(sum(xs, x => x.amount)) : ''}</small></h2>
+  function pickups(xs) { return `<section class="card"><h2><span>📥 ${L('Pickups', 'التحصيل')}</span><small>${xs.length ? L('total ', 'الإجمالي ') + N(sum(xs, x => x.amount)) : ''}</small></h2>
     ${xs.length ? `<div class="scroll"><table class="tl-pk"><thead><tr><th>${L('When', 'امتى')}</th><th class="num">${L('Was there', 'كان موجود')}</th><th class="num">${L('Collected', 'اتحصّل')}</th><th class="num">${L('Left', 'المتبقي')}</th><th>${L('Collector · handed by', 'المحصل · سلّمه')}</th><th></th></tr></thead><tbody>
       ${xs.map(x => `<tr><td><bdi>${when(x.at)}</bdi><br><small class="note">${posN(x.pos)}</small></td><td class="num">${N(x.before)}</td><td class="num"><b>${N(x.amount)}</b></td><td class="num ${x.before - x.amount < 0 ? 'neg' : ''}">${N(r2(x.before - x.amount))}</td><td>${esc(x.collector || '—')}<br><small class="note">${esc(who(x.by))}${x.note ? ' · ' + esc(x.note) : ''}</small></td><td>${x.can ? `<button type="button" class="btn sm ghost" data-tl="unpick" data-id="${esc(x.id)}" aria-label="${L('Remove this pickup', 'امسح التحصيل ده')}">✕</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : `<p class="empty">${L('No pickup this month.', 'مفيش تحصيل الشهر ده.')}</p>`}</section>`; }
@@ -91,7 +91,7 @@
       if (d < first || d.slice(0, 7) !== mon || (pos && p !== pos)) return; const o = sap[key(d, p, k)] = sap[key(d, p, k)] || [0, 0]; o[0] += +x.cash || 0; o[1] += +x.cards || 0; });
     const ks = [...new Set([...Object.keys(typed).filter(k => k.slice(0, 10) <= last), ...Object.keys(sap)])].sort().reverse(); if (!ks.length) return '';
     const df = v => `<td class="num ${Math.abs(v) <= 5 ? '' : v < 0 ? 'neg' : 'posi'}">${v > 0 ? '<bdi dir="ltr">+' + m2(v) + '</bdi>' : N(v)}</td>`;
-    return `<section class="card"><h2><span>${L('Typed vs SAP', 'المكتوب مقابل الساب')}</span><small>${L('SAP report up to ', 'تقرير الساب لحد ')}<bdi>${dm(last)}</bdi></small></h2>
+    return `<section class="card"><h2><span>⚖️ ${L('Typed vs SAP', 'المكتوب مقابل الساب')}</span><small>${L('SAP report up to ', 'تقرير الساب لحد ')}<bdi>${dm(last)}</bdi></small></h2>
       <p class="note">${L('Typed minus SAP. Look at the net: cash short with the same amount over on the network means a card sale was entered as cash, not missing money.', 'المكتوب ناقص الساب. بص على الصافي: كاش ناقص وقصاده نفس المبلغ زيادة في الشبكة معناه عملية شبكة اتسجلت كاش، مش فلوس ناقصة.')}</p>
       <div class="scroll"><table class="tl-pk"><thead><tr><th>${L('Shift', 'الشيفت')}</th><th class="num">${L('Cash', 'كاش')}</th><th class="num">${L('Network', 'شبكة')}</th><th class="num">${L('Net', 'الصافي')}</th></tr></thead><tbody>
       ${ks.map(k => { const [d, p, w] = k.split('|'), a = typed[k], b = sap[k], lab = `<td><bdi>${dm(d)}</bdi> · ${posN(p)}<br><small class="note">${esc(who(w))}</small></td>`;
@@ -103,18 +103,20 @@
   const keep = e => { const f = e.target.closest && e.target.closest('.tl-form'); if (f && form) form.typed = Object.fromEntries(new FormData(f)); };
   const back = () => { const f = document.querySelector('.tl-form'); if (!f || !form || !form.typed) return; for (const [k, v] of Object.entries(form.typed)) if (f.elements[k]) f.elements[k].value = v; left(); };
 
+  const sqlUrl = () => { const m = /\/\/([a-z0-9]+)\.supabase/.exec((window.P514_CONFIG || {}).url || ''); return `https://supabase.com/dashboard/project/${m ? m[1] : '_'}/sql/new`; };
+
   window.tillPage = () => {
     if (form) queueMicrotask(back);
     const title = P().tn('till'); if (T === undefined) { load(); return P().waitBlock(title); }
     if (!T) { const miss = /till_state|shift_cash|cash_pickups|schema cache/i.test(err);
-      return P().heroBlock(title, '') + P().emptyState('💵', miss ? L('One step left', 'فاضل خطوة واحدة') : L('Could not load', 'ماحمّلتش'), miss ? L('The admin runs db/17_shift_cash.sql once in Supabase → SQL Editor.', 'الأدمن يشغّل ملف db/17_shift_cash.sql مرة واحدة في Supabase ← SQL Editor.') : err) + `<div class="row tgmore"><button type="button" class="btn ghost" data-tl="again">🔄 ${L('Try again', 'جرّب تاني')}</button></div>`; }
+      return P().heroBlock(title, '') + P().emptyState('💵', miss ? L('One step left', 'فاضل خطوة واحدة') : L('Could not load', 'ماحمّلتش'), miss ? L('The admin runs db/17_shift_cash.sql once in Supabase → SQL Editor.', 'الأدمن يشغّل ملف db/17_shift_cash.sql مرة واحدة في Supabase ← SQL Editor.') : err) + `<div class="row tgmore">${miss && admin() ? `<button type="button" class="btn" data-tl="sql">📋 1 · ${L('Copy the SQL', 'انسخ الـ SQL')}</button><a class="btn ghost" href="${esc(sqlUrl())}" target="_blank" rel="noopener">2 · ${L('Open the SQL Editor, paste, Run', 'افتح SQL Editor والصق ودوس Run')}</a>` : ''}<button type="button" class="btn ghost" data-tl="again">🔄 ${miss ? '3 · ' : ''}${L('Try again', 'جرّب تاني')}</button></div><p class="note" id="tlSql" role="status" style="text-align:center"></p>${miss ? `<p class="note" style="text-align:center" dir="ltr">${esc(err)}</p>` : ''}`; }
     const mon = ym || today().slice(0, 7), rows = T.rows.filter(r => r.day.slice(0, 7) === mon && (!pos || r.pos === pos)), pk = T.pickups.filter(x => local(new Date(x.at)).slice(0, 7) === mon && (!pos || x.pos === pos));
     const mons = Array.from({ length: 6 }, (_, i) => { const d = new Date(+today().slice(0, 4), +today().slice(5, 7) - 1 - i, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; });
     const seg = (k, xs, v) => `<div class="segs">${xs.map(([a, b]) => `<button type="button" class="seg ${a === v ? 'on' : ''}" data-tl="${k}" data-v="${a}" aria-pressed="${a === v}">${esc(b)}</button>`).join('')}</div>`;
     return P().heroBlock(title, L('Cash and network of every shift, and what the collector took', 'كاش وشبكة كل شيفت، واللي المحصل استلمه'))
       + (msg ? `<p class="note bad" role="alert">${esc(msg)}</p>` : '') + formHtml()
       + `<div class="grid2 tl-top">${posCard(1)}${posCard(2)}</div>`
-      + `<section class="card"><h2><span>${admin() ? L('Shifts', 'الشيفتات') : L('My shifts', 'شيفتاتي')}</span></h2>
+      + `<section class="card"><h2><span>🧾 ${admin() ? L('Shifts', 'الشيفتات') : L('My shifts', 'شيفتاتي')}</span></h2>
         <div class="row tl-flt"><label class="fld">${L('Month', 'الشهر')}<select id="tlMon">${mons.map(m => `<option value="${m}" ${m === mon ? 'selected' : ''}>${esc(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString(L('en-GB', 'ar-EG-u-nu-latn'), { month: 'long', year: 'numeric' }))}</option>`).join('')}</select></label>
         ${seg('pos', [[0, L('Both', 'الاتنين')], [1, 'POS 1'], [2, 'POS 2']], pos)}${seg('view', [['days', L('By day', 'بالأيام')], ['list', L('Shift by shift', 'شيفت شيفت')]], view)}</div>
         ${rows.length ? (view === 'days' ? daysTable(rows) : listTable(rows)) : `<p class="empty">${L('Nothing recorded this month yet.', 'لسه مفيش حاجة متسجلة الشهر ده.')}</p>`}</section>`
@@ -124,13 +126,16 @@
   const left = () => { const f = document.getElementById('fPick'), o = document.getElementById('tlLeft'); if (!f || !o) return; const p = f.elements.pos.value, a = num(f.elements.amount.value); if (!p) { o.textContent = L('Choose the POS first.', 'اختار الجهاز الأول.'); return; }
     const b = T.pos[p].bal; o.innerHTML = `${L('Recorded in', 'المسجل في')} ${posN(p)}: <b>${N(b)}</b>${a == null ? '' : ` · ${L('stays after the pickup', 'هيتبقى بعد التحصيل')}: <b class="${b - a < 0 ? 'neg' : ''}">${N(r2(b - a))}</b>`}`; };
   const open = f => { form = f; msg = ''; P().render(); const el = document.querySelector('.tl-form'); if (el) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); const i = el.querySelector('[inputmode=decimal]'); if (i) i.focus({ preventScroll: true }); } left(); };
-  const run = async fn => { if (saving) return; saving = true; msg = ''; const b = document.querySelector('.tl-form button.btn'); if (b) b.disabled = true;
+  const run = async fn => { if (saving) return; saving = true; msg = ''; const b = document.querySelector('.tl-form button.btn'); if (b) { b.disabled = true; b.classList.add('loading'); }
     try { await fn(); form = null; T = await S.tillState((ym || today().slice(0, 7)) + '-01'); P().render(); }
     catch (e) { const m = L('Not saved: ', 'ماتحفظش: ') + (/^locked$/.test(e.message) ? L('the collector has already been, so only the admin can change it.', 'المحصل استلم خلاص، فالأدمن بس اللي يقدر يعدّل.') : e.message || e);   // keep what was typed on screen
-      const f = document.querySelector('.tl-form'); if (f) { let n = f.querySelector('.tl-err'); if (!n) { n = document.createElement('p'); n.className = 'note bad tl-err'; n.setAttribute('role', 'alert'); f.append(n); } n.textContent = m; if (b) b.disabled = false; } else { msg = m; P().render(); } }
+      const f = document.querySelector('.tl-form'); if (f) { let n = f.querySelector('.tl-err'); if (!n) { n = document.createElement('p'); n.className = 'note bad tl-err'; n.setAttribute('role', 'alert'); f.append(n); } n.textContent = m; if (b) { b.disabled = false; b.classList.remove('loading'); } } else { msg = m; P().render(); } }
     finally { saving = false; } };
 
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tl]'); if (!b) return; const d = b.dataset, k = d.tl;
+    if (k === 'sql') { const o = document.getElementById('tlSql');   // the setup file is part of the site: one tap copies it
+      return fetch('db/17_shift_cash.sql', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => navigator.clipboard.writeText(t)).then(() => { o.textContent = L('Copied ✓ Now step 2: paste it and press Run.', 'اتنسخ ✓ دلوقتي خطوة 2: الصقه ودوس Run.'); })
+        .catch(() => { o.innerHTML = `<a href="db/17_shift_cash.sql" target="_blank">${L('Could not copy. Open the file and copy it from here.', 'ماتنسخش. افتح الملف من هنا وانسخه.')}</a>`; }); }
     if (k === 'again') { T = undefined; return P().render(); }
     if (k === 'cancel') { form = null; return P().render(); }
     if (k === 'pos') { pos = +d.v; return P().render(); }

@@ -602,6 +602,8 @@ table{font-size:14.5px}th{font-size:13.5px}
 #refresh .tl2{display:none!important}#refresh{padding:0 11px}
 /* ---- sidebar v2 (7 Dec): cleaner layout; every icon has its own colour (from the United palette) and its own hover motion ---- */
 @media(min-width:761px){.app:not(.mini){grid-template-columns:236px minmax(0,1fr)}}
+.nav a[data-pg]{--ic:var(--sec,#2DA8E3)}   /* a page without its own colour takes its section's, so its icon is never bare */
+.nav a[data-pg=comp]{--ic:#FF9EC4}.nav a[data-pg=till]{--ic:#FFB36B}[data-pal=ivory] .nav a[data-pg=comp]{--ic:#B02A6B}[data-pal=ivory] .nav a[data-pg=till]{--ic:#A85A00}
 .nav a[data-pg=home]{--ic:#2DA8E3}.nav a[data-pg=branch]{--ic:#6C8CFF}.nav a[data-pg=team]{--ic:#A99BFF}
 .nav a[data-pg=cash]{--ic:#2FCFC2}.nav a[data-pg=was]{--ic:#3DDC97}.nav a[data-pg=ins]{--ic:#5AC8FA}.nav a[data-pg=inv]{--ic:#7FE0D0}
 .nav a[data-pg=orders]{--ic:#F7A93B}.nav a[data-pg=stock]{--ic:#FF8A5B}
@@ -661,6 +663,9 @@ table{font-size:14.5px}th{font-size:13.5px}
 .nav a[data-pg=shifts]:hover svg{animation:ic-spin .8s ease}
 .nav a[data-pg=tasks]:hover svg{animation:ic-pop .5s ease}
 .nav a[data-pg=settings]:hover svg{animation:ic-gear .7s ease}
+.nav a[data-pg=comp]:hover svg{animation:ic-cup .7s ease}.nav a[data-pg=till]:hover svg{animation:ic-till .6s ease}
+@keyframes ic-cup{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-4px) rotate(-10deg)}60%{transform:translateY(-2px) rotate(8deg)}}
+@keyframes ic-till{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(3px) scale(1.06,.92)}65%{transform:translateY(-3px) scale(.97,1.06)}}
 @media (prefers-reduced-motion:reduce){.nav a[data-pg]:hover svg{animation:none!important}}
 .ocats{display:grid;gap:8px;margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--sec) 6%,transparent);border:1px solid var(--line)}
 .ocats .chips{margin-top:0;align-items:center}.ocl{font-size:13px;color:var(--mut);min-width:78px}
