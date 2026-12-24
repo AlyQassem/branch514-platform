@@ -56,7 +56,7 @@
       const sig = r + '|' + tabs.map(t => t.k + t.n).join('|') + '|' + cur.k;
       if (!bar || bar.dataset.sig !== sig) {
         const keep = bar ? bar.querySelector('.segs').scrollLeft : 0;
-        if (!bar) { bar = document.createElement('nav'); bar.className = 'ptabs'; const hero = m.querySelector(':scope > .hero'); hero ? hero.after(bar) : m.prepend(bar); }
+        if (!bar) { bar = document.createElement('nav'); bar.className = 'ptabs'; const hero = m.querySelector(':scope > .gsegs') || m.querySelector(':scope > .hero'); hero ? hero.after(bar) : m.prepend(bar); }
         bar.dataset.sig = sig; bar.setAttribute('aria-label', AR() ? 'أقسام الصفحة' : 'Page sections');
         bar.innerHTML = `<div class="segs mon" role="tablist">${tabs.map(t => `<button type="button" role="tab" class="seg${t === cur ? ' on' : ''}${t === all ? ' all' : ''}" aria-selected="${t === cur}" data-ptab="${t.k.replace(/"/g, '')}"></button>`).join('')}</div>`;
         bar.querySelectorAll('.seg').forEach((b, i) => { b.textContent = tabs[i].n; });

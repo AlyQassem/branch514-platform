@@ -6,12 +6,12 @@ const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(
 const H = document.documentElement;
 const M = () => document.getElementById('main');   // re-read: the login screen replaces the layout
 let navOpen = {}; try { navOpen = JSON.parse(localStorage.getItem('p514_nav')) || {}; } catch (e) {}
-let me = 'ali', wk = R.weekStart(todayStr()), mini = false, palOpen = false;
+let me = 'ali', wk = R.weekStart(todayStr()), mini = false;
 try { mini = localStorage.getItem('p514_mini') === '1'; } catch (e) {}
 try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 
 const ICON = {
-  home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', area: 'M4 20V10m6 10V4m6 16v-7m4 7H2', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
+  home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', cust: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', area: 'M4 20V10m6 10V4m6 16v-7m4 7H2', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   more: 'M5 12h.01M12 12h.01M19 12h.01M5 6h14M5 18h14', branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
   till: 'M4 10h16v10H4zM7 10V4h10v6M9 7h6M9 15h6',
   comp: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4m8-4h3a3 3 0 01-3 4M12 13v4m-4 3h8M10 17h4v3h-4z',
@@ -26,17 +26,11 @@ const TBI = { dots: 'M5 12h.01M12 12h.01M19 12h.01', search: 'M11 4a7 7 0 100 14
   gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
   out: 'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H3', dl: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14' };
 const tbi = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TBI[k]}"/></svg>`;
-const DARK = ['midnight', 'ocean', 'slate', 'saffronnight'];   // night styles; ivory and saffron are the day styles
-// every style family has a night and a day version; the ☀️/🌙 button switches inside the same family
-const PALS = [['midnight', 'linear-gradient(135deg,#101A3A 50%,#2DA8E3 50%)', 'Royal · night', 'ملكي · ليلي'], ['ivory', 'linear-gradient(135deg,#fff 50%,#14958C 50%)', 'Royal · day', 'ملكي · نهاري'],
-  ['ocean', 'linear-gradient(135deg,#1590C4,#27B9AF)', 'Ocean · night', 'المحيط · ليلي'], ['oceanday', 'linear-gradient(135deg,#E3F5F9 50%,#1590C4 50%)', 'Ocean · day', 'المحيط · نهاري'],
-  ['saffronnight', 'linear-gradient(135deg,#1E1A28 50%,#F39A1E 50%)', 'Saffron · night', 'زعفراني · ليلي'], ['saffron', 'linear-gradient(135deg,#FFF8EF 50%,#F39A1E 50%)', 'Saffron · day', 'زعفراني · نهاري'],
-  ['slate', 'linear-gradient(135deg,#1A2030 50%,#4CC3B8 50%)', 'Calm · night', 'هادي · ليلي'], ['mint', 'linear-gradient(135deg,#EEF6F3 50%,#2E9E8F 50%)', 'Calm · day', 'هادي · نهاري']];
-const FAM = [['royal', 'midnight', 'ivory', 'Royal', 'ملكي'], ['ocean', 'ocean', 'oceanday', 'Ocean', 'المحيط'], ['saffron', 'saffronnight', 'saffron', 'Saffron', 'زعفراني'], ['calm', 'slate', 'mint', 'Calm', 'هادي']];
-const famOf = p => FAM.find(f => f[1] === p || f[2] === p) || FAM[0];
-// newer styles reuse a base style's shapes (data-pal) and only change colours and fonts (data-tone)
-const PBASE = { slate: 'midnight', mint: 'ivory', oceanday: 'ivory', saffronnight: 'midnight' };
-const setPal = p => { const fm = FAM.find(f => f[1] === p || f[2] === p); H.dataset.fam = fm ? fm[0] : 'royal'; H.dataset.mode = fm && fm[2] === p ? 'day' : 'night'; H.dataset.pal = PBASE[p] || p; if (PBASE[p]) H.dataset.tone = p; else delete H.dataset.tone; };
+// One identity (Dr Ali 24 Dec 2026): a day look (ivory) and a night look (midnight). The older styles are read as day or night.
+const DARK = ['midnight', 'ocean', 'slate', 'saffronnight'];
+const isDark = p => !p || DARK.includes(p);
+const setPal = p => { H.dataset.fam = 'calm'; H.dataset.mode = isDark(p) ? 'night' : 'day'; H.dataset.pal = isDark(p) ? 'midnight' : 'ivory';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDark(p) ? '#0B1230' : '#F3F5F8'); };
 const LANGS = [['en', 'English'], ['ar', 'عربي'], ['hi', 'हिन्दी'], ['bn', 'বাংলা']];
 
 const user = () => S.person(me) || S.get().people[0];
@@ -58,11 +52,20 @@ const ROLE_DEF = { pharmacist: new Set([...PG_ALL.filter(p => p !== 'area'), 'up
 const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
 function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
 let mSheet = null;
-const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('Today at the branch', 'الفرع النهارده'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), comp: () => L('Avalon, Jamjoom, Skin Care: each pharmacist', 'أفالون وجمجوم والسكين كير: أداء كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
+const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('What this shift needs from you', 'اللي عليك في الشيفت'), cust: () => L('Cash, Wasfaty and insurance customers to contact', 'عملاء الكاش ووصفتي والتأمين اللي ميعادهم جه'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), comp: () => L('Avalon, Jamjoom, Skin Care: each pharmacist', 'أفالون وجمجوم والسكين كير: أداء كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
   cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
   orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
   reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), area: () => L('Daily stores & pharmacists Excel → red-flag tables and images', 'إكسل الفروع والصيادلة اليومي ← جداول ملوّنة وصور'), till: () => L('Cash and network per shift, collector pickups', 'كاش وشبكة كل شيفت والتحصيل'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
-function pages() { return [...PG_ALL.filter(p => can(p)), 'settings']; }
+// pages that share one place in the menu; a row of tabs at the top of each moves between them (Dr Ali 24 Dec 2026)
+const GRP = { cust: ['cust', 'cash', 'was', 'ins', 'inv'], orders: ['orders', 'stock'], branch: ['branch', 'team', 'comp', 'daily'] };
+const TRK = ['cash', 'was', 'ins'];
+function pages() { const xs = PG_ALL.filter(p => can(p)), i = xs.findIndex(p => TRK.includes(p));
+  if (xs.filter(p => TRK.includes(p)).length > 1) xs.splice(i, 0, 'cust');   // «all customers» needs at least two of the lists
+  return [...xs, 'settings']; }
+const grpOf = p => Object.values(GRP).find(g => g.includes(p)) || null;
+function segBar(cur) { const g = grpOf(cur), pg = pages(), xs = g ? g.filter(p => pg.includes(p)) : []; if (xs.length < 2) return '';
+  const nb = navBadges(), lab = { cust: L('All', 'الكل'), branch: L('Branch', 'الفرع') };
+  return `<nav class="gsegs" aria-label="${L('Pages of this section', 'صفحات القسم')}">${xs.map(p => `<a href="#${p}" ${p === cur ? 'class="on" aria-current="page"' : ''}>${esc(lab[p] || tn(p))}${nb[p] ? ` <b dir="ltr">${nb[p].n}</b>` : ''}</a>`).join('')}</nav>`; }
 // "Last update": when the numbers were last recalculated (newest data set, settings excluded)
 let lastUpd = null, lastUpdBusy = false;
 const SHARED = ['urgent_done', 'ord_ver', 'man_rev', 'bot_runs'];   // typed by the team, not computed: they never count as «numbers updated»
@@ -87,48 +90,37 @@ function shell() {
   setH(document.getElementById('brand'), `<button class="collapse" id="collapse" title="${AR() ? 'صغّر / كبّر القائمة' : 'Collapse / expand menu'}">${mini ? '»' : '«'}</button>` + `<span class="logo"><img src="assets/logo.jpg" alt="United Pharmacy"></span><div><b>${esc(t('br'))}</b><span>${esc(t('loc'))}</span></div>`);
   const cur = route();
   const nb = navBadges();
-  const link = p => `<a href="#${p}" data-pg="${p}" class="${p === cur ? 'on' : ''}" title="${esc(tn(p))}${nb[p] ? ' · ' + esc(nb[p].t) : ''}">${svg(ICON[p])}<span class="lbl">${esc(tn(p))}</span>${nb[p] ? `<em class="nbadge" dir="ltr">${esc(nb[p].n)}</em>` : ''}</a>`;
-  const NAVG = [[AR() ? 'نظرة عامة' : 'Overview', ['home', 'branch', 'daily', 'team', 'comp'], 'ov'], [AR() ? 'المتابعة' : 'Follow-up', ['cash', 'was', 'ins', 'inv'], 'fu'],
-    [AR() ? 'المخزون والطلبيات' : 'Stock & orders', ['orders', 'stock'], 'st'], [AR() ? 'الإدارة' : 'Admin', ['reports', 'area', 'till', 'shifts', 'tasks'], 'ad']];
-  H.dataset.sec = (NAVG.find(g => g[1].includes(cur)) || NAVG[3])[2];   // each menu section has its own colour, in every style
-  const pg = pages();
-  setH(document.getElementById('nav'), isStaff(u) ? pg.map(link).join('') : NAVG.map(([h, ps, sk]) => { const xs = ps.filter(p => pg.includes(p)); if (!xs.length) return '';    // Dr Ali 12 Dec: every page always visible (no folding groups); the group name is a small coloured heading
-    return `<div class="ngrp open flat" data-sec="${sk}"><div class="nh" role="presentation"><span class="lbl">${esc(h)}</span></div><div class="nitems">${xs.map(link).join('')}</div></div>`; }).join(''));
+  // menu: one entry per place; the pages inside it are the tabs at the top of the page
+  const pg = pages(), first = g => GRP[g].find(p => pg.includes(p)), staff_ = isStaff(u);
+  const MAIN = staff_ ? pg : ['home', first('cust'), first('orders'), first('branch'), 'till', 'reports', 'area', 'shifts', 'tasks', 'settings'].filter(p => p && pg.includes(p));
+  const inG = p => { const g = grpOf(p); return g ? g.includes(cur) : p === cur; };
+  const place = p => ({ cust: AR() ? 'العملاء' : 'Customers', cash: AR() ? 'العملاء' : 'Customers', was: AR() ? 'العملاء' : 'Customers', ins: AR() ? 'العملاء' : 'Customers', branch: AR() ? 'الأرقام' : 'Numbers' })[p] || tn(p);
+  setH(document.getElementById('nav'), `<div class="nitems">${MAIN.map(p => { const b = nb[p]; return `<a href="#${p}" data-pg="${p}" class="${inG(p) ? 'on' : ''}" title="${esc(place(p))}${b ? ' · ' + esc(b.t) : ''}">${svg(ICON[p])}<span class="lbl">${esc(place(p))}</span>${b ? `<em class="nbadge" dir="ltr">${esc(b.n)}</em>` : ''}</a>`; }).join('')}</div>`);
   // phone: big bottom tab bar (one button per menu section) + a sheet with that section's pages as large tiles
   let mb = document.getElementById('mbar'); if (!mb) { mb = document.createElement('nav'); mb.id = 'mbar'; mb.className = 'mbar'; document.body.appendChild(mb); }
-  const SEC_IC = { ov: 'branch', fu: 'cash', st: 'orders', ad: 'reports' };
   let slots;
-  if (pg.length <= 5) slots = pg.map(p => ({ href: p, ic: p, lab: tn(p), on: p === cur, sec: (NAVG.find(g => g[1].includes(p)) || [, , 'ad'])[2] }));
-  else {   // review 11 Dec: 5 clear tabs: Home · Follow-up · Orders · Dashboard · More (everything else)
-    const secOf = p => (NAVG.find(g => g[1].includes(p)) || [, , 'ad'])[2], used = new Set();
-    slots = [];
-    const one = p => { if (pg.includes(p)) { used.add(p); slots.push({ href: p, ic: p, lab: tn(p), on: cur === p, sec: secOf(p) }); } };
-    one('home');
-    const fu = (NAVG.find(g => g[2] === 'fu') || [, []])[1].filter(p => pg.includes(p)); fu.forEach(p => used.add(p));
-    if (fu.length > 1) slots.push({ sheet: 'fu', ic: 'cash', lab: AR() ? 'المتابعة' : 'Follow-up', on: fu.includes(cur), sec: 'fu', xs: fu }); else fu.forEach(p => { used.delete(p); one(p); });
-    one('orders'); one('branch');
-    const rest = [...pg.filter(p => !used.has(p) && p !== 'settings'), 'settings'];
-    if (rest.length) slots.push({ sheet: 'more', ic: 'more', lab: AR() ? 'المزيد' : 'More', on: rest.includes(cur), sec: 'ad', xs: rest }); }
+  if (pg.length <= 5) slots = pg.map(p => ({ href: p, ic: p, lab: tn(p), on: p === cur }));
+  else {   // Today · Customers · Orders · Numbers · More (everything else)
+    const main4 = MAIN.filter(p => p === 'home' || grpOf(p)), rest = MAIN.filter(p => !main4.includes(p));
+    slots = main4.map(p => ({ href: p, ic: p, lab: place(p), on: inG(p) }));
+    if (rest.length) slots.push({ sheet: 'more', ic: 'more', lab: AR() ? 'المزيد' : 'More', on: rest.includes(cur), xs: rest }); }
   const sh = mSheet && slots.find(x => x.sheet === mSheet);
-  setH(mb, (sh ? `<div class="msheet-bg" data-mclose="1"></div><div class="msheet" data-sec="${sh.sec}" role="dialog"><div class="msh-h"><b>${esc(sh.lab)}</b><button class="msh-x" data-mclose="1" aria-label="close">✕</button></div>
+  setH(mb, (sh ? `<div class="msheet-bg" data-mclose="1"></div><div class="msheet" role="dialog"><div class="msh-h"><b>${esc(sh.lab)}</b><button class="msh-x" data-mclose="1" aria-label="close">✕</button></div>
       <div class="msh-g">${sh.xs.map(p => `<a class="mtile ${p === cur ? 'on' : ''}" href="#${p}">${svg(ICON[p])}<b>${esc(tn(p))}</b>${PDESC[p] ? `<small>${esc(PDESC[p]())}</small>` : ''}</a>`).join('')}</div>${sh.sheet === 'more' && S.isCloud() ? `<button type="button" class="btn ghost msh-out" data-signout="1">🚪 ${esc(t('out'))} · ${esc(nm(user()))}</button>` : ''}</div>` : '')
     + `<div class="mtabs" style="--n:${slots.length}">${slots.map(x => x.sheet
-      ? `<button class="mtab ${x.on ? 'on' : ''} ${mSheet === x.sheet ? 'open' : ''}" data-msec="${x.sheet}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></button>`
-      : `<a class="mtab ${x.on ? 'on' : ''}" href="#${x.href}" data-sec="${x.sec}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></a>`).join('')}</div>`);
+      ? `<button class="mtab ${x.on ? 'on' : ''} ${mSheet === x.sheet ? 'open' : ''}" data-msec="${x.sheet}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></button>`
+      : `<a class="mtab ${x.on ? 'on' : ''}" href="#${x.href}">${svg(ICON[x.ic])}<span>${esc(x.lab)}</span></a>`).join('')}</div>`);
   // quick controls live in a bar at the top of every page (easy to reach), not at the bottom of the menu
-  const pgA = document.querySelector('#nav a.on'), here = tn(cur);
+  const here = tn(cur);
   const tb = document.getElementById('topbar'); if (!tb) return;
-  setH(tb, `<div class="tbhere">${pgA ? pgA.querySelector('svg').outerHTML : ''}<span class="tbt"><b>${esc(here)}</b>${lastUpdText()}</span></div>
+  setH(tb, `<div class="tbhere"><span class="tbt"><b id="tbTitle" role="heading" aria-level="1">${esc(here)}</b><small id="tbSub"></small>${lastUpdText()}</span></div>
     <div class="tbtools">
       <button class="tbb qkb" id="qkOpen" title="${AR() ? 'روح لأي صفحة بسرعة (Ctrl+K)' : 'Jump to any page (Ctrl+K)'}"><span class="ic">${tbi('search')}</span><span class="tl2">${AR() ? 'روح لـ…' : 'Go to…'}</span><kbd>Ctrl K</kbd></button>
       ${S.isCloud() ? `<button type="button" class="tbb tbmore tbout" data-signout="1" aria-label="${esc(t('out'))}" title="${esc(t('out'))}"><span class="ic">${tbi('out')}</span></button>` : ''}
       <button class="tbb tbmore" id="tbMore" aria-label="${AR() ? 'المزيد' : 'More'}"><span class="ic">${tbi('dots')}</span></button>
       <div class="tbx">
       <button class="tbb" id="refresh" title="${AR() ? 'حدّث الصفحة والبيانات' : 'Refresh page and data'}"><span class="ic">${tbi('refresh')}</span><span class="tl2">${AR() ? 'تحديث' : 'Refresh'}</span></button>
-      <button class="tbb mode" id="modeTgl" title="${DARK.includes(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${tbi(DARK.includes(u.pal) ? 'sun' : 'moon')}</span><span class="tl2">${DARK.includes(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
-      <span class="tbwrap"><button class="tbb" id="palOpen" aria-expanded="${palOpen}" title="${AR() ? 'غيّر الستايل' : 'Change style'}"><span class="ic">${tbi('pal')}</span><span class="tl2">${AR() ? 'الستايل' : 'Style'}</span></button>
-        ${palOpen ? `<div class="palpop" role="dialog"><div class="swrow"><span class="swic">${tbi(DARK.includes(u.pal) ? 'moon' : 'sun')}</span>${FAM.map(f => { const id = f[DARK.includes(u.pal) ? 1 : 2], g = PALS.find(x => x[0] === id)[1];
-          return `<button data-pick="${id}" aria-pressed="${famOf(u.pal)[0] === f[0]}" title="${esc(AR() ? f[4] : f[3])}" aria-label="${esc(AR() ? f[4] : f[3])}"><i style="background:${g}"></i></button>`; }).join('')}</div></div>` : ''}</span>
+      <button class="tbb mode" id="modeTgl" title="${isDark(u.pal) ? (AR() ? 'الوضع النهاري' : 'Day mode') : (AR() ? 'الوضع الليلي' : 'Night mode')}"><span class="ic">${tbi(isDark(u.pal) ? 'sun' : 'moon')}</span><span class="tl2">${isDark(u.pal) ? (AR() ? 'نهاري' : 'Day') : (AR() ? 'ليلي' : 'Night')}</span></button>
       ${installBtn()}
       ${isStaff(u) ? '' : `<a class="tbb" href="#settings" title="${esc(tn('settings'))}"><span class="ic">${tbi('gear')}</span><span class="tl2">${esc(tn('settings'))}</span></a>`}
       ${S.isCloud() ? `<span class="tbme"><span class="av">${esc((nm(u).replace(/^(Dr\.?|د\.)\s*/, '') || '?').trim()[0])}</span><span class="tl2"><b>${esc(nm(u))}</b><small>${esc(t('role')[u.role])}</small></span></span><button class="tbb out" id="out" title="${esc(t('out'))}"><span class="ic">${tbi('out')}</span><span class="tl2">${esc(t('out'))}</span></button>`
@@ -136,7 +128,13 @@ function shell() {
       </div>
     </div>`);
   document.getElementById('meBox').innerHTML = '';
+  headSync();
 }
+// the page's own title and line are shown once, in the top bar
+function headSync() { const h = document.querySelector('main > .hero'), a = document.getElementById('tbTitle'), b = document.getElementById('tbSub'); if (!h || !a) return;
+  const sg = document.querySelector('.gsegs'), on = sg && sg.querySelector('.on');   // the open tab is always in view
+  if (on && sg.scrollWidth > sg.clientWidth) { const x = on.getBoundingClientRect(), y = sg.getBoundingClientRect(); if (x.left < y.left) sg.scrollLeft += x.left - y.left - 20; else if (x.right > y.right) sg.scrollLeft += x.right - y.right + 20; }
+  a.textContent = h.querySelector('h1').textContent; b.textContent = (h.querySelector('p') || {}).textContent || ''; }
 // ---------- install as an app ----------
 let installEvt = null;
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
@@ -154,78 +152,83 @@ function route() { const h = location.hash.slice(1); return pages().includes(h) 
 function navBadges() { const o = {};
   try { if (can('tasks') && window.TK) { const n = TK.list().filter(r => !r.on && (r.late || r.x.every === 'daily')).length; if (n) o.tasks = { n, t: L(`${n} tasks not done yet`, `${n} مهام لسه ماخلصتش`) }; } } catch (x) {}
   try { ['cash', 'was', 'ins'].forEach(k => { if (!can(k) || !DS['trk_' + k] || !('cfg_tracking' in DS) || (k === 'was' && !('was_all' in DS)) || (S.isCloud() && (!(k in TA) || taBad(k)))) return;
-      const n = trkRows(k).length; if (n) o[k] = { n, t: L(`${n} waiting for a call / message`, `${n} مستنيين اتصال أو رسالة`) }; });
+      const n = trkDue(k).length; if (n) o[k] = { n, t: L(`${n} waiting for a call / message`, `${n} مستنيين اتصال أو رسالة`) }; });
+    const all = TRK.reduce((a, k) => a + (o[k] ? o[k].n : 0), 0); if (all) o.cust = { n: all, t: L(`${all} waiting for a call / message`, `${all} مستنيين اتصال أو رسالة`) };
     if (can('orders') && 'urgent' in DS && 'urgent_done' in DS && ORDM !== undefined && !stockPending() && !urgToday()) { const n = (DS.urgent || []).length; if (n) o.orders = { n, t: L(`urgent order: ${n} items not done yet`, `الطلبية العاجلة: ${n} صنف لسه مااتعملتش`) }; }
   } catch (e) {}
   return o; }
-function heroBlock(title, sub) { return `<section class="hero"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div><div class="heroMark" aria-hidden="true"><div class="mk">${MARK}</div></div></section>`; }
+function heroBlock(title, sub) { return `<section class="hero" hidden><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</section>${segBar(route())}`; }
 
 // ---------- Home ----------
 function home() {
-  const u = user(), day = todayStr(), on = R.shifts(S.get().roster, day);
-  const ppl = Object.entries(on).sort((a, b) => a[1][0] - b[1][0]);
-  // on duty this minute, including last night's shift that ends this morning
-  const hNow = new Date().getHours(), onNow = new Set([...Object.entries(on).filter(([, [a, b]]) => b > a ? hNow >= a && hNow < b : hNow >= a), ...Object.entries(R.shifts(S.get().roster, R.addDays(day, -1))).filter(([, [a, b]]) => b <= a && hNow < b)].map(x => x[0]));
-  const staff = S.get().people.filter(p => p.active && isStaff(p));
-  const calls = S.get().calls;
-  // quick access: every page one tap away, coloured by its menu section
-  const QA = [['branch', 'ov', L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل')], ['daily', 'ov', L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير')], ['team', 'ov', L('Each pharmacist’s KPIs', 'KPIs كل صيدلي')], ['comp', 'ov', L('Competitions: each pharmacist', 'المسابقات: أداء كل صيدلي')],
-    ['cash', 'fu', L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه')], ['was', 'fu', L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح')], ['ins', 'fu', L('Insurance chronic refills', 'صرف المزمن على التأمين')], ['inv', 'fu', L('Search invoices and customer profiles', 'دوّر على الفواتير وملف العميل')],
-    ['orders', 'st', L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات')], ['stock', 'st', L('Out of stock and slow items', 'الناقص والراكد')],
-    ['reports', 'ad', L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام')], ['area', 'ad', L('Stores & pharmacists daily reports', 'تقارير الفروع والصيادلة اليومية')], ['till', 'ad', L('Cash and network per shift, collector pickups', 'كاش وشبكة كل شيفت والتحصيل')], ['shifts', 'ad', L('Roster, cover and leave', 'الجدول والتغطية والإجازات')], ['tasks', 'ad', L('Workers’ tasks today', 'مهام العمال النهارده')]];
-  const quick = isStaff(u) ? '' : `<section class="card qwrap"><h2><span>${L('All pages', 'كل الصفحات')}</span></h2><div class="qa qa2">${QA.filter(([p]) => pages().includes(p)).map(([p, sk, d]) => `<a class="qtile" data-sec="${sk}" href="#${p}" title="${esc(d)}">${svg(ICON[p])}<b>${esc(tn(p))}</b></a>`).join('')}</div></section>`;
-  // review 10 Dec: warn when nobody updated the numbers for > 30 h, and remind the admin of the weekly backup
-  let warn = '';
-  if (S.isCloud() && !isStaff(u)) { if (lastUpd === null) lastUpdText();
-    if (lastUpd && Date.now() - new Date(lastUpd.updated_at) > 30 * 36e5) { const h_ = Math.floor((Date.now() - new Date(lastUpd.updated_at)) / 36e5);
-      if (!nxOff('stale')) warn += `<section class="card warnbox stale"><b>⏰ ${L(`The numbers are ${h_ >= 48 ? Math.floor(h_ / 24) + ' days' : h_ + ' hours'} old`, `الأرقام قديمة من ${h_ >= 48 ? Math.floor(h_ / 24) + ' يوم' : h_ + ' ساعة'}`)}</b><p class="note">${L('Upload today’s reports and press «Update numbers now» so the follow-up lists and cards are right.', 'ارفع تقارير النهارده ودوس «حدّث الأرقام دلوقتي» علشان قوايم المتابعة والكروت تبقى صح.')}</p>${can('upload') ? `<a class="btn sm" href="#reports">${L('Go to Reports', 'روح للتقارير')}</a>` : ''}<button type="button" class="nx" data-nx="stale" aria-label="close">✕</button></section>`; }
-    if (u.role === 'admin') { need(['cfg_backup']); const bk = DS.cfg_backup, ag = bk && bk.at ? (Date.now() - new Date(bk.at)) / 864e5 : null;
-      if (DS.cfg_backup !== undefined && (ag === null || ag > 7) && !nxOff('bk')) warn += `<section class="card warnbox stale"><b>💾 ${ag === null ? L('No backup yet', 'لسه مفيش نسخة احتياطية') : L(`Last backup ${Math.floor(ag)} days ago`, `آخر نسخة احتياطية من ${Math.floor(ag)} يوم`)}</b><p class="note">${L('One click in Settings downloads everything the team typed.', 'دوسة واحدة في الإعدادات بتحمّل كل اللي الفريق كتبه.')}</p><a class="btn sm" href="#settings">${L('Back up now', 'اعمل نسخة دلوقتي')}</a><button type="button" class="nx" data-nx="bk" aria-label="close">✕</button></section>`; } }
-  return heroBlock(t('hi')(nm(u)), dayLong(day)) + warn + (isStaff(u) ? '' : todayPulse()) + `
-  <section class="grid2">
-    <div class="card"><h2>${esc(t('onToday'))}</h2><div class="list">${ppl.length ? ppl.map(([id, s]) => { const p = S.person(id); return `<div class="item"><div class="grow"><b>${esc(p ? nm(p) : id)}</b></div>${onNow.has(id) ? `<span class="tag nowt">${L('on now', 'شغال دلوقتي')}</span>` : ''}<span class="sh ${R.kind(s)}">${hm(s)}</span></div>`; }).join('') : `<div class="empty">${esc(t('nobody'))}</div>`}</div></div>
-    <div class="card" ${can('callWorker') ? '' : 'hidden'}><h2>${user().lang === 'ar' ? 'استدعاء عامل على الواتس' : 'Call a worker on WhatsApp'}</h2><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
-    <p class="note" id="callNote">${user().lang === 'ar' ? 'الرسالة بتتبعت بالإنجليزي ولغة العامل. أرقام العمال تتضاف من الإعدادات.' : 'The message goes in English and the worker’s language. Add worker numbers in settings.'}</p></div>
-  </section>
-  ` + quick;
+  const u = user(), day = todayStr(), staff = S.get().people.filter(p => p.active && isStaff(p)), calls = S.get().calls;
+  const asOf = (lastUpd && lastUpd.as_of) || DS._asof || '', dm = d => `${+d.slice(8, 10)}/${+d.slice(5, 7)}`;
+  const sub = dayLong(day) + (asOf ? L(`, numbers to ${dm(asOf)}`, `، الأرقام لحد ${dm(asOf)}`) : '');
+  const callCard = !can('callWorker') || !staff.length ? '' : `<details class="card hcalls"><summary>${L('Call a worker on WhatsApp', 'استدعاء عامل على الواتس')}</summary><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
+    <p class="note" id="callNote">${L('The message goes in English and the worker’s language. Add worker numbers in settings.', 'الرسالة بتتبعت بالإنجليزي ولغة العامل. أرقام العمال تتضاف من الإعدادات.')}</p></details>`;
+  return heroBlock(t('hi')(nm(u)), sub) + (isStaff(u) ? '' : `<div class="today">${targetStrip()}${shiftWork()}</div>`) + onDutyLine() + callCard;
 }
-// «النهارده في الفرع»: target ring + what needs you today (non-blocking: shows skeletons until the data arrives)
 function dayLong(d) { const x = pDate(d); return x.toLocaleDateString(AR() ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); }
 const nxOff = k => { try { return localStorage.getItem('p514_nx_' + k) === todayStr(); } catch (e) { return false; } };   // a closed notice stays closed for the day
-function todayPulse() {
-  const ks = ['cash', 'was', 'ins'].filter(k => can(k)), wantDs = ['daily_cards', ...ks.map(k => 'trk_' + k), 'cfg_tracking', ...(ks.includes('was') ? ['was_all'] : []), ...(can('orders') ? ['urgent', 'urgent_done'] : [])];
-  if (S.isCloud()) need(wantDs);
-  const dc = DS.daily_cards, dk = dc ? Object.keys(dc).sort().pop() : null, c = dk ? dc[dk] : null, A = c && c.ach;
-  const ring = (pct, sz) => { const r = 46, C = 2 * Math.PI * r, p = Math.max(0, Math.min(pct, 1.5)), col = pct >= 1 ? '#2ECC71' : pct >= .9 ? '#F3B21E' : '#F0605D';
-    return `<svg viewBox="0 0 110 110" width="${sz}" height="${sz}" class="pr"><circle cx="55" cy="55" r="${r}" class="pr-bg"/><circle cx="55" cy="55" r="${r}" class="pr-fg" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - Math.min(p, 1))}" style="--c0:${C}"/></svg>`; };
-  const fmt = n => Math.round(n).toLocaleString('en-US'), pc = x => Math.round(x * 100) + '%';
-  const tgt = !A ? `<div class="pcard skel"><i></i><i></i><i></i></div>` : `<a class="pcard ptgt" href="#branch"><div class="pt-ring">${ring(A.Total.pct, 128)}<div class="pt-in"><b dir="ltr">${pc(A.Total.pct)}</b><small>${L('of target to date', 'من تارجت لحد النهارده')}</small></div></div>
-      <div class="pt-side"><small>${L('Sales month to date', 'مبيعات الشهر لحد دلوقتي')} · ${esc(dk.slice(8))}/${esc(dk.slice(5, 7))}</small><b class="pt-big" dir="ltr">${fmt(A.Total.act)} <span>${L('SAR', 'ريال')}</span></b>
-        <div class="pt-bars">${[['Cash', L('Cash', 'كاش')], ['Insurance', L('Insurance', 'تأمين')], ['Wasfaty', L('Wasfaty', 'وصفتي')]].filter(([k]) => A[k]).map(([k, n]) => { const v = A[k].pct, col = v >= 1 ? '#2ECC71' : v >= .9 ? '#F3B21E' : '#F0605D';
-          return `<div class="ptb"><span>${n}</span><i><em style="width:${Math.min(v, 1) * 100}%;background:${col}"></em></i><b dir="ltr">${pc(v)}</b></div>`; }).join('')}</div>
-        ${A.Total.need_day > 0 ? `<small class="pt-need">${L(`Needed per day for the month: ${fmt(A.Total.need_day)} SAR`, `المطلوب يوميًا لحد آخر الشهر: ${fmt(A.Total.need_day)} ريال`)}</small>` : `<small class="pt-need ok">${L('Ahead of the month target ✨', 'سابقين تارجت الشهر ✨')}</small>`}</div></a>`;
-  const NAMES = { cash: [L('Cash customers', 'عملاء الكاش'), '💵'], was: [L('Wasfaty Rx', 'وصفات وصفتي'), '📄'], ins: [L('Insurance refills', 'صرف التأمين'), '🛡️'] };
-  const item = (href, ic, n, v, sub) => `<a class="pitem" href="#${href}"><span class="pi-ic">${ic}</span><span class="pi-t"><b>${n}</b><small>${sub}</small></span><span class="pi-n ${v === null ? 'skel' : v ? '' : 'zero'}" dir="ltr">${v === null ? '' : v}</span></a>`;
-  const acts = ks.map(k => { const ready = DS['trk_' + k] && 'cfg_tracking' in DS && (k !== 'was' || 'was_all' in DS) && (!S.isCloud() || (needActs(k) && !taBad(k))); let v = null; if (ready) { try { v = trkRows(k).length; } catch (x) { v = null; } }
-    return item(k, NAMES[k][1], NAMES[k][0], v, L('waiting for a call / message', 'مستنيين اتصال أو رسالة')); });
-  if (can('orders')) { needOrdMeta(); need(['ord_ver']); const ud = 'urgent_done' in DS && ORDM !== undefined ? urgToday() : null, nU = 'urgent' in DS ? (DS.urgent || []).length : null, stH = ORDM && ORDM.stock ? hAgo(ORDM.stock.at) : null;
-    acts.push(stockPending() ? item('orders', '🔄', L('Urgent order', 'الطلبية العاجلة'), nU, L('new stock uploaded · being recalculated', 'اترفع ستوك جديد · بتتحسب من جديد'))
-      : ud ? `<a class="pitem" href="#orders"><span class="pi-ic">🛒</span><span class="pi-t"><b>${L('Urgent order', 'الطلبية العاجلة')}</b><small>${L('done for this stock · ', 'اتعملت للستوك ده · ')}${esc(whoK(ud.by))} · ${esc(ud.at.slice(11, 16))}</small></span><span class="pi-n zero">✓</span></a>`
-      : item('orders', ORDM && (!ORDM.stock || stH > 30) ? '📦' : '🆕', L('Urgent order', 'الطلبية العاجلة'), nU, ORDM && (!ORDM.stock || stH > 30) ? L('stock is old · upload a new stock file', 'الستوك قديم · ارفع ملف ستوك جديد') : L('new order waiting · not done yet', 'طلبية جديدة مستنية · لسه مااتعملتش'))); }
-  // review 11 Dec: «since your last visit» strip (compares with what this device saw last time)
-  const cnt = {}; ks.forEach((k, i) => { const m_ = /pi-n[^>]*>(\d+)/.exec(acts[i] || ''); if (m_) cnt[k] = +m_[1]; });
-  if (SNAP_PREV === undefined) { try { SNAP_PREV = JSON.parse(localStorage.getItem('p514_snap') || 'null'); } catch (x) { SNAP_PREV = null; } }
-  const snapNow = { at: Date.now(), dk, ach: A ? A.Total.pct : null, ...cnt };
-  if (A && Object.keys(cnt).length === ks.length) try { localStorage.setItem('p514_snap', JSON.stringify(snapNow)); } catch (x) {}
-  let since = '';
-  const P0 = SNAP_PREV; if (P0 && Date.now() - P0.at > 30 * 6e4) { const bits = [];
-    if (dk && P0.dk && dk > P0.dk) bits.push(`📈 ${L('numbers updated to', 'الأرقام اتحدثت لـ')} ${esc(dk.slice(8))}/${esc(dk.slice(5, 7))}`);
-    if (A && P0.ach != null && Math.round(A.Total.pct * 100) !== Math.round(P0.ach * 100)) { const up = A.Total.pct > P0.ach; bits.push(`<span class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${L('achievement', 'التحقيق')} ${Math.round(P0.ach * 100)}% → ${Math.round(A.Total.pct * 100)}%</span>`); }
-    for (const k of ks) if (cnt[k] != null && P0[k] != null && cnt[k] !== P0[k]) bits.push(`${NAMES[k][1]} ${NAMES[k][0]}: ${P0[k]} → <b>${cnt[k]}</b>`);
-    const ago = Date.now() - P0.at, agoT = ago > 864e5 ? L(`${Math.floor(ago / 864e5)} d ago`, `من ${Math.floor(ago / 864e5)} يوم`) : L(`${Math.max(1, Math.floor(ago / 36e5))} h ago`, `من ${Math.max(1, Math.floor(ago / 36e5))} ساعة`);
-    since = `<section class="since"><b>🕘 ${L('Since your last visit', 'من آخر زيارة')} <small>(${agoT})</small></b>${bits.length ? bits.map(x => `<span>${x}</span>`).join('') : `<span class="note">${L('nothing changed', 'مفيش جديد')}</span>`}</section>`; }
-  return since + `<section class="pulse">${tgt}<div class="pcard pneed"><div class="pn-h"><b>⚡ ${L('Needs you today', 'محتاج منك النهارده')}</b></div>${acts.join('') || `<p class="note">${L('Nothing for you here.', 'مفيش حاجة ليك هنا.')}</p>`}</div></section>`;
+// what the achievement was on this device's last visit (read once per opening, so it stays while the page is open)
+let SNAP_PREV;
+function sinceLast(dk, pct) {
+  if (SNAP_PREV === undefined) { try { SNAP_PREV = JSON.parse(localStorage.getItem('p514_snap') || 'null'); } catch (e) { SNAP_PREV = null; } }
+  try { localStorage.setItem('p514_snap', JSON.stringify({ at: Date.now(), dk, ach: pct })); } catch (e) {}
+  const P0 = SNAP_PREV, a = P0 && P0.ach != null ? Math.round(P0.ach * 100) : null, b = Math.round(pct * 100);
+  return a == null || a === b || Date.now() - P0.at < 30 * 6e4 ? '' : L(`, was ${a}% on your last visit`, `، وكانت ${a}% في آخر زيارة ليك`); }
+// sales against the target to date
+function targetStrip() {
+  if (!can('branch') && !can('daily')) return '';
+  need(['daily_cards']); const dc = DS.daily_cards, dk = dc ? Object.keys(dc).sort().pop() : null, A = dk && dc[dk].ach;
+  if (!A || !A.Total) return 'daily_cards' in DS || !S.isCloud() ? '' : `<div class="tstrip skel"></div>`;
+  const pc = x => x == null ? '—' : Math.round(x * 100) + '%', d = `${+dk.slice(8)}/${+dk.slice(5, 7)}`, inner = `<div class="ts-a"><div><small>${L(`of target to ${d}`, `من تارجت لحد ${d}`)}</small><b class="ts-p" dir="ltr">${pc(A.Total.pct)}</b></div>
+      <div class="ts-n"><small>${A.Total.need_day > 0 ? L('Needed per day', 'المطلوب في اليوم') : L('Month target', 'تارجت الشهر')}</small><b>${A.Total.need_day > 0 ? `<bdi>${nf(A.Total.need_day)}</bdi> <i>${L('SAR', 'ريال')}</i>` : L('Reached', 'اتحقق')}</b></div></div>
+    <div class="ts-b">${[['Cash', L('Cash', 'كاش')], ['Insurance', L('Insurance', 'تأمين')], ['Wasfaty', L('Wasfaty', 'وصفتي')]].filter(([k]) => A[k]).map(([k, n]) => `<div><span>${n}</span><b dir="ltr">${pc(A[k].pct)}</b><i><em style="width:${Math.max(0, Math.min(A[k].pct || 0, 1)) * 100}%"></em></i></div>`).join('')}</div>
+    <small class="ts-s">${L(`Sales <bdi>${nf(A.Total.act)}</bdi> of <bdi>${nf(A.Total.ttd)}</bdi> SAR`, `المبيعات <bdi>${nf(A.Total.act)}</bdi> من <bdi>${nf(A.Total.ttd)}</bdi> ريال`)}${sinceLast(dk, A.Total.pct)}</small>`;
+  return can('branch') ? `<a class="tstrip" href="#branch">${inner}</a>` : `<div class="tstrip">${inner}</div>`;
 }
+// shifts typed on the shift-cash page, read once for the home page (undefined = not read yet, null = could not read)
+let HT, htBusy = false;
+function needTill() { if (HT !== undefined || htBusy || !can('till')) return; htBusy = true;
+  S.tillState(R.addDays(todayStr(), -1)).then(r => { HT = r; }).catch(() => { HT = null; }).finally(() => { htBusy = false; if (route() === 'home') render(); }); }
+addEventListener('hashchange', () => { if (location.hash === '#home' || !location.hash) HT = undefined; });
+// every shift from yesterday to tomorrow as [person, start, end, the day it started], times in ms
+function shiftSpans() { const day = todayStr();
+  return [-1, 0, 1].flatMap(n => { const d = R.addDays(day, n); return Object.entries(R.shifts(S.get().roster, d)).map(([id, [a, b]]) => { const at = h => { const x = pDate(d); x.setHours(h); return x.getTime(); }; return { id, d, a: at(a), b: at(b <= a ? b + 24 : b) }; }); }); }
+// what this shift needs: open work first with its button, finished work as short lines
+function shiftWork() {
+  const ks = TRK.filter(k => can(k)), rows = [];   // {ic, h, s, href, btn, done, wait}
+  if (S.isCloud()) need([...ks.map(k => 'trk_' + k), 'cfg_tracking', ...(ks.includes('was') ? ['was_all'] : []), ...(can('orders') ? ['urgent', 'urgent_done', 'ord_ver'] : []), ...(user().role === 'admin' ? ['cfg_backup'] : [])]);
+  if (ks.length) { ks.forEach(k => S.isCloud() && needActs(k));
+    const bad = ks.some(taBad), ready = ks.every(k => 'trk_' + k in DS && (!S.isCloud() || k in TA)) && 'cfg_tracking' in DS, n = ks.map(k => ready && !bad ? trkDue(k).length : 0), sum = n.reduce((a, x) => a + x, 0);
+    const href = pages().includes('cust') ? 'cust' : ks[0], NM = { cash: L('cash', 'كاش'), was: L('Wasfaty', 'وصفتي'), ins: L('insurance', 'تأمين') };
+    rows.push(bad ? { ic: 'cust', h: L('Customers to contact', 'العملاء'), s: L('Could not load the call results', 'نتايج الاتصال ماتحمّلتش'), href, btn: L('Open', 'افتح') }
+      : { ic: 'cust', wait: !ready, done: ready && !sum, h: !ready ? L('Customers to contact', 'العملاء') : sum ? L(`${sum} customers are due`, `${sum} عميل ميعادهم جه`) : L('No customer is waiting', 'مفيش عميل مستني'), s: ks.map((k, i) => n[i] ? `${n[i]} ${NM[k]}` : '').filter(Boolean).join(L(', ', '، ')), href, btn: L('Start', 'ابدأ') }); }
+  if (can('orders')) { needOrdMeta(); const ready = 'urgent' in DS && 'urgent_done' in DS && ORDM !== undefined, d = ready ? urgToday() : null, n = (DS.urgent || []).length, old = ORDM && (!ORDM.stock || hAgo(ORDM.stock.at) > 30);
+    rows.push(d ? { ic: 'orders', done: true, h: L('Urgent order placed', 'الطلبية العاجلة اتعملت'), at: `${whoK(d.by)} ${d.at.slice(11, 16)}` }
+      : { ic: 'orders', wait: !ready, done: ready && !n && !old, h: L('Urgent order', 'الطلبية العاجلة'), s: !ready ? '' : stockPending() ? L('New stock uploaded, the list is being recalculated', 'اترفع ستوك جديد، القايمة بتتحسب من جديد') : old ? L('The stock is old, upload a new file first', 'الستوك قديم، ارفع ملف جديد الأول') : n ? L(`${n} items, not placed yet`, `${n} صنف، لسه مااتعملتش`) : L('nothing to order', 'مفيش أصناف'), href: old && can('upload') && !stockPending() ? 'reports' : 'orders', btn: old && can('upload') && !stockPending() ? L('Upload', 'ارفع') : L('Open', 'افتح') }); }
+  if (can('till')) { needTill(); if (HT) { const now = Date.now(), all = user().role === 'admin';
+      const miss = shiftSpans().filter(x => x.b <= now && x.b > now - dayMs && (all || x.id === me) && !HT.rows.some(r_ => r_.kind === 'shift' && r_.day === x.d && r_.person === x.id));
+      const had = shiftSpans().some(x => x.b <= now && x.b > now - dayMs && (all || x.id === me));
+      if (miss.length) { const x = miss[0], p = S.person(x.id); rows.push({ ic: 'till', h: L('Shift cash', 'كاش الشيفت'), s: L(`${miss.map(y => nm(S.person(y.id) || p)).join(', ')}: ${dayDate(pDate(x.d))} not recorded yet`, `شيفت ${miss.map(y => nm(S.person(y.id) || p)).join(' و')} (${dayDate(pDate(x.d))}) لسه ماتسجلش`), href: 'till', btn: L('Record', 'سجّل') }); }
+      else if (had) rows.push({ ic: 'till', done: true, h: L('Shift cash recorded', 'كاش الشيفتات متسجل') }); } }
+  if (can('upload') && S.isCloud()) { if (lastUpd === null) lastUpdText();
+    if (lastUpd) { const fresh = (lastUpd.as_of || '') >= R.addDays(todayStr(), -1), when = fmtDT(new Date(lastUpd.updated_at));
+      rows.push(fresh ? { ic: 'reports', done: true, h: L('Numbers are up to date', 'الأرقام متحدثة'), at: when } : { ic: 'reports', h: L('Today’s reports', 'تقارير النهارده'), s: L(`last update ${when}`, `آخر تحديث ${when}`), href: 'reports', btn: L('Upload', 'ارفع') }); } }
+  if (can('tasks') && window.TK) { const l = TK.list().filter(x => x.late || x.x.every === 'daily'), open = l.filter(x => !x.on).length;
+    if (l.length) rows.push(open ? { ic: 'tasks', h: L('Workers’ tasks', 'مهام العمال'), s: L(`${open} of ${l.length} not done yet`, `${open} من ${l.length} لسه ماخلصتش`), href: 'tasks', btn: L('Review', 'راجع') } : { ic: 'tasks', done: true, h: L('Workers’ tasks are done', 'مهام العمال خلصت') }); }
+  if (user().role === 'admin' && S.isCloud() && DS.cfg_backup !== undefined && !nxOff('bk')) { const bk = DS.cfg_backup, ag = bk && bk.at ? Math.floor((Date.now() - new Date(bk.at)) / dayMs) : null;
+    if (ag === null || ag > 7) rows.push({ ic: 'settings', h: L('Weekly backup', 'النسخة الاحتياطية'), s: ag === null ? L('none yet', 'لسه مفيش نسخة') : L(`last one ${ag} days ago`, `آخر نسخة من ${ag} يوم`), href: 'settings', btn: L('Back up', 'اعمل نسخة'), nx: 'bk' }); }
+  const open = rows.filter(x => !x.done), done = rows.filter(x => x.done), lead = open.find(x => !x.wait);
+  return `<section class="work"><div class="wk-h"><h2>${L('Your work now', 'شغلك دلوقتي')}</h2>${rows.length && !rows.some(x => x.wait) ? `<small>${open.length ? L(`${open.length} of ${rows.length} left`, `فاضل ${open.length} من ${rows.length}`) : L('All done', 'كله خلص')}</small>` : ''}</div>
+    ${open.length ? `<div class="wk-l">${open.map(x => `<div class="wk-r">${svg(ICON[x.ic])}<div><b>${esc(x.h)}</b>${x.wait ? '<small class="skel sk-t">.</small>' : x.s ? `<small>${esc(x.s)}</small>` : ''}</div>${x.nx ? `<button type="button" class="wk-x" data-nx="${x.nx}" aria-label="${L('Hide for today', 'اخفيها النهارده')}">✕</button>` : ''}<a class="btn ${x === lead ? '' : 'ghost'}" href="#${x.href}">${esc(x.btn)}</a></div>`).join('')}</div>` : ''}
+    ${done.length ? `<ul class="wk-d">${done.map(x => `<li>${svg('M5 12.500l4.500 4.500L19 7.500')}<span>${esc(x.h)}</span>${x.at ? `<small>${esc(x.at)}</small>` : ''}</li>`).join('')}</ul>` : ''}</section>`;
+}
+function onDutyLine() { const now = Date.now(), xs = shiftSpans(), on = xs.filter(x => x.a <= now && now < x.b), hr = ms => { const h = new Date(ms).getHours(); return AR() ? `${h % 12 || 12} ${h < 12 ? 'ص' : 'م'}` : `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`; };
+  const n0 = Math.min(...xs.filter(x => x.a > now).map(x => x.a)), nx = xs.filter(x => x.a === n0), who = x => `<b>${esc(S.person(x.id) ? nm(S.person(x.id)) : x.id)}</b>`, join = a => a.join(L(' and ', ' و'));
+  if (!on.length && !nx.length) return '';
+  return `<p class="duty">${svg('M12 20.500a8.500 8.500 0 100-17 8.500 8.500 0 000 17zM12 7.500V12l3 2')}<span>${on.length ? join(on.map(x => `${who(x)} ${L('until', 'لحد')} ${hr(x.b)}`)) : L('Nobody on shift now', 'مفيش حد في الشيفت دلوقتي')}${nx.length ? L(', next ', '، وبعده ') + join(nx.map(who)) + ` ${L('at', 'الساعة')} ${hr(n0)}` : ''}</span></p>`; }
 function callLink(wid, cid) {
   const w = S.person(wid), c = S.get().calls.find(x => x.id === cid);
   const text = c.msg.en + (w.lang !== 'en' && c.msg[w.lang] ? '\n' + c.msg[w.lang] : '');
@@ -346,7 +349,7 @@ function seenCard() {
 function settings() {
   if (user().role === 'admin' && S.isCloud()) need(['cfg_backup']);
   const u = user(), staff = S.get().people.filter(p => p.active && isStaff(p));
-  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${esc(t('pal'))}</h2><div class="palgrid">${PALS.map(([id, g, n, na]) => `<button type="button" class="palcard" data-pick="${id}" aria-pressed="${id === u.pal}"><span class="pc-prev" style="background:${g}"><i></i><i></i><i></i></span><span class="pc-n">${esc(u.lang === 'ar' ? na : n)}</span></button>`).join('')}</div>
+  return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${L('Look', 'الشكل')}</h2><div class="pal">${[['ivory', L('Day', 'نهاري')], ['midnight', L('Night', 'ليلي')]].map(([id, n]) => `<button type="button" data-mode="${id}" aria-pressed="${(id === 'midnight') === isDark(u.pal)}">${n}</button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
   ${u.role === 'admin' && S.isCloud() ? backupCard() + healthCard() + seenCard() : ''}
@@ -1033,31 +1036,8 @@ function branch() {
     const qT = names => { if (one) return null; const rs = qMs.map(m => (DS.targets || []).find(r => r.month === m && names.includes(r.type))); if (rs.some(r => !r)) return null;
       return rs.reduce((a, r) => a + (r.month === ym ? (ym === curM ? r.target_to_date : r.target_full) : r.target_full), 0); };
     const QT = [['Total', 'net', ['الإجمالي', 'Total']], ['Cash', 'cashAll', ['كاش', 'Cash']], ['Insurance', 'ins', ['تأمين', 'Insurance']], ['Wasfaty', 'was', ['وصفتي', 'Wasfaty']]];
-    // Dr Ali 10 Dec: each style family shows the statistics in its OWN layout (not just colours)
-    const ka = (...a) => a, FAMX = H.dataset.fam || 'royal';
-    const ach = a => !a ? null : a[8] || null, curV = a => val(a[4], a[2]);
-    const gro = a => a[5] !== undefined ? grw(curV(a), val(a[5], a[2]), a[3]) : a[6] ? grw(curV(a), val(a[6], a[2]), a[3]) : '';
-    const groL = a => a[5] !== undefined ? 'LMGR%' : a[6] ? 'LYGR%' : '';
-    const ringS = (f, cls) => { const R = 42, C = 2 * Math.PI * R, x = Math.max(0, Math.min(1, f || 0)); return `<svg viewBox="0 0 100 100" class="lx-ring ${cls}"><circle cx="50" cy="50" r="${R}" class="t"/><circle cx="50" cy="50" r="${R}" class="v" stroke-dasharray="${(x * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg>`; };
-    const nm = a => `<bdi>${esc(KL(a[0]))} <em class="per per-${a[1].toLowerCase()}">${a[1]}</em></bdi>`;
-    const grp = list => {
-      if (FAMX === 'royal') {   // executive ledger: one row per KPI
-        const hasT = list.some(ach);
-        return `<div class="lx-ledger${hasT ? ' t' : ''}"><div class="lx-lh"><span>${L('KPI', 'المؤشر')}</span><span>${L('Actual', 'الفعلي')}</span>${hasT ? `<span>${L('Target', 'التارجت')}</span><span>${L('Achieved', 'التحقيق')}</span>` : ''}<span>${L('Growth', 'النمو')}</span></div>${list.map(a => { const t = ach(a);
-          return `<div class="lx-lr ${t ? (t.a >= 1 ? 'ok' : 'warn') : ''}"><span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b>${hasT ? `<span class="tg">${t ? `<bdi>${nf(t.t)}</bdi>` : '—'}</span><span class="ac">${t ? `<b>${pf(t.a, 0)}</b><i class="bar ${t.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (t.a || 0) * 100)}%"></i></i>` : '—'}</span>` : ''}<span class="g">${gro(a)}<small dir="ltr">${groL(a)}</small></span></div>`; }).join('')}</div>`;
-      }
-      if (FAMX === 'ocean') {   // cockpit: rings for achievement, glass dials for facts
-        return `<div class="lx-dials">${list.map(a => { const t = ach(a);
-          return `<div class="lx-dial ${t ? (t.a >= 1 ? 'ok' : 'warn') : 'fact'}">${t ? `<div class="rw">${ringS(t.a, t.a >= 1 ? 'ok' : 'warn')}<b class="pc">${pf(t.a, 0)}</b></div>` : ''}<span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b>${t ? `<small>🎯 <bdi>${nf(t.t)}</bdi></small>` : ''}<span class="g">${gro(a)} <small dir="ltr">${groL(a)}</small></span></div>`; }).join('')}</div>`;
-      }
-      if (FAMX === 'saffron') {   // editorial: first KPI as a hero, the rest as bars (or a strip of big numbers for facts)
-        const [h, ...rest] = list, t = ach(h);
-        if (!list.some(ach)) return `<div class="lx-strip">${list.map(a => `<div><span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b><span class="g">${gro(a)}</span></div>`).join('')}</div>`;
-        return `<div class="lx-ed"><div class="lx-hero ${t && t.a >= 1 ? 'ok' : 'warn'}"><span class="n">${nm(h)}</span><b class="v">${fmtV(curV(h), h[3])}</b>${t ? `<div class="hb"><i style="width:${Math.min(100, (t.a || 0) * 100)}%"></i></div><div class="hm"><b>${pf(t.a, 0)}</b><span>🎯 <bdi>${nf(t.t)}</bdi></span><span class="g">${gro(h)} <small dir="ltr">${groL(h)}</small></span></div>` : `<span class="g">${gro(h)}</span>`}</div>
-          <div class="lx-bars">${rest.map(a => { const x = ach(a); return `<div class="lx-br ${x ? (x.a >= 1 ? 'ok' : 'warn') : ''}"><div class="top"><span class="n">${nm(a)}</span><b class="v">${fmtV(curV(a), a[3])}</b><b class="pc">${x ? pf(x.a, 0) : ''}</b></div><div class="bb"><i style="width:${x ? Math.min(100, (x.a || 0) * 100) : 0}%"></i></div><div class="sub">${[x ? `🎯 <bdi>${nf(x.t)}</bdi>` : '', groL(a) ? `${gro(a)} <small dir="ltr">${groL(a)}</small>` : ''].filter(Boolean).join(' · ')}</div></div>`; }).join('')}</div></div>`;
-      }
-      return `<div class="kpis big pkg">${list.map(a => kc(...a)).join('')}</div>`;   // calm: quiet cards
-    };
+    const ka = (...a) => a;
+    const grp = list => `<div class="kpis big pkg">${list.map(a => kc(...a)).join('')}</div>`;
     const qRow = one ? '' : `<h3 class="pkh">QTD ACH · ${L(`quarter ${qN} to date vs the quarter target`, `الربع ${qN} لحد النهارده مقارنة بتارجت الربع`)}</h3>
       ${grp(QT.map(([n, kk, nm]) => { const t = qT(nm), v = val(P.qtd, kk);
         return ka(n, 'QTD', kk, 0, P.qtd, undefined, P.lyq, t ? `🎯 <bdi>${nf(t)}</bdi>` : L('Quarter target incomplete', 'تارجت الربع ناقص'), t ? { t, a: v / t, fmt: x => nf(x) } : null); }))}`;
@@ -1506,7 +1486,14 @@ function trkRows(k, allR = false) {
   rows.sort(cmp);
   return rows;
 }
-const TRK_TITLE = { cash: ['Cash follow-up', 'تراكينج الكاش'], was: ['Wasfaty follow-up', 'تراكينج وصفتي'], ins: ['Insurance follow-up', 'تراكينج التأمين'] };
+// the call list after the daily cap: rows not postponed. Wasfaty: open prescriptions always stay, overdue ones fill the cap by value, «opening soon» is for planning.
+function trkCap(k, list) { const max = tcfg(k).max; if (!max || list.length <= max) return { list, capped: 0 };
+  if (k !== 'was') return { list: list.slice(0, max), capped: list.length - max };
+  const keep = list.filter(r => r.prio === 1 || r.prio === 2), soon = list.filter(r => r.prio === 0), od = list.filter(r => r.prio === 3).sort((a, b) => (b.cycle_value || 0) - (a.cycle_value || 0));
+  const room = Math.max(0, max - keep.length), ok = new Set([...keep, ...od.slice(0, room), ...soon]); return { list: list.filter(r => ok.has(r)), capped: Math.max(0, od.length - room) }; }
+const trkLive = k => trkCap(k, trkRows(k).filter(r => !r.held)).list;
+const isDue = r => r.prio !== undefined ? r.prio !== 0 : r.late >= 0;   // due today, overdue, or a prescription that is open now
+const trkDue = k => trkLive(k).filter(isDue);
 // hasOpen = the bot read this item type open inside the prescription; wasKind = open items when known, else the last dispense (estimate)
 const hasOpen = (r, x) => !!r.openKinds && r.openKinds.includes(x), wasKind = (r, x) => r.openKinds ? r.openKinds.includes(x) : r.kind === x;
 function trkChips(k, rows) {
@@ -1560,7 +1547,7 @@ function botCard() {
 }
 // correct mobiles the bot read from Wasfaty (db/13_bot_phones.sql), by patient ID
 let BP = null, bpBusy = false;
-function needBP() { if (BP || bpBusy || !S.isCloud()) return; bpBusy = true; S.botPhones().then(r => { BP = r || {}; }).catch(() => { BP = {}; }).finally(() => { bpBusy = false; if (/^(was|ins)$/.test(route())) render(); }); }
+function needBP() { if (BP || bpBusy || !S.isCloud()) return; bpBusy = true; S.botPhones().then(r => { BP = r || {}; }).catch(() => { BP = {}; }).finally(() => { bpBusy = false; if (/^(was|ins|cust)$/.test(route())) render(); }); }
 function botPhone(k, r, st) { if (k === 'cash' || !BP) return; const id = k === 'ins' ? r.nid : (r.pid || r.pk), b = id && BP[id];
   if (!b || (r.phone && /^05\d{8}$/.test(r.phone))) return;
   if (st.badNum.has((r.pk || r.key) + ':' + b.phone) || st.badNum.has(r.key + ':' + b.phone)) return;
@@ -1602,8 +1589,13 @@ function botMark(r, a) { const old = Date.now() - Date.parse(a.at) > 3 * dayMs;
   const x = a.extra || {}; if (+x.open_value > 0) r.openVal = +x.open_value;
   if (!openMark(r, a)) { r.openUnread = true; r.kind = ''; r.group = ''; }   // «Automation» 23 Dec: not read = say so, never guess from the last dispense
   r.sort = [0, -(r.openVal || r.cycle_value || 0)]; }   // all bot-open Rx: highest value first (open items value when the bot sends it)
+// prescriptions of the branch that are not in the follow-up list, found by the search
+const wasMore = (list, Q) => { if (!Array.isArray(DS.was_all)) return []; const seen = new Set(list.map(r => r.key));
+  return DS.was_all.filter(x => !seen.has(x.ref) && trkHit({ ref: x.ref, pid: x.pid, phone: x.phone, name: x.name, invoices: String(x.invoices || '') }, Q)).slice(0, 60); };
+function wasMoreHtml(more) { return !more.length ? '' : `<h3 class="allh">📚 ${L('Other Wasfaty prescriptions dispensed at the branch', 'وصفات وصفتي التانية اللي اتصرفت في الفرع')}</h3><div class="alist">${more.map(x => `<div class="arow"><div class="thead"><b>${esc(x.name || '—')}</b><span class="when ok">${L('last dispense', 'آخر صرفة')} ${esc(x.last || '')}</span>${x.n > 1 ? `<span class="pill soft">${nf(x.n)} ${L('dispenses', 'صرفات')}</span>` : ''}</div>
+    <div class="tsub">${esc(x.items || '')}</div><div class="tmeta">${[cpy(L('Rx', 'الوصفة'), x.ref), cpy(L('ID', 'الهوية'), x.pid), x.phone ? cpy(L('Mobile', 'الجوال'), x.phone) : '', x.invoices ? cpy(L('Invoice', 'الفاتورة'), String(x.invoices).split(' / ').pop()) : '', x.value ? `${nf(x.value)} ${L('SAR', 'ريال')}` : ''].filter(Boolean).join(' · ')}</div></div>`).join('')}</div>`; }
 function trkPage(k) {
-  const title = L(...TRK_TITLE[k]);
+  const title = L('Customers', 'العملاء') + L(': ', '، ') + tn(k);
   if (k !== 'cash') needBP();
   if (!need(['trk_' + k, 'cfg_tracking', ...(k === 'was' ? ['was_all'] : [])]) || !needActs(k)) return waitBlock(title);
   if (!DS['trk_' + k]) return heroBlock(title, '') + emptyState('📋', L('No list yet', 'لسه مفيش قايمة'), L('The follow-up lists are built with the numbers: press “Update numbers now” once in Reports.', 'قوايم المتابعة بتتعمل مع الأرقام: دوس «حدّث الأرقام دلوقتي» مرة في التقارير.'), can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null);
@@ -1614,47 +1606,36 @@ function trkPage(k) {
   const Q = qNorm(trkSearch), srch = Q.d.length >= 3 || Q.t.length >= 2;
   let list = srch ? trkRows(k, true).filter(r => trkHit(r, Q)) : (trkShowHeld ? held : live).filter(f[2]);
   if (srch) list.forEach(r => { if (r.outWin && !r.held) { r.heldTxt = L('Not in today’s call window', 'مش في ميعاد الاتصال دلوقتي'); r.cls = 'ok'; } });
-  let more = [];
-  if (srch && k === 'was' && Array.isArray(DS.was_all)) { const seen = new Set(list.map(r => r.key));
-    more = DS.was_all.filter(x => !seen.has(x.ref) && trkHit({ ref: x.ref, pid: x.pid, phone: x.phone, name: x.name, invoices: String(x.invoices || '') }, Q)).slice(0, 60); }
+  const more = srch && k === 'was' ? wasMore(list, Q) : [];
   const other = srch ? ['was', 'ins', 'cash'].filter(x => x !== k && DS['trk_' + x]).map(x => [x, trkRows(x, true).filter(r => trkHit(r, Q)).length]).filter(x => x[1]) : [];
   let capped = 0;
-  if (!srch && !trkShowHeld && c.max && list.length > c.max) {
-    if (k === 'was') {   // open-now prescriptions always stay; overdue ones fill the cap by value; «opens soon» is shown for planning
-      const keep = list.filter(r => r.prio === 1 || r.prio === 2), soon = list.filter(r => r.prio === 0);
-      const od = list.filter(r => r.prio === 3).sort((a, b) => (b.cycle_value || 0) - (a.cycle_value || 0));
-      const room = Math.max(0, c.max - keep.length); capped = Math.max(0, od.length - room);
-      const ok = new Set([...keep, ...od.slice(0, room), ...soon]); list = list.filter(r => ok.has(r));
-    } else { capped = list.length - c.max; list = list.slice(0, c.max); }
-  }
+  if (!srch && !trkShowHeld) ({ list, capped } = trkCap(k, list));
   const err = TA['err_' + k];
   // the team results did not load (weak connection): showing the list without them would bring back people already called or who asked not to be called
   if (taBad(k)) return heroBlock(title, asOfLine()) + `<section class="card estate"><div class="es-ic">⚠️</div><b>${L('Could not load the call results', 'نتايج الاتصال ماتحمّلتش')}</b><p>${L('The list is hidden so nobody is called twice. Check the internet and try again.', 'القايمة مستخبية عشان محدش يتكلم مرتين. اتأكد من النت وجرّب تاني.')}</p><button type="button" class="btn" data-taretry="${k}">🔄 ${L('Try again', 'جرّب تاني')}</button></section>`;
   const warn = err ? `<section class="card warnbox"><b>${L('Team results are not saved yet', 'نتايج الاتصال لسه مش بتتحفظ')}</b><p class="note">${/tracking_actions|relation|schema/i.test(err) ? L('Run db/08_tracking.sql once in Supabase → SQL Editor.', 'شغّل ملف db/08_tracking.sql مرة واحدة في Supabase ← SQL Editor.') : esc(err)}</p></section>` : '';
   const cnt = (fn) => live.filter(fn).length;
-  const stat = (lab, v, cls = '') => `<div class="kpi ${cls}"><span>${esc(lab)}</span><b>${nf(v)}</b></div>`;
+  const stat = (lab, v, cls = '') => `<span class="${cls}"><b>${nf(v)}</b> ${esc(lab)}</span>`;
   let kp;
   if (k === 'cash') kp = stat(L('To call', 'محتاجين اتصال'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Due today', 'ميعادهم النهارده'), cnt(r => r.late === 0)) + stat(L('Value of last purchase (SAR)', 'قيمة آخر شراء (ريال)'), live.reduce((a, r) => a + (r.value_last || 0), 0));
-  else if (k === 'was') kp = stat(L('Prescriptions', 'وصفات'), live.length) + stat(L('🤖 Open on Wasfaty (bot)', '🤖 مفتوحة على وصفتي (البوت)'), cnt(r => r.botOpen), 'ok') + stat(L('Open now (estimate)', 'مفتوحة دلوقتي (تقدير)'), cnt(r => !r.botOpen && (r.prio === 1 || r.prio === 2))) + stat(L('Past due', 'فات ميعادها'), cnt(r => r.prio === 3), 'warn') + stat(L('Opening soon', 'بتفتح قريب'), cnt(r => r.prio === 0)) + stat(L('Missing phone', 'من غير جوال'), cnt(r => !r.phone));
+  else if (k === 'was') kp = stat(L('Prescriptions', 'وصفات'), live.length) + stat(L('Open on Wasfaty (bot)', 'مفتوحة على وصفتي (البوت)'), cnt(r => r.botOpen), 'ok') + stat(L('Open now (estimate)', 'مفتوحة دلوقتي (تقدير)'), cnt(r => !r.botOpen && (r.prio === 1 || r.prio === 2))) + stat(L('Past due', 'فات ميعادها'), cnt(r => r.prio === 3), 'warn') + stat(L('Opening soon', 'بتفتح قريب'), cnt(r => r.prio === 0)) + stat(L('Missing phone', 'من غير جوال'), cnt(r => !r.phone));
   else kp = stat(L('Patients', 'مرضى'), live.length) + stat(L('Overdue', 'فات ميعادهم'), cnt(r => r.late > 0), 'warn') + stat(L('Today / tomorrow', 'النهارده / بكره'), cnt(r => r.late === 0 || r.late === -1)) + stat(L('Missing national ID', 'ناقص رقم هوية'), cnt(r => !r.nid));
   const pool = trkShowHeld ? held : live, fopts = defs.map(([id, lab, fn]) => [id, tv(lab), pool.filter(fn).length]);
   const cos = k === 'ins' ? [...new Set(all.map(r => r.company).filter(Boolean))].sort() : [], coOpts = cos.map(x => [x, x, all.filter(r => r.company === x && !r.held).length]);
   const chips = fChips(fk, fopts, pool.length) + (srch ? '' : fActive([[fk, L('Type', 'النوع'), fopts], ...(k === 'ins' ? [['co_ins', L('Company', 'الشركة'), coOpts]] : [])], list.length, (trkShowHeld ? trkRows(k).filter(r => r.held) : trkRows(k).filter(r => !r.held)).length));
-  const tools = `<div class="trktools"><input id="trkQ" type="search" value="${esc(trkSearch)}" placeholder="${L('🔎 Search all: ID, mobile, Rx / approval / invoice no., name', '🔎 دوّر في الكل: الهوية، الجوال، رقم الوصفة / الموافقة / الفاتورة، الاسم')}">
-    ${k === 'ins' ? fDrop('co_ins', L('Insurance company', 'شركة التأمين'), coOpts) : ''}
-    <button class="btn sm ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('← Back to the call list', '← رجوع لقايمة الاتصال') : L(`Postponed / closed (${held.length})`, `المؤجَّلين والمقفولين (${held.length})`)}</button>
-    ${can('cfgTrack') ? `<button class="btn sm ghost" id="trkCfg">⚙️ ${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
+  const nF = fset('trk_' + k).size + (k === 'ins' ? fset('co_ins').size : 0);
+  const tools = `<div class="trktools">${trkSearchBox()}<button type="button" class="btn ghost fltbtn" id="fltTgl" aria-expanded="${fltOpen}">${L('Filter', 'فلتر')}${nF ? ` <b class="fcount">${nF}</b>` : ''}</button>${heldBtn(held.length)}
+    ${can('cfgTrack') ? `<button class="btn ghost" id="trkCfg" aria-expanded="${trkCfgOpen}">${L('Settings', 'الإعدادات')}</button>` : ''}</div>`;
   const num = (n, v, lab, hint) => `<label class="fld">${esc(lab)}<input type="number" name="${n}" value="${v}" min="0" style="width:110px">${hint ? `<small class="note">${esc(hint)}</small>` : ''}</label>`;
-  const cfgForm = !trkCfgOpen ? '' : `<form class="card" id="fTrkCfg" data-trk="${k}"><h2>${L('List settings (shared by the team)', 'إعدادات القايمة (للفريق كله)')}</h2><div class="row">${
+  const cfgForm = !trkCfgOpen ? '' : `<form class="card" data-notab id="fTrkCfg" data-trk="${k}"><h2>${L('List settings (shared by the team)', 'إعدادات القايمة (للفريق كله)')}</h2><div class="row">${
     k === 'cash' ? num('ahead', c.ahead, L('Days before due', 'كام يوم قبل الميعاد'), L('start calling this many days early', 'نبدأ نتصل قبل الميعاد بكام يوم')) + num('late', c.late, L('Days after due', 'كام يوم بعد الميعاد'), L('after this the customer drops off', 'بعدها العميل بيقع من القايمة')) + num('max', c.max, L('Max per day', 'أقصى عدد في اليوم'), '')
     : k === 'was' ? num('o1', c.o1, L('1-month Rx opens after (days)', 'وصفة شهر بتفتح بعد (يوم)'), L('from the cycle’s first dispense, same time', 'من أول صرفة في الدورة بنفس الساعة')) + num('o2', c.o2, L('2-month Rx opens after', 'وصفة شهرين بتفتح بعد'), '') + num('o3', c.o3, L('3-month Rx opens after', 'وصفة 3 شهور بتفتح بعد'), L('sensors: 9 = 90 days', 'السنسور: 9 = 90 يوم')) + num('ahead', c.ahead, L('Show days before opening', 'تظهر قبل ما تفتح بكام يوم'), '') + num('late', c.late, L('Days after due', 'كام يوم بعد آخر ميعاد'), L('after this it counts as lapsed', 'بعدها تعتبر منقطعة')) + num('max', c.max, L('Max per day', 'أقصى عدد في اليوم'), L('all open now always stay; overdue by value', 'المفتوح دايمًا بيظهر، والمتأخر بالأعلى قيمة'))
     : num('c1', c.c1, L('1-month cycle (days)', 'دورة شهر (يوم)'), '') + num('c2', c.c2, L('2-month cycle', 'دورة شهرين'), '') + num('c3', c.c3, L('3-month cycle', 'دورة 3 شهور'), '') + num('ahead', c.ahead, L('Days before due', 'كام يوم قبل الميعاد'), '') + num('late', c.late, L('Days after due', 'كام يوم بعد الميعاد'), '')
   }</div><div class="row" style="margin-top:12px"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" id="trkCfgDef" data-trk="${k}">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>`;
   const TN = { was: L('Wasfaty', 'وصفتي'), ins: L('Insurance', 'التأمين'), cash: L('Cash', 'الكاش') };
   const srchBar = !srch ? '' : `<div class="srchbar"><b>🔎 ${nf(list.length)} ${L('in the follow-up list', 'في قايمة المتابعة')}${k === 'was' ? ` · ${nf(more.length)} ${L('other branch prescriptions', 'وصفات تانية في الفرع')}` : ''}</b>${other.map(([x, n]) => `<a class="pill" href="#${x}">${esc(TN[x])}: ${nf(n)}</a>`).join('')}<button class="btn sm ghost" id="trkQx">✕ ${L('Clear search', 'امسح البحث')}</button></div>`;
-  const allHtml = !more.length ? '' : `<h3 class="allh">📚 ${L('Other Wasfaty prescriptions dispensed at the branch', 'وصفات وصفتي التانية اللي اتصرفت في الفرع')}</h3><div class="alist">${more.map(x => `<div class="arow"><div class="thead"><b>${esc(x.name || '—')}</b><span class="when ok">${L('last dispense', 'آخر صرفة')} ${esc(x.last || '')}</span>${x.n > 1 ? `<span class="pill soft">${nf(x.n)} ${L('dispenses', 'صرفات')}</span>` : ''}</div>
-    <div class="tsub">${esc(x.items || '')}</div><div class="tmeta">${[cpy(L('Rx', 'الوصفة'), x.ref), cpy(L('ID', 'الهوية'), x.pid), x.phone ? cpy(L('Mobile', 'الجوال'), x.phone) : '', x.invoices ? cpy(L('Invoice', 'الفاتورة'), String(x.invoices).split(' / ').pop()) : '', x.value ? `${nf(x.value)} ${L('SAR', 'ريال')}` : ''].filter(Boolean).join(' · ')}</div></div>`).join('')}</div>`;
-  const rowsHtml = srch && !list.length && !more.length ? `<p class="empty">${L('No prescription matches this search.', 'مفيش وصفة بالبحث ده.')}</p>` : srch ? (list.length ? `<div class="tgrid">${list.map(r => trkRow(k, r)).join('')}</div>` : '') + allHtml : list.length ? (k === 'was' && !trkShowHeld ? wasGroups(list) : !trkShowHeld ? dayGroups(k, list) : `<div class="tgrid">${list.map(r => trkRow(k, r)).join('')}</div>`) : `<p class="empty">${trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today 👌', 'مفيش حد محتاج اتصال في الفلتر ده النهارده 👌')}</p>`;
+  const allHtml = wasMoreHtml(more);
+  const rowsHtml = () => srch && !list.length && !more.length ? `<p class="empty">${L('No prescription matches this search.', 'مفيش وصفة بالبحث ده.')}</p>` : srch ? (list.length ? `<div class="tlist">${list.map(r => trkRow(k, r)).join('')}</div>` : '') + allHtml : list.length ? (k === 'was' && !trkShowHeld ? wasGroups(list) : !trkShowHeld ? dayGroups(k, list) : `<div class="tlist">${list.map(r => trkRow(k, r)).join('')}</div>`) : `<p class="empty">${trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today 👌', 'مفيش حد محتاج اتصال في الفلتر ده النهارده 👌')}</p>`;
   const rule = k === 'cash' ? L(`Cash customers whose next purchase is due from ${c.ahead} days ahead to ${c.late} days late (own buying rhythm, or pack size × quantity). Sexual-health and contraception items are never listed.`, `عملاء الكاش اللي ميعاد شرايهم الجاي من ${c.ahead} يوم قدام لحد ${c.late} يوم متأخر (من عادة شرايهم أو حجم العبوة × الكمية). أصناف الصحة الجنسية ومنع الحمل مش بتظهر أبدًا.`)
     : k === 'was' ? L(`A prescription reopens ${c.o1} / ${c.o2} / ${c.o3} days after the cycle’s first dispense (1 / 2 / 3 months), at the same time. A dispense within 15 days is a completion of the same cycle.`, `الوصفة بتفتح بعد ${c.o1} / ${c.o2} / ${c.o3} يوم من أول صرفة في الدورة (شهر / شهرين / 3 شهور) بنفس الساعة. الصرف خلال 15 يوم تكملة لنفس الدورة.`)
     : L(`Chronic medicines on insurance come back after ${c.c1} / ${c.c2} / ${c.c3} days (from the quantity dispensed). Shown from ${c.ahead} days before to ${c.late} days after. Returns cancel the sale.`, `الأدوية المزمنة على التأمين بترجع بعد ${c.c1} / ${c.c2} / ${c.c3} يوم (حسب الكمية المصروفة). بتظهر من ${c.ahead} أيام قبل لحد ${c.late} يوم بعد. المرتجع بيلغي الصرفة.`);
@@ -1666,10 +1647,10 @@ function trkPage(k) {
     ${people_.map(([p, o]) => `<tr><td>${esc(p === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(p) ? nm(S.person(p)) : p)}</td><td class="num">${nf(o.n)}</td><td class="num">${nf(o.c)}</td><td class="num">${pf(o.c / o.n, 0)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">${L(k === 'cash' ? 'Counted from the data, not from what was typed: a contact counts as converted when the next “Update numbers” shows a purchase on or after it. Rows that converted close themselves.' : 'A contact counts as converted when the team logs “Dispensed by us”, or when the next “Update numbers” shows a dispense after it. Rows that converted close themselves.', k === 'cash' ? 'بتتحسب من البيانات مش من اللي اتكتب: التواصل بيتحسب ناجح لما «حدّث الأرقام» يلاقي شرا بعده. والكارت اللي نجح بيتقفل لوحده.' : 'التواصل بيتحسب ناجح لما الفريق يسجّل «Dispensed by us»، أو لما «حدّث الأرقام» يلاقي صرف بعده. والكارت اللي نجح بيتقفل لوحده.')}</p></section>` : '';
   if (k === 'was') botPoll(true);
-  return heroBlock(title, asOfLine()) + warn + `${k === 'was' ? botCard() : ''}${cfgForm}<section class="card trkhead${fltOpen ? ' fopen' : ''}"><h2><span>📊 ${L('Numbers & filters', 'الأرقام والفلاتر')}</span></h2><div class="kpis">${kp}</div>${tools}<button type="button" class="btn sm ghost fltbtn" id="fltTgl">⚙ ${L('Filters', 'فلتر')}${fset('trk_' + k).size + (k === 'ins' ? fset('co_ins').size : 0) ? ` <b class="fcount">${fset('trk_' + k).size + (k === 'ins' ? fset('co_ins').size : 0)}</b>` : ''} <i>▾</i></button><div class="fltbox">${chips}</div></section>
-    <section class="card trklist"><h2><span>📋 ${L('List', 'القايمة')}</span><small>${nf(srch ? list.length : (trkShowHeld ? held : live).length)}</small></h2>${srchBar}${rowsHtml}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>${auto}`;
+  return heroBlock(title, asOfLine()) + warn + `${cfgForm}<section class="card trklist"><h2 data-nofold><span>${L('List', 'القايمة')}</span></h2>${tools}<div class="fltbox" ${fltOpen || nF ? '' : 'hidden'}>${k === 'ins' ? fDrop('co_ins', L('Insurance company', 'شركة التأمين'), coOpts) : ''}${chips}</div>${srch ? '' : `<p class="tstat">${kp}</p>`}${srchBar}${srch && !list.length ? rowsHtml() : split(list, rowsHtml, trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call in this filter today', 'مفيش حد محتاج اتصال في الفلتر ده النهارده'))}${capped ? `<p class="note">${L(`+${capped} more (daily cap ${c.max}, change it in Settings).`, `+${capped} كمان (الحد اليومي ${c.max}، تقدر تغيّره من الإعدادات).`)}</p>` : ''}<p class="note">${esc(rule)}</p></section>${k === 'was' ? botCard() : ''}${auto}`;
 }
-const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">📋</button></span>` : '';
+const COPY_IC = 'M9 9h11v11H9zM5 15H4V4h11v1';
+const cpy = (lab, v) => v ? `<span class="cpf">${lab} <b dir="ltr">${esc(v)}</b><button type="button" class="cpy" data-copy="${esc(v)}" title="${L('Copy', 'انسخ')}">${svg(COPY_IC)}</button></span>` : '';
 // customer class (rule-based): how many times they bought / dispensed with us, their rhythm and value
 let trkExp = new Set(), pidRx = null, pidRxSrc = null;
 const AR_DAY = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'], EN_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1691,21 +1672,21 @@ function custTier(k, r) {
 // long groups open in steps, so the page stays quick on a phone (Wasfaty can hold 400+ cards)
 const TG_PAGE = 30, trkMore = {};
 function tGrid(k, a, id) { const n = trkMore[id] || TG_PAGE, left = a.length - n;
-  return `<div class="tgrid">${a.slice(0, n).map(r => trkRow(k, r)).join('')}</div>${left > 0 ? `<div class="row tgmore"><button type="button" class="btn ghost" data-tgmore="${esc(id)}">${L(`Show ${Math.min(left, TG_PAGE)} more (${left} left)`, `اعرض ${Math.min(left, TG_PAGE)} كمان (فاضل ${left})`)}</button></div>` : ''}`; }
+  return `<div class="tlist">${a.slice(0, n).map(r => trkRow(r._k || k, r)).join('')}</div>${left > 0 ? `<div class="row tgmore"><button type="button" class="btn ghost" data-tgmore="${esc(id)}">${L(`Show ${Math.min(left, TG_PAGE)} more (${left} left)`, `اعرض ${Math.min(left, TG_PAGE)} كمان (فاضل ${left})`)}</button></div>` : ''}`; }
 // Wasfaty list in groups by prescription state: open now first, then past due, then opening soon
 function dayGroups(k, list) {   // Dr Ali 10 Dec: grouped by day (today, then overdue, then coming days), highest amount first inside each day
   const g = new Map(); for (const r of list) { const d = r.dOff || 0; if (!g.has(d)) g.set(d, []); g.get(d).push(r); }
-  if (g.size < 2) return `<div class="tgrid">${list.map(r => trkRow(k, r)).join('')}</div>`;
-  const lab = d => d === 0 ? ['📅', L('Today', 'النهارده'), 'open'] : d === -1 ? ['🔴', L('Yesterday (1 d overdue)', 'امبارح (فات بيوم)'), 'late'] : d < 0 ? ['🔴', L(`${-d} d overdue`, `فات ميعادهم بـ ${-d} يوم`), 'late'] : d === 1 ? ['⏳', L('Tomorrow', 'بكره'), 'soon'] : ['⏳', L(`In ${d} d`, `بعد ${d} يوم`), 'soon'];
+  if (g.size < 2) return `<div class="tlist">${list.map(r => trkRow(k, r)).join('')}</div>`;
+  const lab = d => d === 0 ? ['', L('Today', 'النهارده'), 'open'] : d === -1 ? ['', L('Yesterday (1 d overdue)', 'امبارح (فات بيوم)'), 'late'] : d < 0 ? ['', L(`${-d} d overdue`, `فات ميعادهم بـ ${-d} يوم`), 'late'] : d === 1 ? ['', L('Tomorrow', 'بكره'), 'soon'] : ['', L(`In ${d} d`, `بعد ${d} يوم`), 'soon'];
   return [...g.entries()].map(([d, a]) => { const [ic, t, cls] = lab(d); return `<h3 class="tgh ${cls}"><span>${ic} ${esc(t)}</span><b>${a.length}</b></h3>${tGrid(k, a, k + d)}`; }).join('');
 }
 function wasGroups(list) {
   const g = { open: [], late: [], soon: [] };
   for (const r of list) (r.botOpen || r.prio === 1 || r.prio === 2 ? g.open : r.prio === 3 ? g.late : r.prio === 0 ? g.soon : g.open).push(r);
-  const H = { open: ['🟢', L('Open: ready to dispense', 'مفتوحة وجاهزة للصرف')], late: ['🔴', L('Past due', 'فات ميعادها')], soon: ['⏳', L('Opening soon', 'هتفتح قريب')] };
+  const H = { open: ['', L('Open: ready to dispense', 'مفتوحة وجاهزة للصرف')], late: ['', L('Past due', 'فات ميعادها')], soon: ['', L('Opening soon', 'هتفتح قريب')] };
   return ['open', 'late', 'soon'].filter(x => g[x].length).map(x => `<h3 class="tgh ${x}"><span>${H[x][0]} ${esc(H[x][1])}</span><b>${g[x].length}</b></h3>${tGrid('was', g[x], 'was' + x)}`).join('');
 }
-function trkRow(k, r) {
+function trkRow(k, r, panel = false) {
   const ph = r.phone || '';
   let tags = '', sub = '', meta = '', msg = '';
   if (k === 'cash') {
@@ -1714,7 +1695,7 @@ function trkRow(k, r) {
     meta = [(r.invoices ? cpy(L('Invoice', 'فاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`Last ${fmtD(pDate(r.last))}`, `آخر شراء ${fmtD(pDate(r.last))}`), L(`${r.visits} visits`, `${r.visits} مرات`), `${nf(r.value_last)} ${L('SAR', 'ريال')}`, L(`total ${nf(r.value_total)}`, `الإجمالي ${nf(r.value_total)}`)].filter(Boolean).join(' · ');
     msg = (CASH_MSG[r.segment] || CASH_MSG['مزمن كاش']).replace('{p}', `«${r.product || ''}»`) + '\n\n✅ نجهزه لك؟ ردّ بـ *1*.\n🚫 لإيقاف رسائلنا: ردّ بـ *2*.\n\nصيدليات المتحدة · فرع حي المطار بجازان 🤍';
   } else if (k === 'was') {
-    tags = `${r.botOpen ? `<span class="pill botpill">🤖 ${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.openUnread ? `<span class="pill soft">❔ ${L('open items not read yet', 'الأصناف لسه متقرتش')}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
+    tags = `${r.botOpen ? `<span class="pill botpill">${L('Bot: open', 'البوت: مفتوحة')}</span>` : ''}${r.kind ? `<span class="pill">${esc(tv(r.kind))}</span>` : ''}${r.openUnread ? `<span class="pill soft">❔ ${L('open items not read yet', 'الأصناف لسه متقرتش')}</span>` : ''}${r.group ? `<span class="pill soft">${esc(tv(r.group))}</span>` : ''}${r.months ? `<span class="pill soft">${esc(tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.months]))}</span>` : ''}`;
     sub = (r.openItems ? `<b>${L('Still open: ', 'المفتوح: ')}</b>` + esc(r.openItems) : r.openUnread && r.items ? `${L('Last dispense (not what is open now): ', 'آخر صرفة (مش المفتوح دلوقتي): ')}${esc(r.items)}` : esc(r.items)) + (r.short ? ` <span class="tag bad">${L('stock short: ', 'الستوك مش مكفّي: ')}${esc(r.short)}</span>` : '');
     meta = [cpy(L('Rx', 'الوصفة'), r.ref), cpy(L('ID', 'الهوية'), r.pid), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), (r.anchor ? (r.fromFull ? L(`last dispense ${esc(r.anchor)}`, `آخر صرفة ${esc(r.anchor)}`) : L(`cycle start ${fmtDT(pDate(r.anchor))}`, `أول صرفة ${fmtDT(pDate(r.anchor))}`)) : '')].filter(Boolean).join(' · ');
     msg = rxMsg('was', r);
@@ -1724,21 +1705,21 @@ function trkRow(k, r) {
     meta = [r.nid ? cpy(L('ID', 'الهوية'), r.nid) : `<span class="tag warn">${L('no national ID', 'ناقص رقم الهوية')}</span>`, cpy(L('Approval', 'الموافقة'), r.appr), (r.invoices ? cpy(L('Invoice', 'الفاتورة'), r.invoices) : `<span class="note">${L('no invoice no.', 'من غير رقم فاتورة')}</span>`), L(`dispensed ${fmtD(pDate(r.first))}`, `اتصرف ${fmtD(pDate(r.first))}`), `${nf(r.value)} ${L('SAR', 'ريال')}`].filter(Boolean).join(' · ');
     msg = rxMsg('ins', r);
   }
-  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).map(tv).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc(A.by_key === 'wasbot' ? L('🤖 Bot', '🤖 البوت') : S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key) : ''})${A.note ? ' · ' + esc(noteTxt(tv(A.note))) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>`
-    : r.autoDone ? `<div class="tlast auto">🤖 ${k === 'cash' ? L('Purchased from us after the last contact (detected automatically)', 'اشترى عندنا بعد آخر تواصل (اتسجل تلقائي)') : L('Dispensed by us after the last contact (detected automatically)', 'اتصرف عندنا بعد آخر تواصل (اتسجل تلقائي)')} · ${fmtD(new Date(r.autoDone.at))}${r.autoDone.by_key ? ' · ' + esc(S.person(r.autoDone.by_key) ? nm(S.person(r.autoDone.by_key)) : r.autoDone.by_key) : ''}</div>` : '';
+  const A = r.act, last = A ? `<div class="tlast">${L('Last: ', 'آخر إجراء: ')}${esc([A.contact, A.status].filter(Boolean).map(tv).join(' / '))} (${fmtD(new Date(A.at))}${A.by_key ? ' · ' + esc(A.by_key === 'wasbot' ? L('Bot', 'البوت') : S.person(A.by_key) ? nm(S.person(A.by_key)) : A.by_key) : ''})${A.note ? ' · ' + esc(noteTxt(tv(A.note))) : ''}${r.noAns ? ` · ${L('no answer ×', 'مردش ×')}${r.noAns}` : ''}</div>`
+    : r.autoDone ? `<div class="tlast auto">${k === 'cash' ? L('Purchased from us after the last contact (detected automatically)', 'اشترى عندنا بعد آخر تواصل (اتسجل تلقائي)') : L('Dispensed by us after the last contact (detected automatically)', 'اتصرف عندنا بعد آخر تواصل (اتسجل تلقائي)')} · ${fmtD(new Date(r.autoDone.at))}${r.autoDone.by_key ? ' · ' + esc(S.person(r.autoDone.by_key) ? nm(S.person(r.autoDone.by_key)) : r.autoDone.by_key) : ''}</div>` : '';
   const open = trkOpen === r.key;
   const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(tv(x))}</option>`).join('');
   const form = open ? `<form class="tform" id="fTrk"><input type="hidden" name="tracker" value="${k}"><input type="hidden" name="row_key" value="${esc(r.key)}"><input type="hidden" name="pkey" value="${esc(r.pk || '')}"><input type="hidden" name="curph" value="${esc(r.phone || '')}">
     <label class="fld">${L('Call', 'التواصل')}<select name="contact">${opt(CONTACT)}</select></label>
     <label class="fld">${L('Result', 'النتيجة')}<select name="status">${opt(RESULT[k])}</select></label>
-    ${k !== 'cash' ? `<label class="fld rejd" hidden>📅 ${L('Next opening date', 'ميعاد فتح الوصفة الجاي')}<input type="date" name="rejd" min="${(d_ => `${d_.getFullYear()}-${pad(d_.getMonth() + 1)}-${pad(d_.getDate())}`)(addD(todayStr(), 1))}"><small class="note">${L('Hidden until this day, then it comes back in the list.', 'هتختفي لحد اليوم ده، وترجع تظهر في القايمة فيه.')}</small></label>` : ''}
+    ${k !== 'cash' ? `<label class="fld rejd" hidden>${L('Next opening date', 'ميعاد فتح الوصفة الجاي')}<input type="date" name="rejd" min="${(d_ => `${d_.getFullYear()}-${pad(d_.getMonth() + 1)}-${pad(d_.getDate())}`)(addD(todayStr(), 1))}"><small class="note">${L('Hidden until this day, then it comes back in the list.', 'هتختفي لحد اليوم ده، وترجع تظهر في القايمة فيه.')}</small></label>` : ''}
     ${k === 'ins' ? `<label class="fld">${L('National ID', 'رقم الهوية')}<input name="nid" inputmode="numeric" pattern="[12]\\d{9}" value="${esc(r.nid || '')}" dir="ltr" placeholder="1xxxxxxxxx"></label>` : ''}
     <label class="fld">${L('New / correct mobile', 'رقم جديد / صحيح')}<input name="newph" inputmode="tel" pattern="05\\d{8}" dir="ltr" placeholder="05XXXXXXXX"></label>
-    <label class="fld grow">📍 ${L('Delivery location (link or address)', 'موقع التوصيل (لينك أو عنوان)')}<input name="loc" maxlength="300" value="${esc(r.loc || '')}" placeholder="${L('Google Maps link or district / street', 'لينك جوجل ماب أو الحي / الشارع')}"></label>
+    <label class="fld grow">${L('Delivery location (link or address)', 'موقع التوصيل (لينك أو عنوان)')}<input name="loc" maxlength="300" value="${esc(r.loc || '')}" placeholder="${L('Google Maps link or district / street', 'لينك جوجل ماب أو الحي / الشارع')}"></label>
     <label class="fld grow">${L('Note', 'ملاحظة')}<input name="note" maxlength="200"${NOTE_OPTS[k] ? ` list="trkNo-${k}" placeholder="${L('e.g. prefers home delivery (pick or type)', 'مثلاً: العميل يفضل التوصيل المنزلي (اختار أو اكتب)')}"` : ''}>${NOTE_OPTS[k] ? `<datalist id="trkNo-${k}">${NOTE_OPTS[k].map(x => `<option value="${esc(x)}">${AR() ? '' : esc(tv(x))}</option>`).join('')}</datalist>` : ''}</label>
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-tres="">${L('Cancel', 'إلغاء')}</button></div></form>` : '';
   const phReady = !ph && phOpen === r.key ? need(['trk_cash', 'trk_ins', 'trk_was']) : false, cands = !ph && phOpen === r.key ? (phReady ? phCands(r) : 'wait') : null;
-  const phPanel = cands ? `<div class="phf"><b>🔎 ${L('Find the number', 'مساعد إيجاد الرقم')}</b>
+  const phPanel = cands ? `<div class="phf"><b>${L('Find the number', 'مساعد إيجاد الرقم')}</b>
     ${cands === 'wait' ? `<p class="note">${L('Searching…', 'بيدوّر…')}</p>` : cands.length ? `<p class="note">${L('Same name with a mobile in our other lists. Confirm it is the same person before you message.', 'نفس الاسم وعنده جوال في قوايمنا التانية. اتأكد إنه نفس الشخص قبل ما تبعت.')}</p>${cands.map(c => `<div class="phc"><span><b dir="ltr">${esc(c.ph)}</b> · ${esc(c.name)} <small>(${esc(tv(c.src))})</small></span>${can('track') ? `<button class="btn sm" data-phuse="${esc(c.ph)}" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}">${L('Use this number', 'استخدم الرقم ده')}</button>` : ''}</div>`).join('')}`
       : `<p class="note">${L('No match by name in our data.', 'مفيش تطابق بالاسم في بياناتنا.')}</p>`}
     <ul class="note">${k === 'was' ? `<li>${L('Look the ID up on the Wasfaty platform: the patient’s mobile is usually there.', 'دوّر بالهوية على منصة وصفتي: رقم المريض غالبًا متسجل هناك.')} ${cpy(L('ID', 'الهوية'), r.pid)}</li>` : ''}
@@ -1749,38 +1730,62 @@ function trkRow(k, r) {
     <div class="row"><button class="btn">${esc(t('save'))}</button><button type="button" class="btn ghost" data-phe="">${L('Cancel', 'إلغاء')}</button></div>
     <p class="note">${L('Used for this card until the data brings a number by itself.', 'بيتستخدم للكارت ده لحد ما البيانات تجيب الرقم لوحدها.')}</p></form>` : '';
   const sKey = `${r.name} ${ph} ${r.items || ''} ${r.ref || ''} ${r.pid || ''} ${r.nid || ''} ${r.appr || ''} ${r.invoices || ''}`.toLowerCase();
-  const T = custTier(k, r), exp = trkExp.has(r.key) || open || phEdit === r.key || phOpen === r.key;
+  const T = custTier(k, r), exp = panel || (!wide() && (trkExp.has(r.key) || open || phEdit === r.key || phOpen === r.key));
   const kindTxt = k === 'cash' ? tv(r.segment) : k === 'was' ? tv(r.openUnread ? 'الأصناف لسه متقرتش' : r.kind || '') : r.company;
   const full = [r.name, ph && `${L('Mobile', 'الجوال')}: ${ph}`, kindTxt && `${L('Type', 'النوع')}: ${kindTxt}${r.group ? ' · ' + tv(r.group) : ''}`, `${L('Class', 'الفئة')}: ${T.lab.replace(/^\S+\s/, '')} · ${T.times}${T.rate ? ' · ' + T.rate : ''}`,
     r.when, r.items && `${r.openUnread ? L('Last dispense', 'آخر صرفة') : L('Items', 'الأصناف')}: ${r.openItems || r.items}`, r.ref && `${L('Rx', 'الوصفة')}: ${r.ref}`, (r.pid || r.nid) && `${L('ID', 'الهوية')}: ${r.pid || r.nid}`, r.appr && `${L('Approval', 'الموافقة')}: ${r.appr}`,
     r.invoices && `${L('Invoice', 'الفاتورة')}: ${r.invoices}`, r.loc && `${L('Location', 'الموقع')}: ${r.loc}`, T.tot && `${L('Total with us', 'إجمالي مشترياته عندنا')}: ${nf(T.tot)} ${L('SAR', 'ريال')}`].filter(Boolean).join('\n');
-  const val = k === 'was' ? (r.openVal || r.cycle_value) : k === 'cash' ? r.value_last : r.value;
-  let lt = r.late == null ? null : r.late, wl = '';
-  if (k === 'was' && r.opens) { const nw = Date.now(); if (r.prio === 0) { const cd = Math.round((new Date(new Date(r.opens).toDateString()) - new Date(new Date(nw).toDateString())) / dayMs); lt = -cd; wl = cd <= 0 ? L('opens today', 'تفتح النهارده') : L('days to open', 'يوم وتفتح'); } else if (r.prio === 1) { lt = 0; wl = L('opened today', 'فتحت النهارده'); } else if (r.prio === 2) { lt = -Math.max(0, Math.ceil((r.due - nw) / dayMs)); wl = L('days left', 'يوم باقي'); } else lt = Math.ceil((nw - r.due) / dayMs); }
-  const fr = lt == null ? 0 : lt >= 0 ? 1 : Math.max(.08, 1 + lt / 10), C = 2 * Math.PI * 26;
-  const ringN = lt == null ? (r.botOpen ? '🤖' : '—') : Math.abs(lt), ringL = wl ? wl : lt == null ? '' : lt > 0 ? L('days late', 'يوم فات') : lt === 0 ? L('today', 'النهارده') : L('days left', 'يوم باقي');
-  const ring = `<div class="tring ${r.cls}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="bg"/><circle cx="30" cy="30" r="26" class="fg" stroke-dasharray="${(C * fr).toFixed(1)} ${C.toFixed(1)}"/></svg><span>${lt === 0 ? `<b class="td">${L('Today', 'النهارده')}</b>` : `<b>${ringN}</b>${lt == null ? '' : `<small>${L(Math.abs(lt) === 1 ? 'day' : 'days', 'يوم')}</small>`}`}</span></div>`;
-  const quick = ph ? `<a class="ib" href="tel:${esc(ph)}" title="${esc(ph)}" aria-label="${L('Call', 'اتصال')}"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></a><button type="button" class="ib cph" data-copy="${esc(ph)}" title="${L('Copy mobile', 'انسخ رقم الجوال')} ${esc(ph)}" aria-label="${L('Copy mobile', 'انسخ رقم الجوال')}">📋</button><a class="ib wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.1z"/></svg></a>` : `<span class="ib off" title="${L('No valid phone', 'مفيش جوال صالح')}">📵</span>`;
-  const wst = k !== 'was' ? '' : r.opens ? `<div class="tt-rx ${r.prio === 0 ? 'soon' : r.prio === 3 ? 'late' : 'open'}">${r.prio === 0 ? `🔒 ${L('Opens', 'تفتح')} <b>${new Date(r.opens).toDateString() === new Date().toDateString() ? L('today ', 'النهارده ') + `${pad(new Date(r.opens).getHours())}:${pad(new Date(r.opens).getMinutes())}` : dayDate(r.opens)}</b>` : `🟢 ${L('Opened', 'فتحت')} <b>${dayDate(r.opens)}</b>`}<span>${r.prio === 3 ? '🔴 ' + L('was due', 'كان آخرها') : L('due by', 'لحد')} <b>${dayDate(r.due)}</b></span></div>`
-    : r.botOpen ? `<div class="tt-rx open">🤖 ${L('Open on Wasfaty now', 'مفتوحة على وصفتي دلوقتي')}</div>` : '';
-  const wst2 = k === 'was' ? wst : r.when ? `<div class="tt-rx ${r.cls === 'bad' ? 'late' : r.cls === 'hot' ? 'open' : 'soon'}">${r.cls === 'bad' ? '🔴' : r.cls === 'hot' ? '🟠' : '🗓️'} <b>${esc(r.when)}</b></div>` : '';
-  const sum = `<div class="tsum" role="button" tabindex="0" data-tc="${esc(r.key)}" aria-expanded="${exp}">
-    <div class="tt-top">${ring}<div class="tt-id"><span class="tier ${T.cls}">${T.lab}</span><b class="tt-name">${esc(r.name || '—')}</b><span class="tt-sub">${esc([kindTxt, r.group ? tv(r.group) : ''].filter(Boolean).join(' · '))}</span></div></div>${wst2}
-    <div class="tt-mid">${val ? `<div class="tt-val"><b>${nf(val)}</b><small>${L('SAR', 'ريال')}</small></div>` : '<div></div>'}<div class="tt-facts">${T.n >= 2 ? `<span class="times">${esc(T.times)}</span>` : `<span>${esc(T.times)}</span>`}${T.rate ? `<span>${esc(T.rate)}</span>` : ''}${T.rx > 1 ? `<span>${L(`${T.rx} prescriptions`, `${T.rx} وصفات`)}</span>` : ''}</div></div>
-    <div class="tt-foot"><div class="tt-st">${r.botOpen ? `<span class="pill botpill">🤖 ${L('open', 'مفتوحة')}</span>` : ''}${r.rej ? `<span class="pill rejpill" title="${esc(L('Rejected and open: next opening date set by the team', 'Rejected and open: ميعاد الفتح الجاي متحدد من الفريق'))}">⏭ ${esc(fmtD(pDate(r.rej)))}</span>` : ''}${r.dlv || r.loc ? `<span class="pill dlvpill">🚚 ${L('Home delivery', 'توصيل منزلي')}</span>` : ''}${r.act ? `<span class="tt-act">✍️ ${esc([r.act.contact, r.act.status].filter(Boolean).map(tv).join(' / '))}</span>` : ''}</div><div class="tsq">${quick}<span class="chev"></span></div></div></div>`;
-  if (!exp) return `<article class="trow tc ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}</article>`;
+  const val = rowVal(k, r), wa = 'M4 20l1.300-3.800A8 8 0 118.200 19z', tel = 'M6 3.500h3l1.500 4-2 1.500a11 11 0 005.500 5.500l1.500-2 4 1.500v3a2 2 0 01-2 2A15.500 15.500 0 014 5.500a2 2 0 012-2z';
+  const quick = ph ? `<a class="ib" href="tel:${esc(ph)}" title="${esc(ph)}" aria-label="${L('Call', 'اتصال')} ${esc(r.name || '')}">${svg(tel)}</a><a class="ib wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}" aria-label="${L('WhatsApp', 'واتساب')} ${esc(r.name || '')}">${svg(wa)}</a>`
+    : `<button type="button" class="btn sm ghost" data-phf="${esc(r.key)}">${L('Find number', 'هات الرقم')}</button>`;
+  const when = r.botOpen ? L('Open on Wasfaty', 'مفتوحة على وصفتي') + (r.cls === 'ok' ? L(' (old check)', ' (فحص قديم)') : '') : r.when || '';
+  const flags = [T.cls === 'gold' ? `<span class="fl gold">${L('Gold', 'ذهبي')}</span>` : T.cls === 'rep' ? `<span class="fl">${L('Repeat', 'متكرر')}</span>` : '', T.rx > 1 ? `<span class="fl">${L(`${T.rx} prescriptions`, `${T.rx} وصفات`)}</span>` : '', r.rej ? `<span class="fl">${L('Rejected, reopens ', 'مرفوضة، تفتح ')}${esc(fmtD(pDate(r.rej)))}</span>` : '', r.dlv || r.loc ? `<span class="fl">${L('Home delivery', 'توصيل منزلي')}</span>` : '', k === 'was' && r.short ? `<span class="fl bad">${L('Stock short', 'الستوك ناقص')}</span>` : k === 'cash' && r.out_of_stock ? `<span class="fl bad">${L('Out of stock', 'صنف ناقص')}</span>` : '', r.act ? `<span class="fl">${esc([r.act.contact, r.act.status].filter(Boolean).map(tv).join(' / ') || noteTxt(tv(r.act.note)).slice(0, 40))}</span>` : '', r.heldTxt ? `<span class="fl">${esc(r.heldTxt)}</span>` : ''].filter(Boolean).join('');
+  const sum = `<div class="tsum" role="button" tabindex="0" data-tc="${esc(r.key)}" aria-expanded="${exp}"><div class="cr1"><b class="tt-name">${esc(r.name || '—')}</b>${route() === 'cust' ? `<span class="crk">${esc(tn(k))}</span>` : ''}<span class="when ${r.cls}">${esc(when)}</span></div>
+    <div class="cr2">${[val ? `<bdi>${nf(val)}</bdi> ${L('SAR', 'ريال')}` : '', esc([kindTxt, r.group ? tv(r.group) : ''].filter(Boolean).join(' · ')), esc(T.rate)].filter(Boolean).join(L(', ', '، '))}</div>${flags ? `<div class="cr3">${flags}</div>` : ''}</div>`;
+  if (!exp) return `<article class="trow crow ${r.cls}${wide() && selKey === r.key ? ' sel' : ''}" data-s="${esc(sKey)}">${sum}<div class="tsq">${quick}</div></article>`;
   const sibs = k === 'was' && r.pid ? (DS.trk_was || []).filter(x => x.pid === r.pid && x.ref !== r.ref) : [];
   const sib = sibs.length ? `<div class="tsib"><b>${L(`Other prescriptions for this ID (${sibs.length})`, `وصفات تانية لنفس الهوية (${sibs.length})`)}</b>${sibs.map(x => `<span>${cpy(L('Rx', 'الوصفة'), x.ref)}<small>${esc([tv(x.kind || ''), x.months ? tv({ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[x.months]) : '', x.anchor ? L('last ', 'آخر صرفة ') + dayDate(pDate(x.anchor)) : ''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>` : '';
-  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${T.lab} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${k === 'ins' && can('track') ? `<form class="tcov" id="fCovM" data-key="${esc(r.key)}" data-pk="${esc(r.pkey || '')}"><label>🗓 ${L('Dispensed every', 'بيصرف كل')} <select name="m">${[1, 2, 3].map(m => `<option value="${m}" ${m === r.months ? 'selected' : ''}>${esc(L(m === 1 ? '1 month' : m + ' months', { 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[m]))}</option>`).join('')}</select></label><button class="btn sm">${L('Save', 'حفظ')}</button><small class="note">${r.covSet ? L(`set by the team · calculated was ${r.monthsAuto} month(s)`, `متحدد من الفريق · المحسوب كان ${{ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.monthsAuto] || r.monthsAuto}`) : L('calculated from the quantity dispensed', 'محسوب من الكمية اللي اتصرفت')} · ${L('kept for this patient’s next cycles', 'بيفضل للمريض ده في الدورات الجاية')}</small></form>` : ''}${k === 'cash' && can('track') ? `<form class="tcov" id="fCov" data-key="${esc(r.key)}" data-prod="${esc(r.product || '')}" data-pk="${esc(r.pk || '')}"><label>⏱ ${L('Runs out every', 'بيخلص كل')} <input name="days" type="number" min="5" max="180" required value="${r.cover || ''}"> ${L('days', 'يوم')}</label><label class="chk"><input type="checkbox" name="all" ${r.covSet === 'item' ? 'checked' : ''}> ${L('every customer of', 'لكل عملاء')} «${esc(String(r.product || '').slice(0, 34))}»</label><button class="btn sm">${L('Save', 'حفظ')}</button><small class="note">${r.covSet ? L(`set by the team · calculated was ${Math.round(r.coverAuto)} d`, `متحدد من الفريق · المحسوب كان ${Math.round(r.coverAuto)} يوم`) : L('calculated from pack size and their buying rhythm', 'محسوب من حجم العبوة وعادة شراه')}</small></form>` : ''}${ph ? `<button type="button" class="btn sm ghost" data-ivq="${esc(ph)}">🧾 ${L('Invoices & what they buy', 'فواتيره وبيشتري إيه')}</button>` : ''}${sib}${r.loc ? `<span class="tloc"><b>📍 ${L('Location', 'الموقع')}</b> ${/^https?:\/\//.test(r.loc) ? `<a href="${esc(r.loc)}" target="_blank" rel="noopener">${L('Open map', 'افتح الخريطة')}</a>` : esc(r.loc)}<button type="button" class="cpy" data-copy="${esc(r.loc)}">📋</button></span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">📋 ${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
-  return `<article class="trow tc open ${r.cls} t-${T.cls}" data-s="${esc(sKey)}">${sum}${prof}<div class="tbody"><div class="tmain">
-    <div class="thead"><b>${esc(r.name || '—')}</b>${r.isToday ? `<span class="pill todaypill">📅 ${L('Today', 'النهارده')}</span>` : ''}${k !== 'was' && (k === 'cash' ? r.value_last : r.value) ? `<span class="valchip">${nf(k === 'cash' ? r.value_last : r.value)} ${L('SAR', 'ريال')}</span>` : ''}${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
+  const prof = `<div class="tprof"><span><b>${L('Customer type', 'نوع العميل')}</b> ${esc(kindTxt || '—')}</span><span><b>${L('Class', 'الفئة')}</b> ${esc(T.lab.replace(/^\S+\s/, ''))} · ${esc(T.times)}</span>${T.rate ? `<span><b>${L('Rhythm', 'المعدل')}</b> ${esc(T.rate)}</span>` : ''}${T.tot ? `<span><b>${L('Total with us', 'إجمالي عندنا')}</b> ${nf(T.tot)} ${L('SAR', 'ريال')}</span>` : ''}${k === 'ins' && can('track') ? `<form class="tcov" id="fCovM" data-key="${esc(r.key)}" data-pk="${esc(r.pkey || '')}"><label>${L('Dispensed every', 'بيصرف كل')} <select name="m">${[1, 2, 3].map(m => `<option value="${m}" ${m === r.months ? 'selected' : ''}>${esc(L(m === 1 ? '1 month' : m + ' months', { 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[m]))}</option>`).join('')}</select></label><button class="btn sm">${L('Save', 'حفظ')}</button><small class="note">${r.covSet ? L(`set by the team · calculated was ${r.monthsAuto} month(s)`, `متحدد من الفريق · المحسوب كان ${{ 1: 'شهر', 2: 'شهرين', 3: '3 شهور' }[r.monthsAuto] || r.monthsAuto}`) : L('calculated from the quantity dispensed', 'محسوب من الكمية اللي اتصرفت')} · ${L('kept for this patient’s next cycles', 'بيفضل للمريض ده في الدورات الجاية')}</small></form>` : ''}${k === 'cash' && can('track') ? `<form class="tcov" id="fCov" data-key="${esc(r.key)}" data-prod="${esc(r.product || '')}" data-pk="${esc(r.pk || '')}"><label>${L('Runs out every', 'بيخلص كل')} <input name="days" type="number" min="5" max="180" required value="${r.cover || ''}"> ${L('days', 'يوم')}</label><label class="chk"><input type="checkbox" name="all" ${r.covSet === 'item' ? 'checked' : ''}> ${L('every customer of', 'لكل عملاء')} «${esc(String(r.product || '').slice(0, 34))}»</label><button class="btn sm">${L('Save', 'حفظ')}</button><small class="note">${r.covSet ? L(`set by the team · calculated was ${Math.round(r.coverAuto)} d`, `متحدد من الفريق · المحسوب كان ${Math.round(r.coverAuto)} يوم`) : L('calculated from pack size and their buying rhythm', 'محسوب من حجم العبوة وعادة شراه')}</small></form>` : ''}${ph ? `<button type="button" class="btn sm ghost" data-ivq="${esc(ph)}">${L('Invoices & what they buy', 'فواتيره وبيشتري إيه')}</button>` : ''}${sib}${r.loc ? `<span class="tloc"><b>${L('Location', 'الموقع')}</b> ${/^https?:\/\//.test(r.loc) ? `<a href="${esc(r.loc)}" target="_blank" rel="noopener">${L('Open map', 'افتح الخريطة')}</a>` : esc(r.loc)}<button type="button" class="cpy" data-copy="${esc(r.loc)}">${svg(COPY_IC)}</button></span>` : ''}<button type="button" class="btn sm ghost cpy cpall" data-copy="${esc(full)}">${L('Copy all details', 'انسخ كل التفاصيل')}</button></div>`;
+  return `<article class="trow crow open ${r.cls}" data-s="${esc(sKey)}">${sum}<div class="tsq">${quick}</div>${prof}<div class="tbody"><div class="tmain">
+    <div class="thead"><b>${esc(r.name || '—')}</b>${r.isToday ? `<span class="pill todaypill">${L('Today', 'النهارده')}</span>` : ''}${k !== 'was' && (k === 'cash' ? r.value_last : r.value) ? `<span class="valchip">${nf(k === 'cash' ? r.value_last : r.value)} ${L('SAR', 'ريال')}</span>` : ''}${k === 'was' && (r.openVal || r.cycle_value) ? `<span class="valchip${r.botOpen ? ' hot' : ''}" title="${esc(r.openVal ? L('Value of the items still open on Wasfaty (bot)', 'قيمة الأصناف المفتوحة على وصفتي (البوت)') : L('Estimated from the last cycle', 'تقدير من آخر دورة صرف'))}">${nf(r.openVal || r.cycle_value)} ${L('SAR', 'ريال')}${r.openVal ? ' · ' + L('open', 'مفتوح') : ''}</span>` : ''}<span class="when ${r.cls}">${esc(r.when)}</span>${r.heldTxt ? `<span class="pill soft">${esc(r.heldTxt)}</span>` : ''}</div>
     <div class="tags">${tags}</div><div class="titems">${sub}</div><div class="tmeta">${meta}</div>${last}</div>
-    <div class="tact">${ph ? `${r.phBot ? `<span class="tag soft phsrc phbot" title="${esc(L('Read by the bot from the patient details on Wasfaty', 'البوت قراه من بيانات المريض على وصفتي'))} · ${fmtDT(new Date(r.phBot))}">📞 ${L('from Wasfaty', 'من وصفتي')}</span>` : ''}${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">📱 ${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">📞 ${esc(ph)}</a><button type="button" class="btn sm ghost cpy" data-copy="${esc(ph)}">📋 ${L('Copy mobile', 'انسخ الرقم')}</button><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">💬 ${L('WhatsApp', 'واتساب')}</a>`
-        : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">🔎 ${L('Find the number', 'دوّر على الرقم')}</button>`}
-      ${can('track') ? `<button class="btn sm ghost phedit" data-phe="${esc(r.key)}">✏️ ${ph ? L('Edit mobile', 'عدّل رقم الجوال') : L('Add mobile', 'أضف رقم الجوال')}</button>` : ''}
-      ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1 ✅', 'رد بـ 1 ✅')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2 🚫', 'رد بـ 2 🚫')}</button></div>` : ''}
-      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">✍️ ${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div></div>${phPanel}${phForm}${form}</article>`;
+    <div class="tact">${ph ? `${r.phBot ? `<span class="tag soft phsrc phbot" title="${esc(L('Read by the bot from the patient details on Wasfaty', 'البوت قراه من بيانات المريض على وصفتي'))} · ${fmtDT(new Date(r.phBot))}">${L('from Wasfaty', 'من وصفتي')}</span>` : ''}${r.ph_src ? `<span class="tag soft phsrc" title="${esc(L('Check the number with the customer', 'اتأكد من الرقم مع العميل'))}">${esc(tv(r.ph_src))}</span>` : ''}<a class="btn sm" href="tel:${esc(ph)}" dir="ltr">${esc(ph)}</a><button type="button" class="btn sm ghost cpy" data-copy="${esc(ph)}">${L('Copy mobile', 'انسخ الرقم')}</button><a class="btn sm wa" target="_blank" rel="noopener" href="${esc(waLink(ph, msg))}">${L('WhatsApp', 'واتساب')}</a>`
+        : `<span class="tag warn">${r.badPh ? L('Number marked wrong: WhatsApp hidden', 'الرقم متسجل غلط: الواتساب اتقفل') : L('No valid phone', 'مفيش جوال صالح')}</span><button class="btn sm ghost" data-phf="${esc(r.key)}">${L('Find the number', 'دوّر على الرقم')}</button>`}
+      ${can('track') ? `<button class="btn sm ghost phedit" data-phe="${esc(r.key)}">${ph ? L('Edit mobile', 'عدّل رقم الجوال') : L('Add mobile', 'أضف رقم الجوال')}</button>` : ''}
+      ${can('track') && ph ? `<div class="qrep"><button class="btn sm qr1" data-qr="1" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 1: will dispense with us', 'العميل رد بـ 1: هيصرف عندنا'))}">${L('Replied 1', 'رد بـ 1')}</button><button class="btn sm qr2" data-qr="2" data-k="${k}" data-key="${esc(r.key)}" data-pk="${esc(r.pk || '')}" title="${esc(L('Customer replied 2: stop messages', 'العميل رد بـ 2: وقف الرسائل'))}">${L('Replied 2', 'رد بـ 2')}</button></div>` : ''}
+      ${can('track') ? `<button class="btn sm ghost" data-tres="${esc(r.key)}">${L('Log result', 'سجّل النتيجة')}</button>` : ''}</div></div>${phPanel}${phForm}${form}</article>`;
 }
+// «العملاء»: cash, Wasfaty and insurance in one list (Dr Ali 24 Dec 2026). Order inside each group stays as he set it: nearest day first, then value.
+function cust() {
+  const ks = TRK.filter(k => can(k)), title = L('Customers', 'العملاء'); needBP();
+  const okD = need([...ks.map(k => 'trk_' + k), 'cfg_tracking', ...(ks.includes('was') ? ['was_all'] : [])]), okA = ks.map(k => needActs(k)).every(Boolean);
+  if (!okD || !okA) return waitBlock(title);
+  if (ks.every(k => !DS['trk_' + k])) return heroBlock(title, '') + emptyState('📋', L('No list yet', 'لسه مفيش قايمة'), L('The follow-up lists are built with the numbers: press “Update numbers now” once in Reports.', 'قوايم المتابعة بتتعمل مع الأرقام: دوس «حدّث الأرقام دلوقتي» مرة في التقارير.'), can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null);
+  const Q = qNorm(trkSearch), srch = Q.d.length >= 3 || Q.t.length >= 2, use = ks.filter(k => !taBad(k)), bad = ks.filter(taBad);
+  const tag = (k, a) => a.map(r => Object.assign(r, { _k: k })), byDay = (a, b) => { for (let i = 0; i < a.sort.length; i++) if (a.sort[i] !== b.sort[i]) return a.sort[i] - b.sort[i]; return 0; };
+  const held = use.flatMap(k => tag(k, trkRows(k).filter(r => r.held)));
+  const list = (srch ? use.flatMap(k => tag(k, trkRows(k, true).filter(r => trkHit(r, Q)))) : trkShowHeld ? held : use.flatMap(k => tag(k, trkLive(k)))).sort(byDay);
+  if (srch) list.forEach(r => { if (r.outWin && !r.held) { r.heldTxt = L('Not in today’s call window', 'مش في ميعاد الاتصال دلوقتي'); r.cls = 'ok'; } });
+  const more = srch && use.includes('was') ? wasMoreHtml(wasMore(list, Q)) : '';
+  const due = list.filter(isDue), val = due.reduce((a, r) => a + rowVal(r._k, r), 0);
+  const warn = bad.map(k => `<section class="card warnbox"><b>${esc(tn(k))}: ${L('the call results did not load, so this list is hidden', 'نتايج الاتصال ماتحمّلتش، فالقايمة دي مستخبية')}</b><div class="row"><button type="button" class="btn sm" data-taretry="${k}">${L('Try again', 'جرّب تاني')}</button></div></section>`).join('');
+  return heroBlock(title, srch ? L(`${nf(list.length)} results`, `${nf(list.length)} نتيجة`) : trkShowHeld ? L(`${nf(held.length)} postponed or closed`, `${nf(held.length)} متأجل أو مقفول`) : L(`${nf(due.length)} are due, ${nf(val)} SAR`, `${nf(due.length)} ميعادهم جه، بقيمة ${nf(val)} ريال`)) + warn
+    + `<section class="trkpage"><div class="trktools">${trkSearchBox()}${heldBtn(held.length)}</div>${srch ? srchClear(list.length) : ''}${split(list, () => srch || trkShowHeld ? tGrid('cash', list, 'all') : custGroups(list), srch ? L('No customer matches this search.', 'مفيش عميل بالبحث ده.') : trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call today', 'مفيش حد محتاج اتصال النهارده'))}${more}</section>`;
+}
+const trkSearchBox = () => `<label class="tsearch">${tbi('search')}<input id="trkQ" type="search" value="${esc(trkSearch)}" aria-label="${L('Find a customer', 'دوّر على عميل')}" placeholder="${L('Name, mobile, ID or Rx no.', 'اسم أو جوال أو هوية أو رقم وصفة')}"></label>`;
+const heldBtn = n => `<button class="btn ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('Back to the list', 'رجوع للقايمة') : L(`Postponed ${n}`, `المؤجَّلين ${n}`)}</button>`;
+const srchClear = n => `<div class="srchbar"><b>${nf(n)} ${L('results', 'نتيجة')}</b><button class="btn sm ghost" id="trkQx">${L('Clear search', 'امسح البحث')}</button></div>`;
+const rowVal = (k, r) => +(k === 'was' ? (r.openVal || r.cycle_value) : k === 'cash' ? r.value_last : r.value) || 0;
+function custGroups(list) { const g = { today: [], late: [], open: [], soon: [] };
+  for (const r of list) g[r._k === 'was' ? (r.prio === 0 ? 'soon' : r.prio === 3 ? 'late' : r.dOff === 0 ? 'today' : 'open') : r.dOff === 0 ? 'today' : r.dOff < 0 ? 'late' : 'soon'].push(r);
+  const T = { today: L('Today', 'النهارده'), late: L('Overdue', 'فات ميعادهم'), open: L('Open prescriptions, ready to dispense', 'وصفات مفتوحة وجاهزة للصرف'), soon: L('Coming up', 'ميعادهم قرّب') };
+  return Object.keys(T).filter(x => g[x].length).map(x => `<h3 class="tgh ${x}"><span>${T[x]}</span><b>${g[x].length}</b></h3>${tGrid('cash', g[x], 'all' + x)}`).join(''); }
+// wide screens: the list on one side, the chosen customer's details on the other. Phones: the details open under the row.
+const wideQ = matchMedia('(min-width:1100px)'), wide = () => wideQ.matches; let selKey = null;
+wideQ.addEventListener('change', () => { if (S.get() && document.querySelector('.tlist') && !liveEditing()) render(); });
+function split(list, html, empty) { if (!list.length) return `<p class="empty">${empty}</p>`; if (!wide()) return html();
+  const s_ = selRow(list); selKey = s_.key; html = html(); return `<div class="tsplit"><div class="tside">${html}</div><aside class="tpanel" aria-label="${L('Customer details', 'تفاصيل العميل')}">${trkRow(s_._k || route(), s_, true)}</aside></div>`; }
+const selRow = list => { const a = [trkOpen, phEdit, phOpen].filter(Boolean); return list.find(r => a.includes(r.key)) || list.find(r => trkExp.has(r.key)) || list[0]; };
 const cash = () => trkPage('cash'), was = () => trkPage('was'), ins = () => trkPage('ins');
 // ---------- invoice search (dataset inv_search: last 120 days, from build_tracking.py) ----------
 let invQ = '', invOpen = new Set();
@@ -1838,15 +1843,15 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), till: () => window.tillPage(), shifts, tasks: () => window.tasksPage(), settings };
+const VIEWS = { home, cust, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), till: () => window.tillPage(), shifts, tasks: () => window.tasksPage(), settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div><div class="tickMark" aria-hidden="true"><div class="mk">${MARK}</div></div>`); const m = M(), r = route(), same = r === lastR && Date.now() - enterAt > 450; if (r !== lastR) enterAt = Date.now(); lastR = r; const y = window.scrollY;
-  m.innerHTML = VIEWS[r]();
+  m.innerHTML = VIEWS[r](); headSync();
   if (!same) { if (!m.classList.contains('enter') || Date.now() - enterAt < 30) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); } return; }
   // Dr Ali 10 Dec: a filter / choice on the same page must not re-animate the page; a small spinning United mark shows instead
   m.classList.remove('enter'); const H0 = document.documentElement; H0.classList.add('calm'); clearTimeout(calmT); calmT = setTimeout(() => H0.classList.remove('calm'), 900); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
   const tm = document.querySelector('.tickMark'); if (tm) { tm.classList.remove('on'); void tm.offsetWidth; tm.classList.add('on'); } }
-let fltOpen = false, SNAP_PREV;
+let fltOpen = false;
 let lastR = null, tickT = 0, enterAt = 0, calmT = 0;
 let loginLang = 'en'; try { loginLang = localStorage.getItem('p514_llang') || 'en'; } catch (e) {}
 function loginView(err, info) {   // «legendary» sign-in: animated United mark stage + glass card (calm motion, reduced-motion aware)
@@ -1928,7 +1933,7 @@ async function withBusy(e, fn) {
 }
 document.addEventListener('click', e => { const g_ = e.target.closest && e.target.closest('[data-goto]'); if (g_) { const el = document.getElementById(g_.dataset.goto); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button,a.btn')) withBusy(e, onClick); });
-const tcToggle = el => { const k_ = el.dataset.tc; trkExp.has(k_) ? trkExp.delete(k_) : trkExp.add(k_); if (!trkExp.has(k_)) { if (trkOpen === k_) trkOpen = null; if (phEdit === k_) phEdit = null; if (phOpen === k_) phOpen = null; } render(); };
+const tcToggle = el => { const k_ = el.dataset.tc; if (wide()) { trkOpen = phEdit = phOpen = null; trkExp.clear(); trkExp.add(k_); const sc = document.querySelector('.tside'), y = sc ? sc.scrollTop : 0; render(); const n = document.querySelector('.tside'); if (n) n.scrollTop = y; return; } trkExp.has(k_) ? trkExp.delete(k_) : trkExp.add(k_); if (!trkExp.has(k_)) { if (trkOpen === k_) trkOpen = null; if (phEdit === k_) phEdit = null; if (phOpen === k_) phOpen = null; } render(); };
 document.addEventListener('click', e => { const h_ = e.target.closest && e.target.closest('[data-ivo]'); if (!h_ || e.target.closest('a,button,input')) return; const k_ = h_.dataset.ivo; invOpen.has(k_) ? invOpen.delete(k_) : invOpen.add(k_); render(); });
 document.addEventListener('click', e => { const t_ = e.target.closest && e.target.closest('[data-tc]'); if (!t_ || e.target.closest('a,button,input,select,textarea,label')) return; tcToggle(t_); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tc) { e.preventDefault(); tcToggle(e.target); } });
@@ -1980,7 +1985,6 @@ async function onClick(e) {
     sp.getBoundingClientRect(); sp.classList.remove('out'); await new Promise(r => setTimeout(r, 450));
     try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch (x) {}
     location.reload(); return new Promise(() => {}); }
-  if (b.id === 'palOpen') { palOpen = !palOpen; return shell(); }
   if (b.id === 'collapse') { mini = !mini; try { localStorage.setItem('p514_mini', mini ? '1' : '0'); } catch (x) {} return shell(); }
   if (b.id === 'install') { if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return shell(); }
     if (isIOS()) return alert(L('On iPhone: tap the Share button ⬆️ in Safari, then “Add to Home Screen”.', 'على الآيفون: من Safari دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».'));
@@ -2020,9 +2024,8 @@ async function onClick(e) {
   const u = user();
   try {
   if (b.dataset.wk !== undefined) { wk = b.dataset.wk === '0' ? R.weekStart(todayStr()) : R.addDays(wk, +b.dataset.wk); render(); }
-  else if (b.id === 'modeTgl') { const f = famOf(u.pal), np = DARK.includes(u.pal) ? f[2] : f[1];
+  else if (b.id === 'modeTgl' || b.dataset.mode) { const np = b.dataset.mode || (isDark(u.pal) ? 'ivory' : 'midnight');
     H.classList.add('modefade'); u.pal = np; setPal(np); render(); setTimeout(() => H.classList.remove('modefade'), 450); await S.upsertPerson(u); }
-  else if (b.dataset.pick) { u.pal = b.dataset.pick; palOpen = false; setPal(u.pal); render(); await S.upsertPerson(u); }
   else if (b.dataset.lang) { u.lang = b.dataset.lang; await S.upsertPerson(u); render(); }
   else if (b.dataset.task) { await S.toggleDone(todayStr(), b.dataset.task, me); render(); }
   else if (b.dataset.delaway) { if (!confirm(L('Delete this cover / leave?', 'تمسح التغطية / الإجازة دي؟'))) return; await S.removeAway(+b.dataset.delaway); render(); }
@@ -2122,7 +2125,7 @@ document.addEventListener('keydown', e => { const open = !!document.getElementBy
   if (!qkQ && /^[1-9]$/.test(e.key)) { e.preventDefault(); return qkGo(+e.key - 1); } });
 document.addEventListener('input', e => { if (e.target.id === 'qkIn') { qkQ = e.target.value; qkSel = 0; qkDraw(); } });
 document.addEventListener('click', e => { const tm = e.target.closest && e.target.closest('#tbMore'); if (tm) { e.preventDefault(); H.classList.toggle('tbopen'); return; }
-  if (H.classList.contains('tbopen') && !(e.target.closest && e.target.closest('.tbx'))) H.classList.remove('tbopen'); else if (e.target.closest && e.target.closest('.tbx a,.tbx button:not(#palOpen)')) setTimeout(() => H.classList.remove('tbopen'), 50); });
+  if (H.classList.contains('tbopen') && !(e.target.closest && e.target.closest('.tbx'))) H.classList.remove('tbopen'); else if (e.target.closest && e.target.closest('.tbx a,.tbx button')) setTimeout(() => H.classList.remove('tbopen'), 50); });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#qkOpen')) { e.preventDefault(); return qkShow(); }
   if (e.target.closest && e.target.closest('[data-qkx]')) return qkHide();
   const a = e.target.closest && e.target.closest('#qk .qki'); if (a) qkHide(); });
