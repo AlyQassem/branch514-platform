@@ -12,7 +12,7 @@
     const m = n.nodeValue.match(EMO); if (!m) return; n.nodeValue = n.nodeValue.slice(m[0].length); const i = document.createElement('i'); i.className = 'h2ic'; i.textContent = m[1]; sp.insertBefore(i, n); }
   function prep(h) {
     badge(h);
-    if (h.dataset.fold) return; h.dataset.fold = '1';
+    if (h.dataset.fold || h.dataset.nofold !== undefined) return; h.dataset.fold = '1';
     const sec = h.parentElement; if (sec.children.length < 2) return;   // nothing to fold
     h.classList.add('foldh'); h.setAttribute('role', 'button'); h.tabIndex = 0;
     const f = !!st[id(h)]; sec.classList.toggle('folded', f); h.setAttribute('aria-expanded', String(!f));
