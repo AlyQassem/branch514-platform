@@ -77,7 +77,7 @@
     catch (e) { await py.loadPackage(['pandas', 'numpy', 'micropip']); await py.runPythonAsync("import micropip\nawait micropip.install('openpyxl')"); }
     return py;
   }
-  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py', 'build_item_master.py', 'build_competitions.py'];
+  const SCRIPTS = ['load.py', 'load_pos.py', 'build_model.py', 'build_platform_data.py', 'build_supervisor_data.py', 'build_tracking.py', 'build_daily.py', 'build_item_master.py', 'build_incentive.py', 'build_competitions.py'];
   const REF = ['sfda_match.csv', 'sfda_details.jsonl', 'brand_companies.csv'];   // public reference data for the item master (py/ref/item-master)
 
   // files: [{path}] from report_files; fetchFile(path) -> ArrayBuffer; returns {name: rows}
@@ -130,6 +130,7 @@ except Exception as e:
     try { await step('Building the follow-up lists (4/4)…', 'build_tracking.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Follow-up lists skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the daily report cards (5/5)…', 'build_daily.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Daily cards skipped: ' + String(e.message || e).split('\n').pop()); }
     try { await step('Building the item master (6/6)…', 'build_item_master.py', [ROOT, '/out/platform']); } catch (e) { log('Item master skipped: ' + String(e.message || e).split('\n').pop()); }
+    try { await step('Adding up the incentive sales…', 'build_incentive.py', [ROOT, '/out/model.pkl', '/out/platform']); } catch (e) { log('Incentive skipped: ' + String(e.message || e).split('\n').pop()); }
     if (extra && extra['comp_cfg.json']) { try { await step('Scoring the competitions (7/7)…', 'build_competitions.py', [ROOT, '/out/model.pkl', '/out/platform', '/py/ref/comp_cfg.json']); } catch (e) { log('Competitions skipped: ' + String(e.message || e).split('\n').pop()); } }
     prog('save', 0);
     const out = {};

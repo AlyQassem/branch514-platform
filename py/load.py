@@ -41,6 +41,19 @@ def _report_rows(path, first_col_test):
     return out
 
 
+def _once(frames, key):
+    """A cumulative file (1 May to today) next to monthly files would count the same sales twice (found 27 Dec 2026):
+    an invoice, or a movement day, that is in more than one file is read from one file only, the one with the most of its rows."""
+    df = pd.concat([f.assign(_f=i) for i, f in enumerate(frames)], ignore_index=True)
+    n = df.groupby([key, "_f"]).size().reset_index(name="_n")
+    if not n[key].duplicated().any():
+        return df.drop(columns="_f")
+    best = n.sort_values(["_n", "_f"]).drop_duplicates(key, keep="last").set_index(key)["_f"]
+    keep = df["_f"] == df[key].map(best)
+    print(f"overlapping files: {int((~keep).sum())} repeated rows ignored")
+    return df[keep].drop(columns="_f").reset_index(drop=True)
+
+
 def sales_detail():
     frames = []
     for p in _files("1 Sales & Return Report"):
@@ -67,7 +80,7 @@ def sales_detail():
         })
         df["source_file"] = os.path.basename(p)
         frames.append(df)
-    df = pd.concat(frames, ignore_index=True)
+    df = _once(frames, "invoice")
     df["date"] = pd.to_datetime(df["date"])
     return df
 
@@ -94,7 +107,7 @@ def sales_summary():
         })
         df["source_file"] = os.path.basename(p)
         frames.append(df)
-    df = pd.concat(frames, ignore_index=True)
+    df = _once(frames, "invoice")
     df["date"] = pd.to_datetime(df["date"])
     return df
 
@@ -116,7 +129,7 @@ def items_movement():
         })
         df["source_file"] = os.path.basename(p)
         frames.append(df)
-    df = pd.concat(frames, ignore_index=True)
+    df = _once(frames, "date")
     df["date"] = pd.to_datetime(df["date"])
     return df
 
