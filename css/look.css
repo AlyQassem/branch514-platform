@@ -52,10 +52,6 @@ main .chips button:hover{box-shadow:none}
 .mbar .mtab.on,.mbar .mtab.open{color:var(--acc);font-weight:700}
 .mbar .mtab::before,.mbar .mtab::after{display:none}
 .mbar .mtab svg,.mbar .mtab.on svg{background:none;box-shadow:none;color:inherit;filter:none;transform:none;animation:none}
-.msheet{background:var(--card);box-shadow:none;border:1px solid var(--line)}
-.msheet .mtile{background:var(--card2);border:1px solid var(--line);box-shadow:none;border-radius:14px}
-.msheet .mtile svg{color:var(--acc);background:none;box-shadow:none;filter:none}
-.msheet .mtile.on{border-color:var(--acc)}
 
 /* pages of one section */
 .gsegs{display:flex;gap:4px;padding:4px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto;scrollbar-width:none}
@@ -217,3 +213,7 @@ main .ex-seg{margin:12px 0}main .ex-seg button small{margin-inline-start:4px;opa
 .tag.ok{color:var(--good)}
 .bkfile{position:relative;overflow:hidden;cursor:pointer}.bkfile input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.bkfile:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 .bkpick{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.bkall{display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0}.bkall input{width:20px;height:20px;flex:none}
+/* five places (27 Dec 2026): the other pages sit under a line on a computer and in «⋯» on a phone */
+.side .nav .nitems a.nsep{margin-top:17px;position:relative}.side .nav .nitems a.nsep::before{display:block!important;content:""!important;position:absolute;inset:-9px 12px auto;height:1px;width:auto;background:var(--line);opacity:1;transform:none}
+.tbb.tbpg{display:none}.tbb.tbpg svg{width:20px;height:20px;flex:none}
+@media(max-width:760px){.tbx .tbb.tbpg{display:flex}.tbx .tbb.tbpg.on{color:var(--acc)}}

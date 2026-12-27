@@ -448,16 +448,6 @@ main h2{justify-content:flex-start}main h2>small{margin-inline-start:auto}
   .mtab span{font-size:12.5px;font-weight:700;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mtab:active{transform:scale(.94)}
   .mtab.on,.mtab.open{background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent),0 0 18px -6px var(--c)}
-  .msheet-bg{position:fixed;inset:0;z-index:55;background:#0008;backdrop-filter:blur(3px);animation:mfade .2s}
-  .msheet{position:fixed;inset-inline:8px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:58;padding:14px;border-radius:22px;background:var(--card2,var(--card));border:1px solid var(--line);
-    border-top:4px solid var(--sec);box-shadow:0 18px 40px -10px #000a;animation:mup .22s cubic-bezier(.2,.8,.2,1)}
-  .msh-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.msh-h b{font-size:18px;color:var(--ink)}
-  .msh-x{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px}
-  .msh-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-  .mtile{display:grid;gap:6px;align-content:start;min-height:112px;padding:14px;border-radius:16px;text-decoration:none;color:var(--ink);background:color-mix(in srgb,var(--sec) 10%,transparent);border:1px solid color-mix(in srgb,var(--sec) 35%,transparent)}
-  .mtile svg{width:34px;height:34px;color:var(--sec)}.mtile b{font-size:16px}.mtile small{font-size:12.5px;color:var(--mut);line-height:1.45}
-  .mtile.on{box-shadow:inset 0 0 0 2px var(--sec),0 0 20px -6px var(--sec)}
-  .mtile:active{transform:scale(.97)}
   .busyMark{bottom:calc(100px + env(safe-area-inset-bottom))}
 }
 @keyframes mup{from{transform:translateY(20px);opacity:0}}@keyframes mfade{from{opacity:0}}
@@ -554,7 +544,6 @@ table{font-size:14.5px}th{font-size:13.5px}
 .nav a.on svg{color:#fff;background:linear-gradient(140deg,var(--gc,var(--acc)),color-mix(in srgb,var(--gc,var(--acc)) 55%,#040F45));box-shadow:0 6px 16px -6px var(--gc,var(--acc))}
 .nav a{gap:12px;padding:7px 10px}
 .qtile svg{box-sizing:border-box;width:46px!important;height:46px!important;padding:10px;border-radius:14px;stroke-width:2;background:color-mix(in srgb,var(--sec) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sec) 30%,transparent)}
-.mtile svg{box-sizing:border-box;width:46px!important;height:46px!important;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--sec) 18%,transparent)}
 /* top bar: never wrap; icon-only buttons on medium screens */
 .tbb{white-space:nowrap}
 @media(max-width:1500px){.tbb .tl2{display:none}.tbb{padding:0 11px}#refresh .tl2{display:inline}}
@@ -1551,7 +1540,4 @@ main .neg,.tl-bal.neg b{color:var(--bad)}main .posi{color:var(--hot)}
 #notePrev .pnote{margin-top:8px}
 @media (prefers-reduced-motion:reduce){#pnote{animation:none}}
 #fNote textarea{font:inherit;font-size:16px;line-height:1.7;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px;resize:vertical}
-/* the «More» sheet grew taller than the phone: the title and sign-out stay in view, the tiles scroll */
-@media (max-width:900px){.msheet{display:flex;flex-direction:column;max-height:calc(100vh - 112px - env(safe-area-inset-bottom));max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))}.msheet .msh-g{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;min-height:0}.msheet .msh-h,.msheet .msh-out{flex:none}}
-.msheet .btn.msh-out{width:100%;margin-top:12px;color:var(--bad)}
 .tbb.tbout{color:var(--bad)}

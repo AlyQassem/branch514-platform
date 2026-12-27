@@ -3,11 +3,11 @@
 window.I18N = {
   en: {
     dir: 'ltr', br: 'Branch 514', loc: 'Jazan · Airport District',
-    nav: { inv: 'Invoices', home: 'Today', cust: 'Customers', branch: 'Dashboard', daily: 'Daily reports', team: 'Pharmacists', comp: 'Competitions', cash: 'Cash', was: 'Wasfaty', ins: 'Insurance', numbers: 'My numbers', orders: 'Orders', stock: 'Stock', reports: 'Reports', area: 'Branch reports', till: 'Shift cash', expiry: 'Expiry', incentive: 'Incentive', shifts: 'Shifts', tasks: 'Tasks', settings: 'Settings' },
+    nav: { inv: 'Invoices', home: 'Today', cust: 'Customers', branch: 'Dashboard', daily: 'Daily cards', team: 'Pharmacists', comp: 'Competitions', cash: 'Cash', was: 'Wasfaty', ins: 'Insurance', numbers: 'My numbers', orders: 'Orders', stock: 'Stock levels', reports: 'Upload files', area: 'Area reports', till: 'Shift cash', expiry: 'Expiry', incentive: 'Incentive', shifts: 'Roster', tasks: 'Tasks', settings: 'Settings' },
     as: 'Signed in as (demo)', lang: 'Language', pal: 'Style',
     role: { admin: 'Admin', pharmacist: 'Pharmacist', assistant: 'Assistant', worker: 'Worker' },
     hi: n => `Good morning, ${n}`, onToday: 'On shift today', nobody: 'Nobody on the roster',
-    soon: 'Coming in the first version', mods: ['My numbers', 'Wasfaty tracking', 'Insurance tracking', 'Cash tracking', 'Availability & orders', 'Reports center'],
+    soon: 'Coming in the first version', mods: ['My numbers', 'Wasfaty tracking', 'Insurance tracking', 'Cash tracking', 'Availability & orders', 'Upload files'],
     wk: 'Week of', prev: 'Previous week', next: 'Next week', thisWk: 'This week', off: 'Off', away: 'Away',
     days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     awayT: 'Transfers, cover and leave', awayS: 'The person is removed from the roster on these days',
@@ -23,11 +23,11 @@ window.I18N = {
   },
   ar: {
     dir: 'rtl', br: 'فرع 514', loc: 'جازان · حي المطار',
-    nav: { inv: 'الفواتير', home: 'النهارده', cust: 'العملاء', branch: 'الداشبورد', daily: 'التقارير اليومية', team: 'الصيادلة', comp: 'المسابقات', cash: 'الكاش', was: 'وصفتي', ins: 'التأمين', numbers: 'أرقامي', orders: 'الطلبيات', stock: 'المخزون', reports: 'التقارير', area: 'تقارير الفروع والصيادلة', till: 'كاش الشيفتات', expiry: 'الصلاحية', incentive: 'الإنسنتيف', shifts: 'الشيفتات', tasks: 'المهام', settings: 'الإعدادات' },
+    nav: { inv: 'الفواتير', home: 'النهارده', cust: 'العملاء', branch: 'الداشبورد', daily: 'كروت اليوم', team: 'الصيادلة', comp: 'المسابقات', cash: 'الكاش', was: 'وصفتي', ins: 'التأمين', numbers: 'أرقامي', orders: 'الطلبيات', stock: 'الرصيد', reports: 'رفع الملفات', area: 'تقارير المنطقة', till: 'كاش الشيفتات', expiry: 'الصلاحية', incentive: 'الإنسنتيف', shifts: 'جدول الشيفتات', tasks: 'المهام', settings: 'الإعدادات' },
     as: 'داخل باسم (تجريبي)', lang: 'اللغة', pal: 'الستايل',
     role: { admin: 'أدمن', pharmacist: 'صيدلي', assistant: 'مساعد', worker: 'عامل' },
     hi: n => `صباح الخير يا ${n}`, onToday: 'في الشيفت النهارده', nobody: 'مفيش حد في الجدول',
-    soon: 'جاي في النسخة الأولى', mods: ['أرقامي', 'تراكينج وصفتي', 'تراكينج التأمين', 'تراكينج الكاش', 'التوفر والطلبيات', 'مركز التقارير'],
+    soon: 'جاي في النسخة الأولى', mods: ['أرقامي', 'تراكينج وصفتي', 'تراكينج التأمين', 'تراكينج الكاش', 'التوفر والطلبيات', 'رفع الملفات'],
     wk: 'أسبوع', prev: 'الأسبوع اللي فات', next: 'الأسبوع الجاي', thisWk: 'الأسبوع ده', off: 'إجازة', away: 'مش موجود',
     days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
     awayT: 'نقل وتغطية وإجازات', awayS: 'الصيدلي بيتشال من الجدول في الأيام دي',

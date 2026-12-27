@@ -272,7 +272,7 @@
     ['ph_mak', 'Pharmacists: Maksab below %', 'الصيادلة: Maksab أقل من %'], ['ph_promo', 'Pharmacists: Promo_Share below %', 'الصيادلة: Promo_Share أقل من %'], ['ph_pl', 'Pharmacists: Private_Label below', 'الصيادلة: Private_Label أقل من'],
     ['ph_nc', 'Pharmacists: Near_Care below', 'الصيادلة: Near_Care أقل من'], ['ph_name', 'Pharmacists: name red when red cells ≥ (0 = off)', 'الصيادلة: الاسم أحمر لو الخانات الحمرا ≥ (0 = إيقاف)']];
   window.areports = function areports() {
-    const title = L('Branch & pharmacist reports', 'تقارير الفروع والصيادلة');
+    const title = L('Area reports', 'تقارير المنطقة');
     if (!P().need(['cfg_area'])) return P().waitBlock(title);
     if (!needLib()) return P().heroBlock(title, '') + `<section class="card"><p class="note">${libState === 3 ? L('Could not load the Excel library. Refresh the page.', 'مكتبة الإكسل ماحمّلتش. حدّث الصفحة.') : L('Loading…', 'بيحمّل…')}</p></section>`;
     const c = cfg(), st = raw.st ? buildStores(raw.st, c) : null, ph = raw.ph ? buildPharm(raw.ph, c) : null, rep = tab === 'st' ? st : ph;
