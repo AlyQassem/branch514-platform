@@ -31,7 +31,7 @@ const tbi = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const DARK = ['midnight', 'ocean', 'slate', 'saffronnight'];
 const isDark = p => !p || DARK.includes(p);
 const setPal = p => { H.dataset.fam = 'calm'; H.dataset.mode = isDark(p) ? 'night' : 'day'; H.dataset.pal = isDark(p) ? 'midnight' : 'ivory';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDark(p) ? '#0B1230' : '#F3F5F8'); };
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDark(p) ? '#1B2A6B' : '#0A1A5C'); };
 const LANGS = [['en', 'English'], ['ar', 'عربي'], ['hi', 'हिन्दी'], ['bn', 'বাংলা']];
 
 const user = () => S.person(me) || S.get().people[0];
@@ -154,7 +154,17 @@ function navBadges() { const o = {};
     if (can('orders') && 'urgent' in DS && 'urgent_done' in DS && ORDM !== undefined && !stockPending() && !urgToday()) { const n = (DS.urgent || []).length; if (n) o.orders = { n, t: L(`urgent order: ${n} items not done yet`, `الطلبية العاجلة: ${n} صنف لسه مااتعملتش`) }; }
   } catch (e) {}
   return o; }
-function heroBlock(title, sub) { return `<section class="hero" hidden><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</section>${segBar(route())}`; }
+function heroBlock(title, sub, big = '') { return `<section class="hero" hidden><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</section>${big}${segBar(route())}`; }
+// the navy band under the title (27 Dec 2026): the one number that matters on the page, a second one beside it, then an optional small chart
+function band({ lab, v, lab2 = '', v2 = '', note = '', ok = true, extra = '', href = '' }) { const T = href ? 'a' : 'section';
+  return `<${T} class="pband"${href ? ` href="#${href}"` : ''}><div class="pb-a"><div><small>${esc(lab)}</small><b class="pb-v" dir="ltr">${v}</b></div>${v2 ? `<div class="pb-n"><small>${esc(lab2)}</small><b><bdi>${v2}</bdi></b>${note ? `<span class="${ok ? 'up' : 'dn'}">${esc(note)}</span>` : ''}</div>` : ''}</div>${extra}</${T}>`; }
+// one bar per day against the amount needed per day; touching or pointing at a bar writes the day in the line above
+function dayBars(rows, need_) { if (!rows.length) return ''; const mx = Math.max(need_ || 0, ...rows.map(r => r.v)) * 1.06 || 1, say = r => `${dayDate(pDate(r.d))}: ${nf(r.v)} ${L('SAR', 'ريال')}`, sub = rows.some(r => r.t), last = rows[rows.length - 1], step = rows.length > 16 ? 5 : rows.length > 8 ? 3 : 1;
+  return `<div class="dbs" role="img" aria-label="${esc(rows.map(say).join(L('; ', '؛ ')))}"><div class="db-r"><span class="db-t">${esc(say(last))}</span>${need_ ? `<span class="db-k">${L('line', 'الخط')} = ${nf(need_)}</span>` : ''}</div>${sub ? `<div class="db-s">${esc(last.t || '')}</div>` : ''}
+    <div class="db-p" dir="ltr">${rows.map(r => `<i data-db="${esc(say(r))}"${r.t ? ` data-dt="${esc(r.t)}"` : ''}><u class="${!need_ || r.v >= need_ ? 'hit' : ''}" style="height:${Math.max(0, r.v / mx * 100).toFixed(1)}%"></u></i>`).join('')}${need_ ? `<em style="bottom:${(need_ / mx * 100).toFixed(1)}%"></em>` : ''}</div>
+    <div class="db-x" dir="ltr">${rows.map((r, i) => `<span>${i % step === 0 || i === rows.length - 1 && i % step > 1 ? +r.d.slice(8) : ''}</span>`).join('')}</div></div>`; }
+const dbSay = e => { const i = e.target.closest && e.target.closest('[data-db]'); if (!i) return; const b = i.closest('.dbs'), t = b.querySelector('.db-t'); if (t.textContent !== i.dataset.db) t.textContent = i.dataset.db; const u = b.querySelector('.db-s'); if (u) u.textContent = i.dataset.dt || ''; b.querySelectorAll('.at').forEach(x => x.classList.remove('at')); i.classList.add('at'); if (e.type === 'click') e.preventDefault(); };
+document.addEventListener('pointerover', dbSay); document.addEventListener('click', dbSay);
 
 // ---------- Home ----------
 function home() {
@@ -163,7 +173,7 @@ function home() {
   const sub = dayLong(day) + (asOf ? L(`, numbers to ${dm(asOf)}`, `، الأرقام لحد ${dm(asOf)}`) : '');
   const callCard = !can('callWorker') || !staff.length ? '' : `<details class="card hcalls"><summary>${L('Call a worker on WhatsApp', 'استدعاء عامل على الواتس')}</summary><div class="list">${staff.map(w => `<div class="item"><div class="grow"><b>${esc(nm(w))}</b><span>${esc(LANGS.find(l => l[0] === w.lang)?.[1] || '')} + English</span></div>${calls.map(c => { const url = callLink(w.id, c.id); return url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc(c.label))}</a>` : `<button class="btn sm ghost" data-call="${w.id}|${c.id}">${esc(loc(c.label))}</button>`; }).join('')}</div>`).join('')}</div>
     <p class="note" id="callNote">${L('The message goes in English and the worker’s language. Add worker numbers in settings.', 'الرسالة بتتبعت بالإنجليزي ولغة العامل. أرقام العمال تتضاف من الإعدادات.')}</p></details>`;
-  return heroBlock(t('hi')(nm(u)), sub) + (isStaff(u) ? '' : `<div class="today">${targetStrip()}${shiftWork()}</div>`) + onDutyLine() + callCard;
+  return heroBlock(t('hi')(nm(u)), sub, isStaff(u) ? '' : targetStrip()) + (isStaff(u) ? '' : `<div class="today">${shiftWork()}</div>`) + onDutyLine() + callCard;
 }
 function dayLong(d) { const x = pDate(d); return x.toLocaleDateString(AR() ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); }
 const nxOff = k => { try { return localStorage.getItem('p514_nx_' + k) === todayStr(); } catch (e) { return false; } };   // a closed notice stays closed for the day
@@ -178,12 +188,12 @@ function sinceLast(dk, pct) {
 function targetStrip() {
   if (!can('branch') && !can('daily')) return '';
   need(['daily_cards']); const dc = DS.daily_cards, dk = dc ? Object.keys(dc).sort().pop() : null, A = dk && dc[dk].ach;
-  if (!A || !A.Total) return 'daily_cards' in DS || !S.isCloud() ? '' : `<div class="tstrip skel"></div>`;
-  const pc = x => x == null ? '—' : Math.round(x * 100) + '%', d = `${+dk.slice(8)}/${+dk.slice(5, 7)}`, inner = `<div class="ts-a"><div><small>${L(`of target to ${d}`, `من تارجت لحد ${d}`)}</small><b class="ts-p" dir="ltr">${pc(A.Total.pct)}</b></div>
-      <div class="ts-n"><small>${A.Total.need_day > 0 ? L('Needed per day', 'المطلوب في اليوم') : L('Month target', 'تارجت الشهر')}</small><b>${A.Total.need_day > 0 ? `<bdi>${nf(A.Total.need_day)}</bdi> <i>${L('SAR', 'ريال')}</i>` : L('Reached', 'اتحقق')}</b></div></div>
-    <div class="ts-b">${[['Cash', L('Cash', 'كاش')], ['Insurance', L('Insurance', 'تأمين')], ['Wasfaty', L('Wasfaty', 'وصفتي')]].filter(([k]) => A[k]).map(([k, n]) => `<div><span>${n}</span><b dir="ltr">${pc(A[k].pct)}</b><i><em style="width:${Math.max(0, Math.min(A[k].pct || 0, 1)) * 100}%"></em></i></div>`).join('')}</div>
-    <small class="ts-s">${L(`Sales <bdi>${nf(A.Total.act)}</bdi> of <bdi>${nf(A.Total.ttd)}</bdi> SAR`, `المبيعات <bdi>${nf(A.Total.act)}</bdi> من <bdi>${nf(A.Total.ttd)}</bdi> ريال`)}${sinceLast(dk, A.Total.pct)}</small>`;
-  return can('branch') ? `<a class="tstrip" href="#branch">${inner}</a>` : `<div class="tstrip">${inner}</div>`;
+  if (!A || !A.Total) return 'daily_cards' in DS || !S.isCloud() ? '' : `<section class="pband skel"></section>`;
+  const pc = x => x == null ? '—' : Math.round(x * 100) + '%', d = `${+dk.slice(8)}/${+dk.slice(5, 7)}`, left = A.Total.need_day > 0, day = dc[dk].days_done ? A.Total.ttd / dc[dk].days_done : 0;
+  return band({ lab: L(`of target to ${d}`, `من تارجت لحد ${d}`), v: pc(A.Total.pct), lab2: left ? L('Needed per day', 'المطلوب في اليوم') : L('Month target', 'تارجت الشهر'), v2: left ? nf(A.Total.need_day) : L('Reached', 'اتحقق'), href: can('branch') ? 'branch' : '',
+    extra: `${dayBars((dc[dk].last14 || []).map(([x, v]) => ({ d: x, v })), day)}
+    <div class="ts-b">${[['Cash', L('Cash', 'كاش'), 1], ['Insurance', L('Insurance', 'تأمين'), 2], ['Wasfaty', L('Wasfaty', 'وصفتي'), 3]].filter(([k]) => A[k]).map(([k, n, c]) => `<div><span>${n}</span><b dir="ltr">${pc(A[k].pct)}</b><i><em style="width:${Math.max(0, Math.min(A[k].pct || 0, 1)) * 100}%;background:var(--c${c})"></em></i></div>`).join('')}</div>
+    <small class="ts-s">${L(`Sales <bdi>${nf(A.Total.act)}</bdi> of <bdi>${nf(A.Total.ttd)}</bdi> SAR`, `المبيعات <bdi>${nf(A.Total.act)}</bdi> من <bdi>${nf(A.Total.ttd)}</bdi> ريال`)}${sinceLast(dk, A.Total.pct)}</small>` });
 }
 // shifts typed on the shift-cash page, read once for the home page (undefined = not read yet, null = could not read)
 let HT, htBusy = false;
@@ -201,28 +211,28 @@ function shiftWork() {
     const bad = ks.some(taBad), ready = ks.every(k => 'trk_' + k in DS && (!S.isCloud() || k in TA)) && 'cfg_tracking' in DS, n = ks.map(k => ready && !bad ? trkDue(k).length : 0), sum = n.reduce((a, x) => a + x, 0);
     const href = pages().includes('cust') ? 'cust' : ks[0], NM = { cash: L('cash', 'كاش'), was: L('Wasfaty', 'وصفتي'), ins: L('insurance', 'تأمين') };
     rows.push(bad ? { ic: 'cust', h: L('Customers to contact', 'العملاء'), s: L('Could not load the call results', 'نتايج الاتصال ماتحمّلتش'), href, btn: L('Open', 'افتح') }
-      : { ic: 'cust', wait: !ready, done: ready && !sum, h: !ready ? L('Customers to contact', 'العملاء') : sum ? L(`${sum} customers are due`, `${sum} عميل ميعادهم جه`) : L('No customer is waiting', 'مفيش عميل مستني'), s: ks.map((k, i) => n[i] ? `${n[i]} ${NM[k]}` : '').filter(Boolean).join(L(', ', '، ')), href, btn: L('Start', 'ابدأ') }); }
+      : { ic: 'cust', wait: !ready, done: ready && !sum, n: ready ? sum : 0, h: !ready ? L('Customers to contact', 'العملاء') : sum ? L('customers are due', 'عميل ميعادهم جه') : L('No customer is waiting', 'مفيش عميل مستني'), s: ks.map((k, i) => n[i] ? `${n[i]} ${NM[k]}` : '').filter(Boolean).join(L(', ', '، ')), href, btn: L('Start', 'ابدأ') }); }
   if (can('orders')) { needOrdMeta(); const ready = 'urgent' in DS && 'urgent_done' in DS && ORDM !== undefined, d = ready ? urgToday() : null, n = (DS.urgent || []).length, old = ORDM && (!ORDM.stock || hAgo(ORDM.stock.at) > 30);
     rows.push(d ? { ic: 'orders', done: true, h: L('Urgent order placed', 'الطلبية العاجلة اتعملت'), at: `${whoK(d.by)} ${d.at.slice(11, 16)}` }
-      : { ic: 'orders', wait: !ready, done: ready && !n && !old, h: L('Urgent order', 'الطلبية العاجلة'), s: !ready ? '' : stockPending() ? L('New stock uploaded, the list is being recalculated', 'اترفع ستوك جديد، القايمة بتتحسب من جديد') : old ? L('The stock is old, upload a new file first', 'الستوك قديم، ارفع ملف جديد الأول') : n ? L(`${n} items, not placed yet`, `${n} صنف، لسه مااتعملتش`) : L('nothing to order', 'مفيش أصناف'), href: old && can('upload') && !stockPending() ? 'reports' : 'orders', btn: old && can('upload') && !stockPending() ? L('Upload', 'ارفع') : L('Open', 'افتح') }); }
+      : { ic: 'orders', wait: !ready, done: ready && !n && !old, n: ready && !old && !stockPending() ? n : 0, h: ready && n && !old && !stockPending() ? L('items in the urgent order', 'صنف في الطلبية العاجلة') : L('Urgent order', 'الطلبية العاجلة'), s: !ready ? '' : stockPending() ? L('New stock uploaded, the list is being recalculated', 'اترفع ستوك جديد، القايمة بتتحسب من جديد') : old ? L('The stock is old, upload a new file first', 'الستوك قديم، ارفع ملف جديد الأول') : n ? L('not placed yet', 'لسه مااتعملتش') : L('nothing to order', 'مفيش أصناف'), href: old && can('upload') && !stockPending() ? 'reports' : 'orders', btn: old && can('upload') && !stockPending() ? L('Upload', 'ارفع') : L('Open', 'افتح') }); }
   if (can('till')) { needTill(); if (HT) { const now = Date.now(), all = user().role === 'admin';
       const miss = shiftSpans().filter(x => x.b <= now && x.b > now - dayMs && (all || x.id === me) && !HT.rows.some(r_ => r_.kind === 'shift' && r_.day === x.d && r_.person === x.id));
       const had = shiftSpans().some(x => x.b <= now && x.b > now - dayMs && (all || x.id === me));
       if (miss.length) { const x = miss[0], p = S.person(x.id); rows.push({ ic: 'till', h: L('Shift cash', 'كاش الشيفت'), s: L(`${miss.map(y => nm(S.person(y.id) || p)).join(', ')}: ${dayDate(pDate(x.d))} not recorded yet`, `شيفت ${miss.map(y => nm(S.person(y.id) || p)).join(' و')} (${dayDate(pDate(x.d))}) لسه ماتسجلش`), href: 'till', btn: L('Record', 'سجّل') }); }
       else if (had) rows.push({ ic: 'till', done: true, h: L('Shift cash recorded', 'كاش الشيفتات متسجل') }); } }
   if (can('expiry') && window.EXP) { const x = EXP.counts();
-    if (x && x.past + x.m1) rows.push({ ic: 'expiry', h: L('Near expiry', 'صلاحيات قرّبت'), s: [x.past ? L(`${x.past} expired on the shelf`, `${x.past} انتهى ولسه على الرف`) : '', x.m1 ? L(`${x.m1} within a month`, `${x.m1} خلال شهر`) : ''].filter(Boolean).join(L(', ', '، ')), href: 'expiry', btn: L('Review', 'راجع') }); }
-  if (can('orders') && window.RCV && 'urgent_done' in DS) { const n = RCV.waiting(); if (n) rows.push({ ic: 'orders', h: L('Orders to receive', 'طلبيات مستنية استلام'), s: L(`${n} not confirmed yet`, `${n} لسه ماتأكدش وصل منها إيه`), href: 'orders', btn: L('Confirm', 'أكّد'), tab: 'recv' }); }
+    if (x && x.past + x.m1) rows.push({ ic: 'expiry', n: x.past + x.m1, h: L('Near expiry', 'صلاحيات قرّبت'), s: [x.past ? L(`${x.past} expired on the shelf`, `${x.past} انتهى ولسه على الرف`) : '', x.m1 ? L(`${x.m1} within a month`, `${x.m1} خلال شهر`) : ''].filter(Boolean).join(L(', ', '، ')), href: 'expiry', btn: L('Review', 'راجع') }); }
+  if (can('orders') && window.RCV && 'urgent_done' in DS) { const n = RCV.waiting(); if (n) rows.push({ ic: 'orders', n, h: L('Orders to receive', 'طلبيات مستنية استلام'), s: L('not confirmed yet', 'لسه ماتأكدش وصل منها إيه'), href: 'orders', btn: L('Confirm', 'أكّد'), tab: 'recv' }); }
   if (can('upload') && S.isCloud()) { if (lastUpd === null) lastUpdText();
     if (lastUpd) { const fresh = (lastUpd.as_of || '') >= R.addDays(todayStr(), -1), when = fmtDT(new Date(lastUpd.updated_at));
       rows.push(fresh ? { ic: 'reports', done: true, h: L('Numbers are up to date', 'الأرقام متحدثة'), at: when } : { ic: 'reports', h: L('Today’s reports', 'تقارير النهارده'), s: L(`last update ${when}`, `آخر تحديث ${when}`), href: 'reports', btn: L('Upload', 'ارفع') }); } }
   if (can('tasks') && window.TK) { const l = TK.list().filter(x => x.late || x.x.every === 'daily'), open = l.filter(x => !x.on).length;
-    if (l.length) rows.push(open ? { ic: 'tasks', h: L('Workers’ tasks', 'مهام العمال'), s: L(`${open} of ${l.length} not done yet`, `${open} من ${l.length} لسه ماخلصتش`), href: 'tasks', btn: L('Review', 'راجع') } : { ic: 'tasks', done: true, h: L('Workers’ tasks are done', 'مهام العمال خلصت') }); }
+    if (l.length) rows.push(open ? { ic: 'tasks', n: open, h: L('Workers’ tasks', 'مهام العمال'), s: L(`${open} of ${l.length} not done yet`, `${open} من ${l.length} لسه ماخلصتش`), href: 'tasks', btn: L('Review', 'راجع') } : { ic: 'tasks', done: true, h: L('Workers’ tasks are done', 'مهام العمال خلصت') }); }
   if (user().role === 'admin' && S.isCloud() && DS.cfg_backup !== undefined && !nxOff('bk')) { const bk = DS.cfg_backup, ag = bk && bk.at ? Math.floor((Date.now() - new Date(bk.at)) / dayMs) : null;
     if (ag === null || ag > 7) rows.push({ ic: 'settings', h: L('Weekly backup', 'النسخة الاحتياطية'), s: ag === null ? L('none yet', 'لسه مفيش نسخة') : L(`last one ${ag} days ago`, `آخر نسخة من ${ag} يوم`), href: 'settings', btn: L('Back up', 'اعمل نسخة'), nx: 'bk' }); }
   const open = rows.filter(x => !x.done), done = rows.filter(x => x.done), lead = open.find(x => !x.wait);
   return `<section class="work"><div class="wk-h"><h2>${L('Your work now', 'شغلك دلوقتي')}</h2>${rows.length && !rows.some(x => x.wait) ? `<small>${open.length ? L(`${open.length} of ${rows.length} left`, `فاضل ${open.length} من ${rows.length}`) : L('All done', 'كله خلص')}</small>` : ''}</div>
-    ${open.length ? `<div class="wk-l">${open.map(x => `<div class="wk-r">${svg(ICON[x.ic])}<div><b>${esc(x.h)}</b>${x.wait ? '<small class="skel sk-t">.</small>' : x.s ? `<small>${esc(x.s)}</small>` : ''}</div>${x.nx ? `<button type="button" class="wk-x" data-nx="${x.nx}" aria-label="${L('Hide for today', 'اخفيها النهارده')}">✕</button>` : ''}<a class="btn ${x === lead ? '' : 'ghost'}" href="#${x.href}"${x.tab ? ` data-ordt="${x.tab}"` : ''}>${esc(x.btn)}</a></div>`).join('')}</div>` : ''}
+    ${open.length ? `<div class="wk-l">${open.map(x => `<div class="wk-r"><span class="wk-i i-${x.ic}">${x.n ? `<b dir="ltr">${nf(x.n)}</b>` : svg(ICON[x.ic])}</span><div><b>${esc(x.h)}</b>${x.wait ? '<small class="skel sk-t">.</small>' : x.s ? `<small>${esc(x.s)}</small>` : ''}</div>${x.nx ? `<button type="button" class="wk-x" data-nx="${x.nx}" aria-label="${L('Hide for today', 'اخفيها النهارده')}">✕</button>` : ''}<a class="btn ${x === lead ? '' : 'ghost'}" href="#${x.href}"${x.tab ? ` data-ordt="${x.tab}"` : ''}>${esc(x.btn)}</a></div>`).join('')}</div>` : ''}
     ${done.length ? `<ul class="wk-d">${done.map(x => `<li>${svg('M5 12.500l4.500 4.500L19 7.500')}<span>${esc(x.h)}</span>${x.at ? `<small>${esc(x.at)}</small>` : ''}</li>`).join('')}</ul>` : ''}</section>`;
 }
 function onDutyLine() { const now = Date.now(), xs = shiftSpans(), on = xs.filter(x => x.a <= now && now < x.b), hr = ms => { const h = new Date(ms).getHours(); return AR() ? `${h % 12 || 12} ${h < 12 ? 'ص' : 'م'}` : `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`; };
@@ -550,7 +560,7 @@ function numbers() {
     <p class="note">${L('Cash numbers are cash sales without returns, as on today’s platform. PL and List are for the current month only. Green = better than the team average.', 'أرقام الكاش = مبيعات الكاش من غير المرتجع زي المنصة الحالية. PL والليست للشهر الحالي بس. الأخضر = أحسن من متوسط الفريق.')}</p></section>
   ${bt.length ? `<section class="card"><h2>${L('Branch target', 'تارجت الفرع')} · ${month}</h2><div class="kpis">${bt.map(r => `<div class="kpi"><span>${esc(r.type)}</span><b>${pf(r.achievement, 0)}</b><small>${nf(r.actual)} / ${nf(r.target_to_date)} ${L('to date', 'لحد النهارده')} · ${L('month', 'الشهر')} ${nf(r.target_full)}</small><div class="bar"><i style="width:${Math.min(100, (r.achievement || 0) * 100)}%"></i></div>${r.needed_per_day ? `<small>${L('Needed per day', 'المطلوب في اليوم')} ${nf(r.needed_per_day)}</small>` : ''}</div>`).join('')}</div></section>` : ''}
   <section class="card"><h2>${L('Team', 'الفريق')} · ${month}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Days', 'أيام')}</th><th class="num">${L('Net', 'الصافي')}</th><th class="num">${L('Per day', 'في اليوم')}</th><th class="num">APT</th><th class="num">${L('Basket', 'السلة')}</th><th class="num">PL</th><th class="num">Near Care</th></tr></thead>
-    <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="today"' : ''}><td>${esc(pname(r.pharmacist))}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    <tbody>${[...rows].sort((a, b) => (b.net_per_day || 0) - (a.net_per_day || 0)).map(r => `<tr${r.pharmacist === who ? ' class="mine"' : ''}><td>${esc(pname(r.pharmacist))}</td><td class="num">${nf(r.days)}</td><td class="num">${nf(r.net)}</td><td class="num">${nf(r.net_per_day)}</td><td class="num">${nf(r.apt, 1)}</td><td class="num">${nf(r.basket, 2)}</td><td class="num">${pf(r.pl_share)}</td><td class="num">${pf(r.near_care_rate, 0)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
 // ---- Orders: urgent (warehouse) + Unicharm. The browser applies the rules, so the team can change the inputs. ----
@@ -794,7 +804,8 @@ async function liveSync() {
 }
 
 // ---- Branch stats: small inline-SVG charts (no chart library), colours from the United logo ----
-const SER = ['#2DA8E3', '#F39A1E', '#27B9AF', '#C2569B'];    // fixed order, validated (light + dark): blue, orange, teal, magenta
+const SER = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)'];   // cash, insurance, Wasfaty, online: the same colour on every page (validated for day and night, css/themes.css)
+const narrow = () => innerWidth <= 760;
 const kfmt = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1) + 'k' : nf(v);
 function legend(items) { return `<div class="legend">${items.map(([lab, c, dash]) => `<span><i style="background:${dash ? 'none' : c};${dash ? `border-top:2px dashed ${c};height:0;` : ''}"></i>${esc(lab)}</span>`).join('')}</div>`; }
 // stacked (or single) vertical bars. rows: [{x, label, vals:[..]}]; pct = 100% stacks
@@ -813,35 +824,16 @@ function trendChart(pts, d = 0, { W = 340, h = 200 } = {}) {
   g += `<path d="${line}" class="tline"/>`;
   pts.forEach((p, i) => { const pr = i ? pts[i - 1].v : null, gr = pr ? p.v / pr - 1 : null;
     g += `<circle cx="${cx(i)}" cy="${y(p.v)}" r="4" class="tdot ${gr == null ? '' : gr >= 0 ? 'up' : 'dn'}"><title>${esc(p.m)}: ${nf(p.v, d)}${gr == null ? '' : ` (${gr >= 0 ? '+' : ''}${pf(gr, 1)})`}</title></circle>`;
-    if (gr != null) g += `<text x="${cx(i)}" y="${y(p.v) - 9}" text-anchor="middle" class="tgr ${gr >= 0 ? 'up' : 'dn'}">${gr >= 0 ? '▲' : '▼'}${Math.abs(Math.round(gr * 100))}%</text>`; });
+    if (gr != null && Math.round(gr * 100)) g += `<text x="${cx(i)}" y="${y(p.v) - 9}" text-anchor="middle" class="tgr ${gr >= 0 ? 'up' : 'dn'}">${gr >= 0 ? '▲' : '▼'}${Math.abs(Math.round(gr * 100))}%</text>`; });
   return `<svg viewBox="0 0 ${W} ${h}" class="chart trend" role="img" dir="ltr">${g}</svg>`;
-}
-function barChart(rows, names, { pct = false, h = 220, xEvery = 1, W = 640 } = {}) {
-  if (!rows.length) return `<p class="note">—</p>`;
-  const P = { l: 44, r: 8, t: 10, b: 26 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
-  const tot = rows.map(r => r.vals.reduce((a, b) => a + Math.max(0, b || 0), 0));
-  const max = pct ? 1 : Math.max(1, ...tot) * 1.08;
-  const bw = iw / rows.length, gap = Math.min(6, bw * 0.25);
-  const y = v => P.t + ih - (v / max) * ih;
-  const ticks = [0, .25, .5, .75, 1].map(f => f * max);
-  let g = ticks.map(t => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${P.l - 6}" y="${y(t) + 4}" class="ax" text-anchor="end">${pct ? Math.round(t * 100) + '%' : kfmt(t)}</text>`).join('');
-  rows.forEach((r, i) => {
-    let acc = 0; const x = P.l + i * bw + gap / 2, w = Math.max(1, bw - gap), T = tot[i] || 1;
-    r.vals.forEach((v, k) => { v = Math.max(0, v || 0); const vv = pct ? v / T : v; if (!vv) return;
-      const y1 = y(acc + vv), hh = y(acc) - y1; acc += vv;
-      g += `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(0, hh - (k < r.vals.length - 1 ? 1 : 0))}" rx="${k === r.vals.length - 1 || r.vals.slice(k + 1).every(z => !z) ? Math.min(3, w / 2) : 0}" fill="${SER[k]}"><title>${esc(r.label)} · ${esc(names[k])}: ${nf(v)}${pct ? ` (${pf(v / T, 0)})` : ''}</title></rect>`; });
-    g += `<rect x="${P.l + i * bw}" y="${P.t}" width="${bw}" height="${ih}" fill="transparent"><title>${esc(r.label)}\n${r.vals.map((v, k) => `${names[k]}: ${nf(v)}${pct ? ` (${pf((v || 0) / T, 0)})` : ''}`).join('\n')}${!pct && names.length > 1 ? `\n${L('Total', 'الإجمالي')}: ${nf(tot[i])}` : ''}</title></rect>`;
-    if (i % xEvery === 0) g += `<text x="${x + w / 2}" y="${h - 8}" class="ax" text-anchor="middle">${esc(r.x)}</text>`;
-  });
-  return `<svg viewBox="0 0 ${W} ${h}" class="chart" role="img">${g}</svg>`;
 }
 // lines over day-of-month: series [{name, color, dash, pts:[[x,v],..]}]
 function lineChart(series, { h = 220, xMax = 31, xLab = d => d } = {}) {
-  const W = 640, P = { l: 48, r: 12, t: 10, b: 26 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
+  const W = narrow() ? 350 : 640, P = { l: narrow() ? 38 : 48, r: 12, t: 10, b: 26 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
   const max = Math.max(1, ...series.flatMap(s => s.pts.map(p => p[1]))) * 1.08;
   const x = d => P.l + ((d - 1) / Math.max(1, xMax - 1)) * iw, y = v => P.t + ih - (v / max) * ih;
   let g = [0, .25, .5, .75, 1].map(f => f * max).map(t => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${P.l - 6}" y="${y(t) + 4}" class="ax" text-anchor="end">${kfmt(t)}</text>`).join('');
-  for (let d = 1; d <= xMax; d += Math.ceil(xMax / 8)) g += `<text x="${x(d)}" y="${h - 8}" class="ax" text-anchor="middle">${esc(xLab(d))}</text>`;
+  for (let d = 1; d <= xMax; d += Math.ceil(xMax / (narrow() ? 6 : 8))) g += `<text x="${x(d)}" y="${h - 8}" class="ax" text-anchor="middle">${esc(xLab(d))}</text>`;
   for (const s of series) {
     if (!s.pts.length) continue;
     g += `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="6 5"' : ''}/>`;
@@ -859,8 +851,10 @@ function kpiAgg(rows) {
   const days = new Set(), ncDays = new Set(); let phDays = 0;
   for (const r of rows) { for (const k in s) s[k] += r[k] || 0; if (r.net || r.inv) { days.add(dstr(r)); phDays++; } if (r.nc > 0) ncDays.add(dstr(r)); }
   const d = days.size, div = (a, b) => b ? a / b : null;
-  return { ...s, days: d, phDays, ncDays: ncDays.size, ads: div(s.net, d), adt: div(s.inv, d), apt: div(s.cr_net, s.cr_inv), rsp: div(s.cr_net, s.cr_units),
-    bsu: div(s.cr_units, s.cr_inv), cdisc: div(s.crd, s.crg), plShare: div(s.pl, s.net), ncRate: div(s.nc, phDays), ncDayRate: div(ncDays.size, d), onlineShare: div(s.online, s.net) };
+  // the item detail starts in Oct 2026: units and private label are divided by the sales of the months that have it, not by the whole period
+  const um = new Set(rows.filter(r => r.cr_units).map(r => dstr(r).slice(0, 7))), w = { n: 0, c: 0, i: 0 }; for (const r of rows) if (um.has(dstr(r).slice(0, 7))) { w.n += r.net || 0; w.c += r.cr_net || 0; w.i += r.cr_inv || 0; }
+  return { ...s, days: d, phDays, ncDays: ncDays.size, ads: div(s.net, d), adt: div(s.inv, d), apt: div(s.cr_net, s.cr_inv), rsp: div(w.c, s.cr_units),
+    bsu: s.cr_units ? div(s.cr_units, w.i) : null, cdisc: div(s.crd, s.crg), plShare: um.size ? div(s.pl, w.n) : null, ncRate: div(s.nc, phDays), ncDayRate: div(ncDays.size, d), onlineShare: div(s.online, s.net) };
 }
 // ---------- filters (Dr Ali 10 Dec: «كل الفلاتر في كل الصفحات»): multi-select chips, searchable multi-select drop-down,
 // and a strip of active filters with ✕ and «clear all». Within one group = any of (OR); between groups = all of (AND).
@@ -914,18 +908,19 @@ function filterBar(kd, { whoAll = true } = {}) {
 const whoNames = () => [...fset('who')].map(pname).join('، ');
 const scopeLabel = () => `${F.month === 'all' ? F.year : MON(`${F.year}-${F.month}`, AR())}${fset('who').size ? ' · ' + whoNames() : ''}`;
 
-// donut with legend (share + amount)
-function donut(parts, centerVal, centerLab) {
-  const tot = parts.reduce((a, p) => a + Math.max(0, p.v || 0), 0) || 1, R = 70, C = 2 * Math.PI * R; let off = 0;
-  const arcs = parts.map((p, i) => { const f = Math.max(0, p.v || 0) / tot, len = Math.max(0, f * C - (f > 0.01 ? 3 : 0));
-    const a = `<circle r="${R}" cx="90" cy="90" fill="none" stroke="${SER[i]}" stroke-width="26" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)"><title>${esc(p.n)}: ${nf(p.v)} (${pf(f, 1)})</title></circle>`; off += f * C; return a; }).join('');
-  return `<div class="donut"><svg viewBox="0 0 180 180" role="img">${arcs}<text x="90" y="88" text-anchor="middle" class="dv">${esc(centerVal)}</text><text x="90" y="108" text-anchor="middle" class="ax">${esc(centerLab)}</text></svg>
-    <div class="dl">${parts.map((p, i) => `<div><i style="background:${SER[i]}"></i><span>${esc(p.n)}</span><b>${pf(Math.max(0, p.v || 0) / tot, 1)}</b><small>${kfmt(p.v || 0)}</small></div>`).join('')}</div></div>`;
-}
+// one whole split by sales type: a single bar, then name, share and amount
+function shareBar(parts) { const tot = parts.reduce((a, p) => a + Math.max(0, p.v || 0), 0) || 1, f = p => Math.max(0, p.v || 0) / tot;
+  return `<div class="shb" aria-hidden="true">${parts.map((p, i) => f(p) > 0.004 ? `<i style="flex:${f(p).toFixed(4)};background:${SER[i]}"></i>` : '').join('')}</div>
+    <div class="shl">${parts.map((p, i) => `<div><i style="background:${SER[i]}"></i><span>${esc(p.n)}</span><b>${pf(f(p), 0)}</b><small>${nf(p.v || 0)}</small></div>`).join('')}</div>`; }
+// parts of a whole that are not sales types: ranked bars in one colour
+function partBars(parts) { const tot = parts.reduce((a, p) => a + Math.max(0, p.v || 0), 0) || 1; return hbars([...parts].sort((a, b) => b.v - a.v).map(p => ({ n: p.n, v: Math.max(0, p.v || 0) / tot, s: nf(p.v || 0) })), { fmt: v => pf(v, v && v < 0.01 ? 1 : 0), max: 1 }); }
+// small line of the last months, without axes
+function spark(vs) { const xs = vs.map((v, i) => [i, v]).filter(p => p[1] != null); if (xs.length < 2) return '<span></span>'; const v = xs.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v), x = i => 3 + (i - xs[0][0]) / (xs[xs.length - 1][0] - xs[0][0]) * 66, y = q => 22 - (hi === lo ? 0.5 : (q - lo) / (hi - lo)) * 18, e = xs[xs.length - 1];
+  return `<svg class="spk" viewBox="0 0 74 26" aria-hidden="true"><path d="${xs.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}"/><circle cx="${x(e[0])}" cy="${y(e[1])}" r="3"/></svg>`; }
 // horizontal bars with an optional 100% marker (achievement) or a reference value
 function hbars(rows, { max = null, marker = null, fmt = v => nf(v), cls = () => '' } = {}) {
   const mx = max || Math.max(1e-9, ...rows.map(r => r.v || 0), marker || 0) * 1.1;
-  return `<div class="hb">${rows.map(r => `<div class="hbr ${cls(r)}"><span>${esc(r.n)}</span><div class="hbt"><i style="width:${Math.min(100, Math.max(0, (r.v || 0) / mx * 100))}%"></i>${marker != null ? `<em style="inset-inline-start:${Math.min(100, marker / mx * 100)}%"></em>` : ''}</div><b>${fmt(r.v)}</b></div>`).join('')}</div>`;
+  return `<div class="hb${rows.some(r => r.s) ? ' hb4' : ''}">${rows.map(r => `<div class="hbr ${cls(r)}"><span>${esc(r.n)}</span><div class="hbt"><i style="width:${Math.min(100, Math.max(0, (r.v || 0) / mx * 100))}%${r.c ? `;background:${r.c}` : ''}"></i>${marker != null ? `<em style="inset-inline-start:${Math.min(100, marker / mx * 100)}%"></em>` : ''}</div><b>${fmt(r.v)}</b>${r.s ? `<small>${r.s}</small>` : ''}</div>`).join('')}</div>`;
 }
 function kpiTile(lab, val, sub, tone = '', tg = null) {
   const tl = tg && tg.t ? `<div class="tgl"><span>🎯 ${tg.fmt(tg.t)}</span><b class="${tg.a >= 1 ? 'up' : 'dn'}">${pf(tg.a, 0)}</b></div><div class="bar ${tg.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tg.a || 0) * 100)}%"></i></div>` : '';
@@ -937,7 +932,7 @@ let tgtOpen = false;
 
 // ---------- Pharmacy dashboard ----------
 function branch() {
-  const title = L('Pharmacy dashboard', 'داشبورد الصيدلية'), ar = AR();
+  const title = L('Branch', 'الفرع'), ar = AR();
   if (!need(['kpi_daily', 'targets', 'payments', 'hours', 'daily', 'cfg_targets'])) return waitBlock(title);
   const kd = DS.kpi_daily; if (!kd) return DS.daily ? heroBlock(title, '') + `<section class="card"><p class="note">${L('Press “Update numbers now” once on the Upload files page to build the new dashboard.', 'دوس «حدّث الأرقام دلوقتي» مرة من صفحة رفع الملفات عشان الداشبورد الجديد يتبني.')}</p></section>` : noData(title);
   const bar = filterBar(kd), rows = filterRows(kd), K = kpiAgg(rows), one = fset('who').size > 0;
@@ -968,19 +963,6 @@ function branch() {
   const tgtForm = `<div class="tgtform">    ${can('cfgTargets') ? `<div class="row"><button class="btn ghost sm" id="tgtEdit">✏️ ${L('Set KPI targets', 'حدد تارجت الـ KPIs')}</button></div>` : ''}
     ${tgtOpen ? `<form id="fTgt" class="row" style="margin-top:12px">${[['adt', 'ADT', 1], ['apt', 'APT', 0.1], ['rsp', 'RSP', 0.1], ['bsu', 'BSU', 0.01], ['nc', L('Near Care %', 'نير كير %'), 1, true], ['pl', L('Private label %', 'البراند الخاص %'), 0.1, true], ['online', L('Online %', 'الأونلاين %'), 0.1, true]].map(([k, lab, st, pc]) =>
       `<label class="fld">${esc(lab)}<input type="number" name="${k}" step="${st}" min="0" value="${kt[k] == null ? '' : pc ? +(kt[k] * 100).toFixed(2) : kt[k]}" style="width:110px"></label>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}</div>`;
-  // targets first: one gauge card per KPI (ring = achievement, colour = on track / close / behind)
-  const ring = a => { const R = 40, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, a || 0));
-    return `<svg viewBox="0 0 100 100" class="gring"><circle cx="50" cy="50" r="${R}" class="gtrack"/><circle cx="50" cy="50" r="${R}" class="gval" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle">${pf(a, 0)}</text></svg>`; };
-  const SUMK = { net: tTot, cash: tCash, ins: tIns, was: tWas };
-  const gcard = ([k, lab]) => { const x = TG[k], full = SUMK[k];
-    if (!x) return `<div class="gcard none"><span class="glab"><bdi>${esc(lab)}</bdi></span><small>${L('No target set', 'مفيش تارجت متحدد')}</small></div>`;
-    if (k === 'ads') return `<div class="gcard tonly"><span class="glab"><bdi>${esc(lab)}</bdi></span><div class="tval"><small>${L('Target per day', 'التارجت في اليوم')}</small><b>${x.fmt(x.t)}</b></div></div>`;
-    return `<div class="gcard tonly"><span class="glab"><bdi>${esc(lab)}</bdi></span><div class="tval"><small>${L('Month target', 'تارجت الشهر')}</small><b>${full && full.target_full ? nf(full.target_full) : '—'}</b></div><div class="tval mtd"><small><em class="per per-mtd">MTD</em> ${L('target', 'تارجت')}</small><b>${x.fmt(x.t)}</b></div></div>`; };
-  const tgtTable = `<section class="card tgtcard"><h2><span>🎯 ${L('Targets', 'التارجت')}</span><small>${scopeLabel()}</small></h2>
-    ${ym ? '' : `<p class="note">⚠️ ${L('Pick a month to compare with the sales targets.', 'اختار شهر عشان المقارنة بتارجت المبيعات.')}</p>`}
-    <div class="ggrid sales">${TGL.slice(0, 5).map((r, i) => gcard([r[0], KL(['Total', 'Cash', 'Insurance', 'Wasfaty', 'Avg/day'][i])])).join('')}</div>
-    <details class="infonote"><summary>ⓘ ${L('How it is calculated', 'إزاي بتتحسب')}</summary><p class="note">${L('Targets from the company target file. MTD target = month target × days passed ÷ days in month; the achievement is in the KPI cards below. Avg/day target = month target ÷ days in month. Cash includes online. The other KPIs below are actuals, not targets.', 'التارجت من ملف تارجت الشركة. تارجت الـ MTD = تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر، والتحقيق في كروت المؤشرات تحت. تارجت Avg/day = تارجت الشهر ÷ أيام الشهر. الكاش شامل الأونلاين. باقي المؤشرات تحت هي حقايق (الفعلي) مش تارجت.')}</p></details>
-</section>`;
   const tiles = `<div class="kpis big">
     ${kpiTile(L('Total sales', 'إجمالي المبيعات'), nf(K.net) + gr('net'), tTot ? `${L('Month target', 'تارجت الشهر')} ${nf(tTot.target_full)} · ${L('to date', 'لحد النهارده')}` : `${nf(K.days)} ${L('working days', 'يوم شغل')}`)}
     ${kpiTile(L('Cash (incl. online)', 'الكاش (شامل الأونلاين)'), nf(K.cash + K.online), tCash ? `${L('Month target', 'تارجت الشهر')} ${nf(tCash.target_full)}` : '')}
@@ -1015,42 +997,29 @@ function branch() {
       const g = a / b - 1; return `<b dir="ltr" class="${g >= 0 ? 'up' : 'dn'}">${g >= 0 ? '▲' : '▼'} ${pf(Math.abs(g), 1)}</b>`; };
     const lyNote = !P.ly && !P.lyy ? `<details class="infonote"><summary>ⓘ ${L('About LYGR%', 'عن LYGR%')}</summary><p class="note">${L('LYGR% needs last year’s data: the branch opened on 7 May 2026, so it starts showing from May 2027.', 'LYGR% محتاج بيانات السنة اللي فاتت: الفرع فتح ٧ مايو ٢٠٢٦، فهيبدأ يظهر من مايو ٢٠٢٧.')}</p></details>` : '';
     const qN = Math.floor((mm - 1) / 3) + 1;
-    // KPI cards named by period (Total Sales MTD / YTD …), each with its growth vs last month (LMGR%) and last year (LYGR%)
-    const chip = (lab, a, b, d) => `<span class="gchip"><i dir="ltr">${lab}</i>${grw(a, b, d)}</span>`;
-    const TK = { adt: 'adt', apt: 'apt', rsp: 'rsp', bsu: 'bsu', plShare: 'pl', onlineShare: 'online', ncRate: 'nc' };
-    const kc = (name, per, kk, d, cur, lm, ly, extra = '', tgx = null) => { const v = val(cur, kk), g = val(lm, kk);   // these KPIs are actuals (facts), not targets (Dr Ali)
-      const tone = tgx ? (tgx.a >= 1 ? 'ok' : 'warn') : lm && g ? (d === 'p' ? (v >= g ? 'ok' : 'warn') : (v / g >= 1 ? 'ok' : 'warn')) : '';
-      const tline = tgx ? `<div class="tgl"><span>${per === 'QTD' ? L('of quarter target', 'من تارجت الربع') : L('of MTD target', 'من تارجت الـ MTD')}</span><b class="${tgx.a >= 1 ? 'up' : 'dn'}">${pf(tgx.a, 0)}</b></div><div class="bar ${tgx.a >= 1 ? 'ok' : 'warn'}"><i style="width:${Math.min(100, (tgx.a || 0) * 100)}%"></i></div>` : '';
-      return `<div class="kpi pk ${tone}"><span><bdi>${esc(KL(name))} <em class="per per-${per.toLowerCase()}">${per}</em></bdi></span><b>${fmtV(v, d)}</b>
-        <div class="gchips">${lm !== undefined ? chip('LMGR%', v, g, d) : ''}${ly ? chip('LYGR%', v, val(ly, kk), d) : ''}</div>${tline}${extra ? `<small>${extra}</small>` : ''}</div>`; };
     const SALES = [['Total', 'net'], ['Cash', 'cashAll'], ['Insurance', 'ins'], ['Wasfaty', 'was']];
-    const RAT = [['ADT', 'adt', 0], ['APT', 'apt', 1], ['RSP', 'rsp', 1], ['BSU', 'bsu', 2], ['PL %', 'plShare', 'p'], ['Online %', 'onlineShare', 'p'], ['Near Care %', 'ncRate', 'p']];
-    // QTD ACH: quarter to date vs the quarter target (past months of the quarter = full target, this month = target to date)
+    // name, what it means, the last months as a small line, the value and its growth
+    const PK = [['ads', 'ADS', L('sales per day', 'مبيعات اليوم'), 0], ['adt', 'ADT', L('invoices per day', 'فواتير اليوم'), 0], ['apt', 'APT', L('average cash invoice', 'متوسط فاتورة الكاش'), 1], ['rsp', 'RSP', L('average price per unit', 'متوسط سعر الوحدة'), 1], ['bsu', 'BSU', L('units per cash invoice', 'وحدات فاتورة الكاش'), 2],
+      ['plShare', KL('PL %'), L('of all sales', 'من كل المبيعات'), 'p'], ['onlineShare', KL('Online %'), L('of all sales', 'من كل المبيعات'), 'p'], ['ncRate', KL('Near Care %'), L('one Rx per pharmacist-day = 100%', 'روشتة لكل يوم صيدلي = 100%'), 'p']];
+    const mons = [...new Set(kd.map(r => dstr(r).slice(0, 7)))].filter(m => m <= ym).sort().slice(-6).map(m => agg(`${m}-01`, m === ym ? endD : `${m}-31`));
+    const krow = ([kk, n, sub, d]) => `<div class="krw"><div><b><bdi>${esc(n)}</bdi></b><small>${esc(sub)}</small></div>${spark(mons.map(k => val(k, kk)))}<div class="kv"><b><bdi>${fmtV(val(P.mtd, kk), d)}</bdi></b>${P.lm ? `<small>${grw(val(P.mtd, kk), val(P.lm, kk), d)}</small>` : ''}${P.ly ? `<small>LYGR% ${grw(val(P.mtd, kk), val(P.ly, kk), d)}</small>` : ''}</div></div>`;
+    // quarter to date vs the quarter target (past months of the quarter = full target, this month = target to date)
     const qMs = [0, 1, 2].map(i => `${yy}-${pad(Math.floor((mm - 1) / 3) * 3 + 1 + i)}`).filter(m => m <= ym);
     const qT = names => { if (one) return null; const rs = qMs.map(m => (DS.targets || []).find(r => r.month === m && names.includes(r.type))); if (rs.some(r => !r)) return null;
       return rs.reduce((a, r) => a + (r.month === ym ? (ym === curM ? r.target_to_date : r.target_full) : r.target_full), 0); };
-    const QT = [['Total', 'net', ['الإجمالي', 'Total']], ['Cash', 'cashAll', ['كاش', 'Cash']], ['Insurance', 'ins', ['تأمين', 'Insurance']], ['Wasfaty', 'was', ['وصفتي', 'Wasfaty']]];
-    const ka = (...a) => a;
-    const grp = list => `<div class="kpis big pkg">${list.map(a => kc(...a)).join('')}</div>`;
-    const qRow = one ? '' : `<h3 class="pkh">QTD ACH · ${L(`quarter ${qN} to date vs the quarter target`, `الربع ${qN} لحد النهارده مقارنة بتارجت الربع`)}</h3>
-      ${grp(QT.map(([n, kk, nm]) => { const t = qT(nm), v = val(P.qtd, kk);
-        return ka(n, 'QTD', kk, 0, P.qtd, undefined, P.lyq, t ? `🎯 <bdi>${nf(t)}</bdi>` : L('Quarter target incomplete', 'تارجت الربع ناقص'), t ? { t, a: v / t, fmt: x => nf(x) } : null); }))}`;
-    perCard = `<section class="card pcmp"><h2><span>📊 ${L('KPIs', 'المؤشرات')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2>
-      <h3 class="pkh">${L('Achievement · month to date', 'التحقيق · من أول الشهر')}</h3>
-      ${grp([['Total', 'net', 'net'], ['Cash', 'cashAll', 'cash'], ['Insurance', 'ins', 'ins'], ['Wasfaty', 'was', 'was'], ['Avg/day', 'ads', 'ads']].map(([n, kk, tk]) => { const x = TG[tk], v = val(P.mtd, kk), df = x ? v - x.t : null;
-        return ka(n, 'MTD', kk, 0, P.mtd, P.lm, P.ly, '', x && { ...x, a: x.t ? v / x.t : null }); }))}
-      ${qRow}
-      <h3 class="pkh">${L('Sales · year to date', 'المبيعات · من أول السنة')}</h3>
-      ${grp(SALES.map(([n, kk]) => ka(n, 'YTD', kk, 0, P.ytd, undefined, P.lyy)))}
-      <h3 class="pkh">${L('Performance KPIs', 'مؤشرات الأداء')}</h3>
-      ${grp(RAT.map(([n, kk, d]) => ka(n, 'MTD', kk, d, P.mtd, P.lm, P.ly)))}
-      <details class="gloss"><summary>📖 ${L('What do these mean?', 'معنى المصطلحات')}</summary><dl>
+    const NMS = { net: ['الإجمالي', 'Total'], cashAll: ['كاش', 'Cash'], ins: ['تأمين', 'Insurance'], was: ['وصفتي', 'Wasfaty'] }, fullT = { net: tTot, cashAll: tCash, ins: tIns, was: tWas };
+    const perTable = `<section class="card"><h2><span>${L('Month, quarter and year', 'الشهر والربع والسنة')}</span><small>${esc(L(`to ${endD}`, `لحد ${endD}`))}</small></h2><div class="scroll"><table class="ptbl"><thead><tr><th></th><th class="num">${L('Month target', 'تارجت الشهر')}</th><th class="num">${L(`Quarter ${qN}`, `الربع ${qN}`)}</th><th class="num">${L('of its target', 'من تارجته')}</th><th class="num">${L('Year', 'السنة')}</th></tr></thead><tbody>
+      ${SALES.map(([n, kk]) => { const q = qT(NMS[kk]), v = val(P.qtd, kk), a = q ? v / q : null, f = fullT[kk]; return `<tr><td>${esc(KL(n))}</td><td class="num">${f ? nf(f.target_full) : '—'}</td><td class="num">${fmtV(v, 0)}</td><td class="num"><b class="${a == null ? '' : a >= 1 ? 'up' : 'dn'}">${a == null ? '—' : pf(a, 0)}</b></td><td class="num">${fmtV(val(P.ytd, kk), 0)}${P.lyy ? `<br><small>${grw(val(P.ytd, kk), val(P.lyy, kk), 0)}</small>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+      <details class="infonote"><summary>ⓘ ${L('How it is calculated', 'إزاي بتتحسب')}</summary><p class="note">${L('Targets come from the company target file. Target to date = month target × days passed ÷ days in the month. Cash includes online.', 'التارجت من ملف تارجت الشركة. تارجت لحد النهارده = تارجت الشهر × الأيام اللي عدت ÷ أيام الشهر. الكاش شامل الأونلاين.')}</p></details></section>`;
+    perCard = `<section class="card pcmp"><h2><span>${L('KPIs', 'المؤشرات')}</span><small class="ln">${L('growth vs the same days of last month', 'النمو عن نفس أيام الشهر اللي فات')}</small></h2>
+      <div class="krows">${PK.map(krow).join('')}</div>
+      <details class="gloss"><summary>${L('What do these mean?', 'معنى المصطلحات')}</summary><dl>
         <dt dir="ltr">MTD</dt><dd>${L('Month to date: from the 1st of the month to the last day with data.', 'Month to date: من أول الشهر لحد آخر يوم فيه بيانات.')}</dd>
         <dt dir="ltr">QTD</dt><dd>${L('Quarter to date: from the start of the quarter (Jan, Apr, Jul, Oct) to the same day.', 'Quarter to date: من أول الربع (يناير، أبريل، يوليو، أكتوبر) لحد نفس اليوم.')}</dd>
         <dt dir="ltr">YTD</dt><dd>${L('Year to date: from 1 January to the same day (for 2026 the branch starts on 7 May).', 'Year to date: من أول يناير لحد نفس اليوم (في ٢٠٢٦ الفرع بيبدأ من ٧ مايو).')}</dd>
         <dt dir="ltr">LMGR%</dt><dd>${L('Last-month growth: MTD vs the same days of last month (1st to the same day number).', 'Last month growth: الـ MTD مقارنة بنفس الأيام من الشهر اللي فات (من ١ لنفس رقم اليوم).')}</dd>
         <dt dir="ltr">LYGR%</dt><dd>${L('Last-year growth: the same period vs the same dates last year.', 'Last year growth: نفس الفترة مقارنة بنفس التواريخ السنة اللي فاتت.')}</dd>
-        <dt dir="ltr">pt</dt><dd>${L('For percentage KPIs the change is in points (4.0% → 4.5% = ▲ 0.5 pt).', 'في الـ KPIs اللي هي نسبة، التغيير بالنقط (٤٫٠٪ ← ٤٫٥٪ = ▲ 0.5 pt).')}</dd></dl></details>${lyNote}</section>`;
+        <dt dir="ltr">pt</dt><dd>${L('For percentage KPIs the change is in points (4.0% → 4.5% = ▲ 0.5 pt).', 'في الـ KPIs اللي هي نسبة، التغيير بالنقط (٤٫٠٪ ← ٤٫٥٪ = ▲ 0.5 pt).')}</dd></dl></details>${lyNote}</section>${perTable}`;
   }
   // analysis sentences (rule-based, like the supervisor's daily message)
   const types = [{ n: L('Cash', 'كاش'), v: K.cash }, { n: L('Insurance', 'تأمين'), v: K.ins }, { n: L('Wasfaty', 'وصفتي'), v: K.was }, { n: L('Online', 'أونلاين'), v: K.online }];
@@ -1077,9 +1046,9 @@ function branch() {
     if (K.plShare != null && prevK.plShare != null && Math.abs(K.plShare - prevK.plShare) >= 0.005) put_(K.plShare > prevK.plShare, L(`Private label ${pf(prevK.plShare, 1)} → ${pf(K.plShare, 1)} of sales.`, `البراند الخاص من ${pf(prevK.plShare, 1)} لـ ${pf(K.plShare, 1)} من المبيعات.`));
   }
   if (K.ncRate != null) put_(K.ncRate >= 1, L(`Near Care: ${nf(K.ncRate, 2)} prescriptions per pharmacist-day (target 1).`, `نير كير: ${nf(K.ncRate, 2)} روشتة لكل يوم صيدلي (التارجت ١).`));
-  const swDash = (SW.s.length || SW.w.length) ? `<section class="card insight"><h2><span>⚖️ ${L('Strengths and weaknesses', 'نقاط القوة والضعف')}</span><small>${prevK ? L('vs the same days of last month', 'مقارنة بنفس أيام الشهر اللي فات') : scopeLabel()} · ${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2>
-    <div class="swg"><div class="sw ok"><h3>✅ ${L('Strengths', 'نقاط القوة')}</h3>${SW.s.length ? `<ul>${SW.s.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div>
-    <div class="sw warn"><h3>⚠️ ${L('Weaknesses', 'نقاط الضعف')}</h3>${SW.w.length ? `<ul>${SW.w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div></div>
+  const swDash = (SW.s.length || SW.w.length) ? `<section class="card insight"><h2><span>${L('Strengths and weaknesses', 'نقاط القوة والضعف')}</span><small>${prevK ? L('vs the same days of last month', 'مقارنة بنفس أيام الشهر اللي فات') : scopeLabel()} · ${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2>
+    <div class="swg"><div class="sw ok"><h3>${L('Strengths', 'نقاط القوة')}</h3>${SW.s.length ? `<ul>${SW.s.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div>
+    <div class="sw warn"><h3>${L('Weaknesses', 'نقاط الضعف')}</h3>${SW.w.length ? `<ul>${SW.w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div></div>
     <p class="note">${L('Growth shown only when it moves 3% or more. Category detail further down.', 'النمو بيظهر بس لما يتحرك ٣٪ أو أكتر. تفاصيل الكاتيجوريز تحت.')} <button type="button" class="linkbtn" data-goto="cats">${L('Categories', 'الكاتيجوريز')} ↓</button></p></section>` : '';
   // cumulative vs target, daily bars, monthly trends
   const byDate = {}; for (const r of rows) { const d = dstr(r), o = byDate[d] = byDate[d] || { cash: 0, ins: 0, was: 0, online: 0, net: 0 }; o.cash += r.cash; o.ins += r.ins; o.was += r.was; o.online += r.online; o.net += r.net; }
@@ -1096,9 +1065,9 @@ function branch() {
   const trPick = `<div class="trpick"><label class="fld">${L('From', 'من')}<select id="trFrom">${mOpt(tF)}</select></label><label class="fld">${L('To', 'إلى')}<select id="trTo">${mOpt(tT)}</select></label></div>`;
   const chN = types.map(t => t.n);
   const pay = {}; for (const r of DS.payments || []) { const d = dstr(r); if (!d.startsWith(F.year) || (F.month !== 'all' && d.slice(5, 7) !== F.month)) continue; const m = d.slice(0, 7), o = pay[m] = pay[m] || [0, 0, 0, 0]; o[0] += r.cash || 0; o[1] += r.cards || 0; o[2] += r.online || 0; o[3] += r.on_account || 0; }
-  const hrs = DS.hours || [], hMax = Math.max(1, ...hrs.map(r => r.avg_net || 0)), wdays = [...new Map(hrs.map(r => [r.order, r.weekday])).entries()].sort((a, b) => a[0] - b[0]), CW = 42;
-  const heat = `<svg viewBox="0 0 ${64 + 24 * CW} ${wdays.length * 26 + 26}" class="chart" role="img">${wdays.map(([o, wd], i) => `<text x="58" y="${i * 26 + 16}" class="ax" text-anchor="end">${esc(wd)}</text>` + [...Array(24)].map((_, hh) => { const r = hrs.find(z => z.order === o && z.hour === hh) || {}; const v = r.avg_net || 0;
-      return `<rect x="${64 + hh * CW}" y="${i * 26}" width="${CW - 3}" height="23" rx="5" fill="#2DA8E3" fill-opacity="${v ? (0.08 + 0.92 * v / hMax).toFixed(2) : 0.03}"><title>${esc(wd)} ${hh}:00 · ${nf(v)}</title></rect>`; }).join('')).join('')}${[0, 6, 12, 18, 23].map(hh => `<text x="${64 + hh * CW + CW / 2}" y="${wdays.length * 26 + 16}" class="ax" text-anchor="middle">${hh}</text>`).join('')}</svg>`;
+  const hrs = DS.hours || [], hMax = Math.max(1, ...hrs.map(r => r.avg_net || 0)), wdays = [...new Map(hrs.map(r => [r.order, r.weekday])).entries()].sort((a, b) => a[0] - b[0]), CW = narrow() ? 12 : 42, LW = narrow() ? 52 : 64, wdS = w => narrow() && !AR() ? String(w).slice(0, 3) : w;
+  const heat = `<svg viewBox="0 0 ${LW + 24 * CW} ${wdays.length * 26 + 26}" class="chart" role="img" dir="ltr">${wdays.map(([o, wd], i) => `<text x="${LW - 6}" y="${i * 26 + 16}" class="ax" text-anchor="end">${esc(wdS(wd))}</text>` + [...Array(24)].map((_, hh) => { const r = hrs.find(z => z.order === o && z.hour === hh) || {}; const v = r.avg_net || 0;
+      return `<rect x="${LW + hh * CW}" y="${i * 26}" width="${CW - (narrow() ? 2 : 3)}" height="23" rx="${narrow() ? 3 : 5}" fill="var(--c1)" fill-opacity="${v ? (0.08 + 0.92 * v / hMax).toFixed(2) : 0.03}"><title>${esc(wd)} ${hh}:00 · ${nf(v)}</title></rect>`; }).join('')).join('')}${[0, 6, 12, 18, 23].map(hh => `<text x="${LW + hh * CW + CW / 2}" y="${wdays.length * 26 + 16}" class="ax" text-anchor="middle">${hh}</text>`).join('')}</svg>`;
   const branchWide = one ? `<small>${L('whole branch', 'الفرع كله')}</small>` : '';
   // RSP analysis (rule-based): RSP = cash net / units, so it moves with price mix; APT = RSP x BSU tells what drove the basket
   const rspNote = (() => { const xs = mk.filter(x => x.k.rsp != null); if (xs.length < 2) return '';
@@ -1113,37 +1082,36 @@ function branch() {
       · <bdi dir="ltr">APT <span class="${ga >= 0 ? 'up' : 'dn'}">${arrow(ga)}</span></bdi> · <bdi dir="ltr">BSU <span class="${gb >= 0 ? 'up' : 'dn'}">${arrow(gb)}</span></bdi><br>
       ${esc(why)} ${L('Best month', 'أعلى شهر')}: ${esc(mn(best.m))} <bdi>${nf(best.k.rsp, 1)}</bdi> · ${L('year average', 'متوسط السنة')} <bdi>${nf(avg, 1)}</bdi>.
       <small class="note">${L('RSP = cash net ÷ units sold (returns included). APT = RSP × BSU.', 'RSP = صافي الكاش ÷ الوحدات المباعة (بالمرتجع). APT = RSP × BSU.')}</small></div>`; })();
-  const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${trendChart(mk.map(x => ({ x: multiY ? MON(x.m, ar).replace(/\s*20(\d\d)$/, ' $1') : MON(x.m, ar).replace(/\s*\d+$/, ''), m: x.m, v: x.k[k] })), d)}</div>`;
-  return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
-  ${tgtTable}
+  const trend = (k, lab, d) => `<div><div class="tl"><span>${lab}</span><b>${nf(mk.length ? mk[mk.length - 1].k[k] : null, d)}</b></div>${trendChart(mk.map(x => ({ x: multiY ? MON(x.m, ar).replace(/\s*20(\d\d)$/, ' $1') : MON(x.m, ar).replace(/\s*\d+$/, ''), m: x.m, v: x.k[k] })).filter(p => p.v != null), d)}</div>`;
+  const g0 = prevK && prevK.net ? K.net / prevK.net - 1 : null, ach = tTot && tTot.target_to_date ? K.net / tTot.target_to_date : null, dShow = dates.slice(-31), dayT = tTot && dim ? tTot.target_full / dim : 0;
+  const big = band({ lab: one ? L(`SAR, ${whoNames()}`, `ريال، ${whoNames()}`) : L('SAR sales', 'ريال مبيعات') + ' · ' + scopeLabel(), v: nf(K.net), lab2: ach != null ? L('of target to date', 'من تارجت لحد النهارده') : L('SAR per day', 'ريال في اليوم'), v2: ach != null ? pf(ach, 0) : nf(K.ads),
+    note: g0 == null ? '' : `${g0 >= 0 ? '▲' : '▼'} ${pf(Math.abs(g0), 0)} ${L('vs last month', 'عن الشهر اللي فات')}`, ok: g0 >= 0 });
+  const achRows = [[L('Total', 'الإجمالي'), TG.net, 'var(--acc)'], [L('Cash', 'كاش'), TG.cash, SER[0]], [L('Insurance', 'تأمين'), TG.ins, SER[1]], [L('Wasfaty', 'وصفتي'), TG.was, SER[2]]].filter(x => x[1] && x[1].t);
+  return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`, big) + bar + `
+  ${achRows.length ? `<section class="card"><h2><span>${L('Achievement by sales type', 'التحقيق حسب نوع البيع')}</span><small class="ln">${L('line = 100% of target to date', 'الخط = 100% من تارجت لحد النهارده')}</small></h2>
+      ${hbars(achRows.map(([n, x, c]) => ({ n, v: x.a, c, s: nf(x.act) })), { marker: 1, fmt: v => pf(v, 0), max: Math.max(1.25, ...achRows.map(x => x[1].a || 0)) })}
+      ${prosp ? `<p class="note">${L('At the current daily sales the month closes at', 'بالمعدل الحالي الشهر هيقفل على')} <b>${pf(prosp, 0)}</b> ${L('of target', 'من التارجت')}</p>` : ''}</section>` : ym && !one ? '' : `<p class="note">${one ? L('Sales targets are for the whole branch, not per pharmacist.', 'تارجت المبيعات للفرع كله، مش لكل صيدلي.') : L('Pick a month to compare with the sales targets.', 'اختار شهر عشان المقارنة بتارجت المبيعات.')}</p>`}
+  <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 31 days', 'المبيعات اليومية، آخر 31 يوم')}</span></h2>
+    ${dayBars(dShow.map(d => ({ d, v: byDate[d].net, t: [['cash', 0], ['ins', 1], ['was', 2], ['online', 3]].filter(([k]) => byDate[d][k]).map(([k, i]) => `${chN[i]} ${nf(byDate[d][k])}`).join(L(', ', '، ')) })), dayT)}</section>
+  <section class="card"><h2><span>${L('Where sales come from', 'المبيعات جاية منين')}</span></h2>${shareBar(types)}</section>
   ${perCard || `<section class="card"><h2><span>${L('Branch KPIs', 'KPIs الفرع')}</span><small>${scopeLabel()}</small></h2>${tiles}</section>`}
   ${swDash}
-  <section class="card insight"><h2><span>🧭 ${L('Performance analysis', 'تحليل الأداء')}</span><small>${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>
-  <section class="grid2">
-    <div class="card"><h2>${L('Sales types share', 'نسبة أنواع البيع')}</h2>${donut(types, kfmt(K.net), L('total', 'الإجمالي'))}</div>
-    <div class="card"><h2>${L('Division share', 'نسبة الأقسام (Division)')}</h2>${donut(divs, topDiv.n, L('largest', 'الأكبر'))}</div>
-  </section>
+  <section class="card insight"><h2><span>${L('Performance analysis', 'تحليل الأداء')}</span><small>${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>
+  <section class="card"><h2><span>${L('Division share', 'نسبة الأقسام (Division)')}</span></h2>${partBars(divs)}</section>
   ${catsSection(kd)}
-  ${tg.length ? `<section class="grid2">
-    <div class="card"><h2><span>${L('Achievement by sales type', 'التحقيق حسب نوع البيع')}</span><small>${L('vs target to date · line = 100%', 'مقابل تارجت لحد النهارده · الخط = 100%')}</small></h2>
-      ${hbars(tg.map(r => ({ n: tv(r.type), v: r.achievement })), { marker: 1, fmt: v => pf(v, 0), cls: r => r.v >= 1 ? 'ok' : 'warn', max: Math.max(1.3, ...tg.map(r => r.achievement || 0) ) * 1.05 })}
-      ${prosp ? `<p class="note">${L('Prospected month achievement at the current ADS', 'التحقيق المتوقع للشهر بالـ ADS الحالي')}: <b>${pf(prosp, 0)}</b></p>` : ''}</div>
-    <div class="card"><h2><span>${L('Month vs target', 'الشهر مقابل التارجت')}</span><small>${L('cumulative', 'تراكمي')}</small></h2>
-      ${lineChart([{ name: L('Target pace', 'مسار التارجت'), color: 'var(--mut)', dash: true, pts: pace }, { name: L('Sales', 'المبيعات'), color: SER[0], pts: cum }], { xMax: dim })}
-      ${legend([[L('Sales, cumulative', 'المبيعات تراكمي'), SER[0]], [L('Target pace', 'مسار التارجت'), 'var(--mut)', true]])}</div>
-  </section>` : ''}
-  <section class="card"><h2><span>${ym ? L('Daily sales', 'المبيعات اليومية') : L('Daily sales, last 30 days', 'المبيعات اليومية آخر 30 يوم')}</span><small>${scopeLabel()}</small></h2>
-    ${barChart(dates.slice(-31).map(d => ({ x: d.slice(8), label: d, vals: [byDate[d].cash, byDate[d].ins, byDate[d].was, byDate[d].online] })), chN, { xEvery: 3, W: 1100, h: 260 })}${legend(chN.map((n, i) => [n, SER[i]]))}</section>
-  <section class="card"><h2><span>📈 Trend</span><small>${nf(selM.length)} ${L('months', 'شهور')}${one ? ' · ' + esc(whoNames()) : ''}</small></h2>
+  ${tg.length ? `<section class="card"><h2><span>${L('Month vs target', 'الشهر مقابل التارجت')}</span><small>${L('cumulative', 'تراكمي')}</small></h2>
+      ${lineChart([{ name: L('Target pace', 'مسار التارجت'), color: 'var(--mut)', dash: true, pts: pace }, { name: L('Sales', 'المبيعات'), color: 'var(--acc)', pts: cum }], { xMax: dim })}
+      ${legend([[L('Sales, cumulative', 'المبيعات تراكمي'), 'var(--acc)'], [L('Target pace', 'مسار التارجت'), 'var(--mut)', true]])}</section>` : ''}
+  <section class="card"><h2><span>${L('Trend', 'الاتجاه')}</span><small>${nf(selM.length)} ${L('months', 'شهور')}${one ? ' · ' + esc(whoNames()) : ''}</small></h2>
     ${trPick}${!mk.length ? `<p class="empty">${L('“From” must be before “To”.', '«من» لازم تبقى قبل «إلى».')}</p>` : ''}
     <div class="trends">${trend('ads', 'ADS', 0)}${trend('adt', 'ADT', 0)}${trend('apt', 'APT', 1)}${trend('rsp', 'RSP', 1)}${trend('bsu', 'BSU', 2)}</div>${rspNote}</section>
   <section class="grid2">
-    <div class="card"><h2><span>${L('Payment methods', 'طرق الدفع')}</span>${branchWide}</h2>
+    <section class="card"><h2><span>${L('Payment methods', 'طرق الدفع')}</span>${branchWide}</h2>
       ${(() => { const t = [0, 0, 0, 0]; for (const m in pay) pay[m].forEach((v, i) => t[i] += v || 0);
-        return t.some(Boolean) ? donut([{ n: L('Cash', 'كاش'), v: t[0] }, { n: L('Cards (mada / Visa)', 'شبكة (مدى / فيزا)'), v: t[1] }, { n: L('Online', 'أونلاين'), v: t[2] }, { n: L('On account', 'على الحساب'), v: t[3] }], pf(t[1] / (t.reduce((a, b) => a + b, 0) || 1), 0), L('by card', 'بالشبكة')) : `<p class="note">—</p>`; })()}</div>
-    <div class="card"><h2><span>${L('Average invoice by month', 'متوسط الفاتورة شهر بشهر')}</span><small>APT · RSP</small></h2>
-      ${lineChart([{ name: 'APT', color: SER[0], pts: mk.map((x, i) => [i + 1, x.k.apt || 0]) }, { name: 'RSP', color: SER[1], pts: mk.map((x, i) => [i + 1, x.k.rsp || 0]) }], { xMax: Math.max(2, mk.length), xLab: i => mk[i - 1] ? MON(mk[i - 1].m, ar) : '' })}
-      ${legend([['APT', SER[0]], ['RSP', SER[1]]])}</div>
+        return t.some(Boolean) ? partBars([{ n: L('Cash', 'كاش'), v: t[0] }, { n: L('Cards (mada / Visa)', 'شبكة (مدى / فيزا)'), v: t[1] }, { n: L('Online', 'أونلاين'), v: t[2] }, { n: L('On account', 'على الحساب'), v: t[3] }]) : `<p class="note">—</p>`; })()}</section>
+    <section class="card"><h2><span>${L('Average invoice by month', 'متوسط الفاتورة شهر بشهر')}</span><small>APT · RSP</small></h2>
+      ${lineChart([{ name: 'APT', color: SER[0], pts: mk.map((x, i) => [i + 1, x.k.apt]).filter(p => p[1] != null) }, { name: 'RSP', color: SER[1], pts: mk.map((x, i) => [i + 1, x.k.rsp]).filter(p => p[1] != null) }], { xMax: Math.max(2, mk.length), xLab: i => mk[i - 1] ? MON(mk[i - 1].m, ar) : '' })}
+      ${legend([['APT', SER[0]], ['RSP', SER[1]]])}</section>
   </section>
   ${hrs.length ? `<section class="card"><h2><span>${L('Busiest hours', 'أوقات الذروة')}</span>${branchWide || `<small>${L('average sales per hour', 'متوسط المبيعات في الساعة')}</small>`}</h2>${heat}</section>` : ''}`;
 }
@@ -1165,14 +1133,21 @@ function team() {
   const cmp = (k, v) => { const b = TA[k]; if (k === 'days' || v == null || b == null) return ''; const good = v >= b; return `<em class="${good ? 'up' : 'dn'}">${good ? '▲' : '▼'}</em>`; };
   const card = x => `<div class="card pcard${x.p === mine ? ' mine' : ''}"><div class="ph"><div><b>${esc(pname(x.p))}</b><small>${x.p === mine ? L('you', 'إنت') + ' · ' : ''}${pf(B.net ? x.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}</small></div><div class="pv">${nf(x.k.net)}<small>${L('SAR', 'ريال')}</small></div></div>
     <div class="kgrid">${PKPI.map(([k, lab, d]) => `<div><span>${KL(lab)}</span><b>${fmt(k, k === 'nc' ? x.k.nc : x.k[k], d)}${cmp(k === 'nc' ? 'ncDayRate' : k, k === 'nc' ? x.k.ncDayRate : x.k[k])}</b>${k === 'nc' ? `<small>${x.k.ncDays}/${x.k.days} ${L('days', 'يوم')} · ${pf(x.k.ncDayRate, 0)}</small>` : k === 'days' ? '' : `<small>${L('team avg', 'متوسط الفريق')} ${fmt(k, TA[k], d)}</small>`}</div>`).join('')}</div></div>`;
-  const multiples = PKPI.filter(([k]) => k !== 'days').map(([k, lab, d]) => { const kk = k === 'nc' ? 'ncDayRate' : k;
-    return `<div><h3>${KL(lab)}${k === 'nc' ? ` <small>${L('days with a Near Care Rx', 'أيام فيها روشتة نير كير')}</small>` : ''}</h3>${hbars(ppl.map(x => ({ n: pname(x.p), v: x.k[kk] })), { marker: k === 'nc' ? 1 : TA[kk], fmt: v => (k === 'nc' || k === 'plShare') ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d), cls: r => r.v >= (k === 'nc' ? 1 : TA[kk]) ? 'ok' : 'warn' })}</div>`; }).join('');
-  return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`) + bar + `
-  <section class="pcards">${show.map(card).join('')}</section>
-  ${show.length > 1 ? `<section class="card"><h2><span>${L('Side by side', 'مقارنة الفريق')}</span><small>${L('line = average pharmacist (Near Care: every day)', 'الخط = متوسط الصيادلة (نير كير: كل يوم)')}</small></h2><div class="multi">${multiples}</div></section>` : ''}
-  <section class="card"><h2>${L('All KPIs', 'كل المؤشرات')}</h2><div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th><th class="num">${L('Working days', 'أيام العمل')}</th><th class="num">${L('Total', 'التوتال')}</th>${TCH.map(([, en, ar]) => `<th class="num">${L(en, ar)}</th>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([, lab]) => `<th class="num">${KL(lab)}</th>`).join('')}</tr></thead><tbody>
-    ${ppl.map(x => `<tr${x.p === mine ? ' class="today"' : ''}><td>${esc(pname(x.p))}</td><td class="num">${nf(x.k.days)}</td><td class="num">${nf(x.k.net)}</td>${TCH.map(([c]) => `<td class="num">${nf(x.k[c])}</td>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([k, , d]) => `<td class="num">${fmt(k, x.k[k], d)}</td>`).join('')}</tr>`).join('')}
-    <tr class="tot"><td><b>${L('Branch', 'الفرع')}</b></td><td class="num"><b>${nf(B.days)}</b></td><td class="num"><b>${nf(B.net)}</b></td>${TCH.map(([c]) => `<td class="num"><b>${nf(B[c])}</b></td>`).join('')}${PKPI.filter(([k]) => k !== 'days').map(([k, , d]) => `<td class="num"><b>${fmt(k, B[k], d)}</b></td>`).join('')}</tr></tbody></table></div>
+  // one ranked list per KPI: the line is the average pharmacist, bars that reach it are coloured
+  const RN = { ads: L('Sales per day', 'المبيعات في اليوم'), adt: L('Invoices per day', 'الفواتير في اليوم'), apt: L('Average cash invoice', 'متوسط فاتورة الكاش'), rsp: L('Average price per unit', 'متوسط سعر الوحدة'), bsu: L('Units per cash invoice', 'وحدات فاتورة الكاش'), nc: L('Near Care days', 'أيام فيها نير كير'), plShare: L('Private label share', 'نسبة البراند الخاص') };
+  const ranks = PKPI.filter(([k]) => k !== 'days').map(([k, lab, d]) => { const kk = k === 'nc' ? 'ncDayRate' : k, lim = k === 'nc' ? 1 : TA[kk], f = v => k === 'nc' || k === 'plShare' ? pf(v, k === 'nc' ? 0 : 1) : nf(v, d);
+    return `<section class="card"><h2><span>${RN[k]}${/^[A-Z]+$/.test(lab) && k !== 'plShare' ? ` <bdi class="ab">${lab}</bdi>` : ''}</span><small class="ln">${k === 'nc' ? L('line = every day', 'الخط = كل يوم') : `${L('line = team average', 'الخط = متوسط الفريق')} ${f(lim)}`}</small></h2>${hbars(show.map(x => ({ n: pname(x.p), v: x.k[kk] })).sort((a, b) => (b.v || 0) - (a.v || 0)), { marker: lim, fmt: f, max: k === 'nc' ? 1.02 : null, cls: r => r.v != null && r.v >= lim ? 'ok' : 'warn' })}</section>`; }).join('');
+  const me_ = show.length === 1 ? show[0] : show.find(x => x.p === mine), aAds = me_ && TA.ads ? me_.k.ads / TA.ads - 1 : null;
+  const big = me_ ? band({ lab: `${pname(me_.p)} · ${pf(B.net ? me_.k.net / B.net : null, 0)} ${L('of branch sales', 'من مبيعات الفرع')}`, v: nf(me_.k.net), lab2: L('SAR per day', 'ريال في اليوم'), v2: nf(me_.k.ads), note: aAds == null || ppl.length < 2 ? '' : aAds >= 0 ? L('▲ above average', '▲ فوق المتوسط') : L('▼ below average', '▼ تحت المتوسط'), ok: aAds >= 0 })
+    : band({ lab: L('SAR, whole team', 'ريال، الفريق كله'), v: nf(B.net), lab2: L('SAR per day', 'ريال في اليوم'), v2: nf(B.ads) });
+  const cols = show.length ? show : ppl, cell = (v, on, txt) => `<td class="num${on ? ' hi' : ''}">${txt}</td>`, ALL = [['net', L('Sales', 'المبيعات'), 0], ...TCH.map(([c, en, ar]) => [c, L(en, ar), 0])];
+  const table = `<div class="scroll"><table class="ktbl"><thead><tr><th></th>${cols.map(x => `<th class="num${x.p === mine ? ' mine' : ''}">${esc(pname(x.p).replace(/^(Dr\.?|د\.)\s*/, ''))}</th>`).join('')}<th class="num">${L('Branch', 'الفرع')}</th></tr></thead><tbody>
+    <tr><td>${KL('Working Days')}</td>${cols.map(x => cell(0, false, nf(x.k.days))).join('')}<td class="num">${nf(B.days)}</td></tr>
+    ${ALL.map(([k, lab]) => `<tr><td>${lab}</td>${cols.map(x => cell(0, false, nf(x.k[k]))).join('')}<td class="num">${nf(B[k])}</td></tr>`).join('')}
+    ${PKPI.filter(([k]) => k !== 'days').map(([k, lab, d]) => `<tr><td>${KL(lab)}</td>${cols.map(x => { const v = k === 'nc' ? x.k.ncDayRate : x.k[k], a = k === 'nc' ? TA.ncDayRate : TA[k]; return cell(v, cols.length > 1 && v != null && a != null && v >= a, k === 'nc' ? `${nf(x.k.nc)}` : fmt(k, v, d)); }).join('')}<td class="num">${fmt(k, B[k], d)}</td></tr>`).join('')}</tbody></table></div>`;
+  return heroBlock(title, `${scopeLabel()} · ${asOfLine()}`, big) + bar + `
+  ${show.length > 1 ? `<section class="ranks">${ranks}</section>` : show.length ? `<section class="pcards">${show.map(card).join('')}</section>` : ''}
+  <section class="card"><h2><span>${L('All KPIs', 'كل المؤشرات')}</span>${cols.length > 1 ? `<small class="ln">${L('coloured = at or above the team average', 'الملوّن = متوسط الفريق أو أعلى')}</small>` : ''}</h2>${table}
     <p class="note">${L('Same definitions as the daily KPI cards: ADS = all sales ÷ working days, ADT = sales invoices ÷ days, APT / RSP / BSU on cash including cash returns, PL = private label ÷ total sales, Cash excludes Online, Near Care = prescriptions (branch: per pharmacist-day).', 'نفس تعريفات الكارت اليومي: ADS = كل المبيعات ÷ أيام الشغل، ADT = فواتير البيع ÷ الأيام، APT وRSP وBSU على الكاش بالمرتجع، PL = البراند الخاص ÷ إجمالي المبيعات، الكاش من غير الأونلاين، نير كير = عدد الروشتات (للفرع: لكل يوم صيدلي).')}</p></section>`;
 }
 
@@ -1196,9 +1171,9 @@ const grChip = (g, lowerBetter = false) => g == null || !isFinite(g) ? '<span cl
 // Dr Ali 15 Dec: shown INSIDE the dashboard (below the division donut), not as a page of its own; loads cat_kpi lazily
 function catsSection(kd) {
   const title = L('Categories', 'الكاتيجوريز'), ar = AR();
-  if (!need(['cat_kpi'])) return `<section class="card" id="cats"><h2><span>🧩 ${title}</span></h2><div class="skel sk-big"></div></section>`;
+  if (!need(['cat_kpi'])) return `<section class="card" id="cats"><h2><span>${title}</span></h2><div class="skel sk-big"></div></section>`;
   const ck = DS.cat_kpi;
-  if (!ck) return `<section class="card" id="cats"><h2><span>🧩 ${title}</span></h2><p class="note">${L('Press “Update numbers now” once on the Upload files page to build the category numbers.', 'دوس «حدّث الأرقام دلوقتي» مرة من صفحة رفع الملفات عشان أرقام الكاتيجوريز تتبني.')}</p></section>`;
+  if (!ck) return `<section class="card" id="cats"><h2><span>${title}</span></h2><p class="note">${L('Press “Update numbers now” once on the Upload files page to build the category numbers.', 'دوس «حدّث الأرقام دلوقتي» مرة من صفحة رفع الملفات عشان أرقام الكاتيجوريز تتبني.')}</p></section>`;
   const K = kpiAgg(filterRows(kd)), one = fset('who').size > 0;
   const lastDay = kd.reduce((a, r) => dstr(r) > a ? dstr(r) : a, ''), curM = lastDay.slice(0, 7), D = +lastDay.slice(8);
   const ym = F.month === 'all' ? null : `${F.year}-${F.month}`, dim = ym ? new Date(+F.year, +F.month, 0).getDate() : null;
@@ -1218,7 +1193,7 @@ function catsSection(kd) {
   const gOf = (key, f = 'ads') => { const a = kOf(key), b = pOf(key); return a && b && a[f] != null && b[f] ? a[f] / b[f] - 1 : null; };
   const divTabs = `<div class="pal catdiv">${CDIV.map(([id, en, a]) => `<button type="button" data-fseg="cdv" data-fv="${id}" aria-pressed="${id === dv}">${esc(L(en, a))}<small>${kfmt((cur[id] || {}).n || 0)}</small></button>`).join('')}</div>`;
   const DK = kOf(dv);
-  if (!DK || !divN) return `<section class="card" id="cats"><h2><span>🧩 ${title}</span></h2>${divTabs}<p class="note">${L('No sales in this division for the filter.', 'مفيش مبيعات في القسم ده للفلتر ده.')}</p></section>`;
+  if (!DK || !divN) return `<section class="card" id="cats"><h2><span>${title}</span></h2>${divTabs}<p class="note">${L('No sales in this division for the filter.', 'مفيش مبيعات في القسم ده للفلتر ده.')}</p></section>`;
   const keys = Object.keys(cur), cats_ = keys.filter(k => k.split('|').length === 2 && k.startsWith(dv + '|')).sort((a, b) => cur[b].n - cur[a].n);
   const subs = keys.filter(k => k.split('|').length === 3 && k.startsWith(dv + '|')).sort((a, b) => cur[b].n - cur[a].n);
   const cname = k => catName(k.split('|')[1]), sname = k => { const s = k.split('|')[2]; return s === 'Unclassified' ? catName(k.split('|')[1]) : s; };
@@ -1246,9 +1221,9 @@ function catsSection(kd) {
     .forEach(k => O1.push(L(`${esc(sname(k))} is in ${pf(kOf(k).pen, 0)} of invoices with a cash APT of ${nf(kOf(k).apt)} SAR, below most lines: a natural place for one add-on.`, `${esc(sname(k))} موجود في ${pf(kOf(k).pen, 0)} من الفواتير والـ APT كاش ${nf(kOf(k).apt)} ريال، أقل من أغلب البنود: مكان طبيعي لصنف إضافي.`)));
   big.filter(k => kOf(k).was >= 0.4 && kOf(k).share >= 0.1).slice(0, 1)
     .forEach(k => O1.push(L(`${esc(sname(k))} depends on Wasfaty (${pf(kOf(k).was, 0)} of its sales): the Wasfaty follow-up list protects it.`, `${esc(sname(k))} معتمد على وصفتي (${pf(kOf(k).was, 0)} من مبيعاته): متابعة وصفتي هي اللي بتحميه.`)));
-  const lst = (ic, h, xs, cls) => `<div class="sw ${cls}"><h3>${ic} ${h}</h3>${xs.length ? `<ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div>`;
-  const swBlock = `<section class="card insight"><h2><span>🧭 ${L('Categories: strengths and weaknesses', 'الكاتيجوريز: القوة والضعف')}</span><small>${esc(pLab || L('choose one month to compare', 'اختار شهر واحد عشان المقارنة'))} · ${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2>
-    <div class="swg">${lst('✅', L('Strengths', 'نقاط القوة'), S1, 'ok')}${lst('⚠️', L('Weaknesses', 'نقاط الضعف'), W1, 'warn')}${lst('💡', L('Opportunities', 'فرص'), O1, 'op')}</div></section>`;
+  const lst = (h, xs, cls) => `<div class="sw ${cls}"><h3>${h}</h3>${xs.length ? `<ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul>` : `<p class="note">${L('Nothing stands out.', 'مفيش حاجة واضحة.')}</p>`}</div>`;
+  const swBlock = `<section class="card insight"><h2><span>${L('Categories: strengths and weaknesses', 'الكاتيجوريز: القوة والضعف')}</span><small>${esc(pLab || L('choose one month to compare', 'اختار شهر واحد عشان المقارنة'))} · ${L('rules, no AI', 'قواعد ثابتة، من غير AI')}</small></h2>
+    <div class="swg">${lst(L('Strengths', 'نقاط القوة'), S1, 'ok')}${lst(L('Weaknesses', 'نقاط الضعف'), W1, 'warn')}${lst(L('Opportunities', 'فرص'), O1, 'op')}</div></section>`;
   // sub-category table: filter by category, sort by any column
   const cf = cats_.includes(F.ccat) ? F.ccat : '';
   const cols = [['ads', L('SAR a day', 'ريال/يوم'), v => nf(v)], ['share', L('Share', 'النسبة'), v => pf(v, 0)], ['g', L('Growth', 'النمو'), null], ['pen', L('In % of invoices', '% من الفواتير'), v => pf(v, 0)],
@@ -1262,10 +1237,10 @@ function catsSection(kd) {
     <tr class="tot"><td><b>${esc(L(CDIV.find(d => d[0] === dv)[1], CDIV.find(d => d[0] === dv)[2]))}</b></td>${cols.map(([c, , f]) => c === 'g' ? (prev ? `<td class="num">${grChip(gOf(dv))}</td>` : '') : `<td class="num"><b>${f(c === 'share' ? 1 : DK[c])}</b></td>`).join('')}</tr></tbody></table></div>
     <p class="note">${L('Growth = sales per working day vs the comparison period. In % of invoices = sales invoices holding at least one item of the line. APT / BSU / RSP = the cash definition (cash invoices including returns), counting only this line’s items. Discount = discount ÷ price before discount. Categories and sub-categories from the company items master.',
       'النمو = المبيعات في يوم الشغل مقارنة بالفترة اللي قبلها. في % من الفواتير = فواتير البيع اللي فيها صنف واحد على الأقل من البند. APT / BSU / RSP = تعريف الكاش (فواتير الكاش بالمرتجع) على أصناف البند بس. الخصم = الخصم ÷ السعر قبل الخصم. الكاتيجوري والساب كاتيجوري من ماستر أصناف الشركة.')}</p></section>`;
-  const head = `<section class="card" id="cats"><h2><span>🧩 ${title}</span><small>${L('the same KPIs for every category', 'نفس المؤشرات لكل كاتيجوري')}</small></h2><div class="cathead">${divTabs}<div class="cdk"><span>${L('Division', 'القسم')}</span><b>${nf(DK.ads)}</b><small>${L('SAR a day', 'ريال في اليوم')} · ${pf(K.net ? divN / K.net : null, 0)} ${one ? L('of the selected pharmacists’ sales', 'من مبيعات الصيادلة المختارين') : L('of branch sales', 'من مبيعات الفرع')}${prev ? ' · ' + esc(pLab) + ' ' + grChip(gOf(dv)) : ''}</small></div></div></section>`;
+  const head = `<section class="card" id="cats"><h2><span>${title}</span><small>${L('the same KPIs for every category', 'نفس المؤشرات لكل كاتيجوري')}</small></h2><div class="cathead">${divTabs}<div class="cdk"><span>${L('Division', 'القسم')}</span><b>${nf(DK.ads)}</b><small>${L('SAR a day', 'ريال في اليوم')} · ${pf(K.net ? divN / K.net : null, 0)} ${one ? L('of the selected pharmacists’ sales', 'من مبيعات الصيادلة المختارين') : L('of branch sales', 'من مبيعات الفرع')}${prev ? ' · ' + esc(pLab) + ' ' + grChip(gOf(dv)) : ''}</small></div></div></section>`;
   const bigC = cats_.filter(k => kOf(k).share >= 0.01), smallC = cats_.filter(k => kOf(k).share < 0.01);
-  const smallNote = smallC.length ? `<p class="note catsmall">${L('Under 1% of the division (in the table below)', 'أقل من ١٪ من القسم (في الجدول تحت)')}: ${smallC.map(k => `${esc(cname(k))} ${nf(kOf(k).ads)}`).join(' · ')}</p>` : '';
-  return head + `<section class="pcards catcards">${bigC.map(card).join('')}</section>` + smallNote + swBlock + tbl;
+  const smallNote = smallC.length ? `<p class="note catsmall" data-tabas="Categories">${L('Under 1% of the division (in the table below)', 'أقل من ١٪ من القسم (في الجدول تحت)')}: ${smallC.map(k => `${esc(cname(k))} ${nf(kOf(k).ads)}`).join(' · ')}</p>` : '';
+  return head + `<section class="pcards catcards" data-tabas="Categories">${bigC.map(card).join('')}</section>` + smallNote + swBlock + tbl;
 }
 
 // ---------- follow-up lists: cash repurchase, Wasfaty refills, insurance chronic refills ----------
@@ -2118,7 +2093,7 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
   const a = e.target.closest && e.target.closest('#qk .qki'); if (a) qkHide(); });
 addEventListener('hashchange', () => qkPush(location.hash.slice(1)));
 window.addEventListener('hashchange', () => { trkExp.clear(); trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
-window.P514 = { need, DS: () => DS, ORDM: () => ORDM, whoK, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState, nm, loc, t, tn, svg, ICON, dayLong, todayStr, isStaff, fmtDT, LANGS, fmtD, pDate };   // helpers for js/daily.js
+window.P514 = { need, band, DS: () => DS, ORDM: () => ORDM, whoK, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState, nm, loc, t, tn, svg, ICON, dayLong, todayStr, isStaff, fmtDT, LANGS, fmtD, pDate };   // helpers for js/daily.js
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));
   if (st === 'ready') { me = S.me(); beat(); } render(); if (st === 'ready') PNote.check(); });

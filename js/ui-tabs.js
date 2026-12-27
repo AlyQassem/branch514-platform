@@ -14,10 +14,10 @@
     ['res', 'نتايج المتابعة', 'Results', R('Follow-up results', 'نتايج المتابعة')],
     ['cfg', 'الإعدادات', 'Settings', null, 1]];
   const G = {
-    branch: [['sum', 'الملخص', 'Summary', R('Targets', 'التارجت', 'KPIs', 'المؤشرات', 'Branch KPIs', 'Performance analysis', 'تحليل الأداء', 'Strengths and weaknesses', 'نقاط القوة والضعف')],
-      ['mix', 'التوزيع', 'Mix', R('Sales types share', 'نسبة أنواع البيع', 'Division share', 'نسبة الأقسام', 'Achievement by sales type', 'التحقيق حسب نوع البيع', 'Categories', 'الكاتيجوريز', 'Sub-categories', 'الساب كاتيجوري', 'Division', 'القسم')],
-      ['sales', 'المبيعات', 'Sales', null, 1],
-      ['team', 'الفريق', 'Team', R('Side by side', 'مقارنة الفريق', 'All KPIs', 'كل المؤشرات')]],
+    branch: [['sum', 'الملخص', 'Summary', R('Achievement by sales type', 'التحقيق حسب نوع البيع', 'Daily sales', 'المبيعات اليومية', 'Where sales come from', 'المبيعات جاية منين', 'KPIs', 'المؤشرات', 'Branch KPIs')],
+      ['an', 'التحليل', 'Analysis', R('Strengths and weaknesses', 'نقاط القوة والضعف', 'Performance analysis', 'تحليل الأداء', 'Month, quarter', 'الشهر والربع')],
+      ['mix', 'الأقسام', 'Divisions', R('Division', 'نسبة الأقسام', 'القسم', 'Categories', 'الكاتيجوريز', 'Sub-categories', 'الساب كاتيجوري')],
+      ['sales', 'الاتجاه', 'Trends', null, 1]],
     cash: TRK, was: TRK, ins: TRK,   // orders has its own tabs; home, numbers, tasks, inv stay as they are
     comp: [['res', 'النتايج', 'Results', null, 1], ['items', 'الأصناف', 'Items', R('Items', 'الأصناف')], ['cfg', 'الإعدادات', 'Settings', R('Competition settings', 'إعدادات المسابقة')]],   // competitions (17 Dec)
     till: [['sh', 'الشيفتات', 'Shifts', null, 1], ['pk', 'التحصيل', 'Pickups', R('Pickups', 'التحصيل')], ['sap', 'الساب والتقرير', 'SAP & report', R('Typed vs SAP', 'المكتوب مقابل', 'Shift report', 'تقرير الشيفتات')]],   // shift cash (23 Dec)
@@ -33,8 +33,9 @@
       ['sys', 'المنصة', 'Platform', R('Backup', 'النسخة الاحتياطية', 'System check', 'فحص المنصة', 'Who is active', 'مين أونلاين')]],
   };
   const main = () => document.querySelector('.app main');
-  const secsOf = m => [...m.querySelectorAll('section.card > h2:first-child, form.card > h2:first-child')].map(h => h.parentElement).filter(s => !s.closest('.ptabs') && !s.hasAttribute('data-notab'));   // data-notab: shows on every tab
-  const text = s => { const h = s.firstElementChild, sp = h.querySelector('span') || h, c = sp.cloneNode(true);
+  const secsOf = m => [...m.querySelectorAll('section.card > h2:first-child, form.card > h2:first-child')].map(h => h.parentElement).concat([...m.querySelectorAll('[data-tabas]')]).filter(s => !s.closest('.ptabs') && !s.hasAttribute('data-notab'));   // data-notab: shows on every tab
+  const text = s => { if (s.dataset.tabas) return s.dataset.tabas;   /* no heading of its own: goes with the named section */
+    const h = s.firstElementChild, sp = h.querySelector('span') || h, c = sp.cloneNode(true);
     c.querySelectorAll('small,button,select,input,.row,.h2ic').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
   let busy = false;
   function build() {

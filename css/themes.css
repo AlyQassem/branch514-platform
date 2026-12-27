@@ -1,8 +1,9 @@
-/* One identity with a day look (ivory) and a night look (midnight). Chosen per user, saved with their profile. */
+/* --c1 to --c4 = cash, insurance, Wasfaty, online on every page (checked for colour-blind readers, day and night); --c0 = below the line.
+   One identity with a day look (ivory) and a night look (midnight). Chosen per user, saved with their profile. */
 :root{--r:18px;--fb:Manrope,'IBM Plex Sans Arabic',sans-serif;--fn:Manrope,'IBM Plex Sans Arabic',sans-serif;--fa:'IBM Plex Sans Arabic',Cairo,sans-serif;--fah:'IBM Plex Sans Arabic',Cairo,sans-serif;--sh:none;--bd:1px solid var(--line)}
-[data-pal=midnight]{color-scheme:dark;--page:#0B1230;--side:#101838;--card:#141D42;--card2:#1A2450;--ink:#EAEEF9;--mut:#A9B4D3;--line:#27325D;
+[data-pal=midnight]{color-scheme:dark;--page:#0B1230;--side:#101838;--card:#141D42;--card2:#1A2450;--track:#222D59;--c1:#3E92D6;--c2:#CF7A28;--c3:#14A588;--c4:#9C6BDD;--c0:#6673A0;--ink:#EAEEF9;--mut:#A9B4D3;--line:#27325D;
  --acc:#4FD1C0;--acc2:#7CC4EF;--hot:#F6B45C;--good:#5BD391;--bad:#FF9A8B;--onacc:#06231F;--soft:#17363F;--wa:#5BD391;--band:#1B2A6B;--hero:var(--band);--logoBg:transparent;--sideInk:var(--ink);--sideMut:var(--mut)}
-[data-pal=ivory]{color-scheme:light;--page:#F3F5F8;--side:#FFFFFF;--card:#FFFFFF;--card2:#F3F5F8;--ink:#0A1440;--mut:#55607F;--line:#DFE4ED;
+[data-pal=ivory]{color-scheme:light;--page:#F3F5F8;--side:#FFFFFF;--card:#FFFFFF;--card2:#F3F5F8;--track:#E6EAF2;--c1:#1F7FC4;--c2:#D47A1E;--c3:#0B9A7F;--c4:#8A4FC7;--c0:#A9B3C7;--ink:#0A1440;--mut:#55607F;--line:#DFE4ED;
  --acc:#0F766E;--acc2:#14618F;--hot:#9A5200;--good:#12703F;--bad:#A93226;--onacc:#fff;--soft:#E3F1EF;--wa:#12703F;--band:#0A1A5C;--hero:var(--band);--logoBg:#040F45;--sideInk:var(--ink);--sideMut:var(--mut)}
 /* Bengali / Hindi scripts for the worker screens */
 [lang=bn] body{font-family:'Noto Sans Bengali',var(--fb)}
