@@ -85,7 +85,7 @@
     if (!c) return P().heroBlock(title, '') + `<section class="card cptop">${chips}</section>`;
     const hero = P().heroBlock(title, D ? L(`Data to ${dlab(D.as_of)}`, `البيانات لحد ${dlab(D.as_of)}`) : '');
     const head = headCard(c, D, chips);
-    if (!D || !D.rows) return hero + head + P().emptyState('📊', L('No competition numbers yet', 'لسه مفيش أرقام للمسابقات'), L('Press “Update numbers now” in Reports once: it collects the sales of every competition item.', 'دوس «حدّث الأرقام دلوقتي» في التقارير مرة: هتجمع مبيعات كل أصناف المسابقات.'), P().can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null) + (canCfg ? cfgForm(c) : '');
+    if (!D || !D.rows) return hero + head + P().emptyState('📊', L('No competition numbers yet', 'لسه مفيش أرقام للمسابقات'), L('Press “Update numbers now” in Upload files once: it collects the sales of every competition item.', 'دوس «حدّث الأرقام دلوقتي» في رفع الملفات مرة: هتجمع مبيعات كل أصناف المسابقات.'), P().can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null) + (canCfg ? cfgForm(c) : '');
     if (!codes(c).length) return hero + head + `<section class="card"><p class="note">⚠️ ${L('This competition has no items yet. Upload its scoring sheet or type the codes in the settings below.', 'المسابقة دي لسه من غير أصناف. ارفع شيت النقاط بتاعها أو اكتب الأكواد في الإعدادات تحت.')}</p></section>` + (canCfg ? cfgForm(c) : '');
     const S = score(c, D); S.stale = isStale(c, D);
     return hero + head + rankCard(c, S) + (c.kind === 'points' ? catCard(c, S) : '') + itemsCard(c, S, D) + (canCfg ? cfgForm(c) : '');
@@ -104,7 +104,7 @@
         ${c.bundle ? `<span class="pill">🧴 ${L('Bundle bonus +2/+3/+4', 'بونص التجميع +2/+3/+4')}</span>` : ''}${c.cust ? `<span class="pill">📱 ${L('Counts only with the customer’s mobile', 'بتتحسب بس لو جوال العميل متسجل')}</span>` : ''}
         ${c.target ? `<span class="pill">🏁 ${L('Target', 'التارجت')} ${nf(c.target)}</span>` : ''}</div>
       ${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
-      ${stale ? `<p class="note">⚠️ ${L('Items or dates changed after the last update: press “Update numbers now” in Reports so the new items are counted.', 'الأصناف أو التواريخ اتغيرت بعد آخر تحديث: دوس «حدّث الأرقام دلوقتي» في التقارير عشان الأصناف الجديدة تتحسب.')}</p>` : ''}
+      ${stale ? `<p class="note">⚠️ ${L('Items or dates changed after the last update: press “Update numbers now” in Upload files so the new items are counted.', 'الأصناف أو التواريخ اتغيرت بعد آخر تحديث: دوس «حدّث الأرقام دلوقتي» في رفع الملفات عشان الأصناف الجديدة تتحسب.')}</p>` : ''}
       <div class="chips">${per_.map(([k, l]) => `<button data-cpper="${k}" aria-pressed="${per === k}">${esc(l)}</button>`).join('')}</div></section>`;
   }
 

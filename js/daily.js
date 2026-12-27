@@ -258,11 +258,11 @@ function dcTeamText(F) {
 
 // ---------- page ----------
 function daily() {
-  const title = P514.L('Daily reports', 'التقارير اليومية');
+  const title = P514.L('Daily cards', 'كروت اليوم');
   if (!P514.need(['daily_cards', 'man_rev'])) return P514.waitBlock(title);
   const D = P514.DS().daily_cards;
   const days = D && typeof D === 'object' ? Object.keys(D).sort().reverse() : [];
-  if (!days.length) return P514.heroBlock(title, '') + window.manrev() + `<section class="card"><p class="note">${P514.L('No cards yet. Open Reports and press “Update numbers now” once; the daily cards are built with the numbers.', 'لسه مفيش كروت. افتح التقارير ودوس «حدّث الأرقام دلوقتي» مرة؛ الكروت اليومية بتتعمل مع الأرقام.')}</p></section>`;
+  if (!days.length) return P514.heroBlock(title, '') + window.manrev() + `<section class="card"><p class="note">${P514.L('No cards yet. Open Reports and press “Update numbers now” once; the daily cards are built with the numbers.', 'لسه مفيش كروت. افتح «رفع الملفات» ودوس «حدّث الأرقام دلوقتي» مرة؛ الكروت اليومية بتتعمل مع الأرقام.')}</p></section>`;
   if (!dcDay || !D[dcDay]) dcDay = days[0];
   const F = D[dcDay];
   const nmOf = p => P514.L(p.name, (DC_AR[p.key] || [p.name])[0]);

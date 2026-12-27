@@ -130,7 +130,7 @@
     const head = `<section class="card" id="imCard"><h2><span>🗂️ ${title}</span>`;
     if (!P().need(['item_master'])) return head + `</h2><div class="skel sk-big"></div></section>`;
     const D = data();
-    if (!D) return head + `</h2><p class="note">${L('Press «Update numbers now» in Reports once to build the item master.', 'دوس «حدّث الأرقام دلوقتي» من التقارير مرة عشان الماستر يتبني.')}</p></section>`;
+    if (!D) return head + `</h2><p class="note">${L('Press «Update numbers now» in Upload files once to build the item master.', 'دوس «حدّث الأرقام دلوقتي» من رفع الملفات مرة عشان الماستر يتبني.')}</p></section>`;
     const d = ds(), sel = (id, cur, all, lab) => `<select id="${id}"><option value="">${esc(lab)}</option>${all.map(v => `<option ${v === cur ? 'selected' : ''} value="${esc(v)}">${esc(v)}</option>`).join('')}</select>`;
     const FLAGS = [['', L('All', 'الكل')], ['list', L('In the list', 'في الليستة')], ['pl', 'Private Label'], ['was', L('Wasfaty list', 'لستة وصفتي')], ['special', L('Special', 'سبيشيال')],
       ['ctrl', L('Controlled', 'مراقب')], ['avalon', 'Avalon'], ['jamjoom', 'Jamjoom'], ['sfda', L('Matched to SFDA', 'مطابق مع الهيئة')], ['nocomp', L('No company yet', 'من غير شركة')], ['review', L('Needs review', 'محتاج مراجعة')], ['better', L('Same-strength alternative in stock with a higher list %', 'ليه بديل بنفس التركيز متوفر ونسبة ليستته أعلى')]];
