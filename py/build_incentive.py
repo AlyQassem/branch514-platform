@@ -1,4 +1,5 @@
 """Incentive page (Dr Ali 27 Dec 2026): what every pharmacist sold in each part of the company's 2026 list and target scheme.
+Checked against the points table of the company portal (27 Dec 2026): insurance target points are on the full price (insg), the 1% covers all Wasfaty sales.
 Only the sales behind the commission are added up here; the rates and the open choices (with or without VAT, Mother & Baby) are
 settings on the page, so a change shows at once. Personal figures: saved through save_incentive() (db/18), each pharmacist reads only their own.
 Usage: python3 -I build_incentive.py "<514 Analysis dir>" <model.pkl> <out dir>   (after build_item_master.py)"""
@@ -33,7 +34,13 @@ L = M["lines"].copy()
 L["code"] = pd.to_numeric(L.material, errors="coerce")
 L = L[L.code.notna() & L.user.notna()].copy()
 L["code"] = L.code.astype(int)
-L["b"] = L.code.map(I.b).fillna("fs")
+L["b"] = L.code.map(I.b)
+# items the master does not know: milk (3xxxxx) and diapers (4xxxxx) by code, medicines by the category of the sales report, the rest front shop
+new, first, cat = L.b.isna(), L.code.astype(str).str[0], L.category.astype(str)
+L.loc[new, "b"] = "fs"
+L.loc[new & ((first == "1") | cat.str.startswith("Medicated OTC")), "b"] = "otc"
+L.loc[new & (cat == "Prescribed"), "b"] = "rx"
+L.loc[new & first.isin(["3", "4"]), "b"] = "mb"
 L["cls"] = L.code.map(I.cls)
 L["inlist"] = L.cls.isin(list("PGSIA"))
 L["wl"] = L.code.map(I.wl).fillna(False).astype(bool)
@@ -78,7 +85,7 @@ for m in sorted(L.m.unique())[-3:]:
         top["e"] = top.v * top.cls.map({"P": .11, "G": .08, "S": .05, "I": .04, "A": .02})
         top = top.sort_values("e", ascending=False).head(10)
         users[str(u)] = {"cash": {b: pair(c[c.b == b], "net_before_vat", "net_v") for b in ["otc", "rx", "mb", "fs"]},
-                         "ins": pair(i, "net_before_vat", "net_v"), "was": pair(w, "net_before_vat", "net_v"),
+                         "ins": pair(i, "net_before_vat", "net_v"), "insg": pair(i, "full", "full_v"), "was": pair(w, "net_before_vat", "net_v"),
                          "wl": pair(w[w.wl], "net_before_vat", "net_v"), "list": lst, "days": int(d.date.dt.normalize().nunique()),
                          "top": [[int(r.code), str(I.name.get(r.code, r.code)), r.cls, round(float(r.q), 1), round(float(r.v), 2)] for r in top.itertuples(index=False) if r.v > 0]}
     months.append({"m": m, "list_ok": m == LIST_MONTH, "done": pd.Period(m, "M").end_time.normalize() <= AS_OF, "gate": gate(m), "users": users})
