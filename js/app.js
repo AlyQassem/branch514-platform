@@ -776,7 +776,7 @@ function stock() {
   return heroBlock(title, asOfLine(), band({ lab: L('items out of stock that sell', 'صنف خلصان وبيتباع'), v: nf(out.items || 0), lab2: L('Money standing still, SAR', 'فلوس واقفة، ريال'), v2: nf(idle), extra: `<small class="ts-s">${L(`Standing still = no sale in 60 days, or stock for over 120 days. ${ok ? `${pf(ok.items / tot, 0)} of the ${nf(tot)} items are healthy.` : ''}`, `الواقف = مااتباعش من 60 يوم، أو رصيده يكفّي أكتر من 120 يوم. ${ok ? `السليم ${pf(ok.items / tot, 0)} من ${nf(tot)} صنف.` : ''}`)}</small>` })) + `
   <section class="card"><h2><span>${L('Stock', 'المخزون')}</span><small>${L('tap a line to see its items', 'دوس على سطر تشوف أصنافه')}</small></h2><div class="stgs">${[...ss].sort((a, b) => ord(a.status) - ord(b.status)).map(row).join('')}</div>
     <h3 class="stk-h">${esc(stName(g || ''))}</h3>
-    <div class="trktools"><input id="stkQ" type="search" value="${esc(stkQ)}" placeholder="${L('Code, item or category', 'الكود أو الصنف أو الكاتيجوري')}" autocomplete="off"><button type="button" class="btn sm ghost" id="stkCsv">${L('Download (Excel / CSV)', 'تحميل (Excel / CSV)')}</button></div>
+    <div class="trktools"><input id="stkQ" type="search" value="${esc(stkQ)}" placeholder="${L('Code, item or category', 'الكود أو الصنف أو الكاتيجوري')}" autocomplete="off">${SCAN.btn('item')}<button type="button" class="btn sm ghost" id="stkCsv">${L('Download (Excel / CSV)', 'تحميل (Excel / CSV)')}</button></div>
     ${full > have ? `<p class="note">${L(`Showing the top ${have} of ${full}. Press “Update numbers now” once to get all of them.`, `ظاهر أهم ${have} من ${full}. دوس «حدّث الأرقام دلوقتي» مرة عشان يظهروا كلهم.`)}</p>` : ''}
     <div id="stkBody">${stockTable()}</div></section>` + (window.IM ? window.IM.card() : '');   // Dr Ali 16 Dec: his item master, tab «Item master»
 }
@@ -1754,7 +1754,7 @@ function cust() {
   return heroBlock(title, srch ? L(`${nf(list.length)} results`, `${nf(list.length)} نتيجة`) : trkShowHeld ? L(`${nf(held.length)} postponed or closed`, `${nf(held.length)} متأجل أو مقفول`) : asOfLine(), srch || trkShowHeld ? '' : custBand(use, due, val)) + warn
     + `<section class="trkpage"><div class="trktools">${trkSearchBox()}${heldBtn(held.length)}</div>${srch ? srchClear(list.length) : ''}${split(list, () => srch || trkShowHeld ? tGrid('cash', list, 'all') : custGroups(list), srch ? L('No customer matches this search.', 'مفيش عميل بالبحث ده.') : trkShowHeld ? L('Nobody postponed.', 'مفيش حد متأجل.') : L('Nobody to call today', 'مفيش حد محتاج اتصال النهارده'))}${more}</section>`;
 }
-const trkSearchBox = () => `<label class="tsearch">${tbi('search')}<input id="trkQ" type="search" value="${esc(trkSearch)}" aria-label="${L('Find a customer', 'دوّر على عميل')}" placeholder="${L('Name, mobile, ID or Rx no.', 'اسم أو جوال أو هوية أو رقم وصفة')}"></label>`;
+const trkSearchBox = () => `<label class="tsearch">${tbi('search')}<input id="trkQ" type="search" value="${esc(trkSearch)}" aria-label="${L('Find a customer', 'دوّر على عميل')}" placeholder="${L('Name, mobile, ID or Rx no.', 'اسم أو جوال أو هوية أو رقم وصفة')}">${SCAN.btn('cust')}</label>`;
 const heldBtn = n => `<button class="btn ghost" id="trkHeld" aria-pressed="${trkShowHeld}">${trkShowHeld ? L('Back to the list', 'رجوع للقايمة') : L(`Postponed ${n}`, `المؤجَّلين ${n}`)}</button>`;
 const srchClear = n => `<div class="srchbar"><b>${nf(n)} ${L('results', 'نتيجة')}</b><button class="btn sm ghost" id="trkQx">${L('Clear search', 'امسح البحث')}</button></div>`;
 const rowVal = (k, r) => +(k === 'was' ? (r.openVal || r.cycle_value) : k === 'cash' ? r.value_last : r.value) || 0;
@@ -1780,7 +1780,7 @@ function inv() {
   if (!all.length) return heroBlock(title, '') + `<section class="card"><p class="note">${L('Press “Update numbers now” once in Upload files to build the invoice search.', 'اضغط «حدّث الأرقام دلوقتي» مرة من رفع الملفات عشان يتبني بحث الفواتير.')}</p></section>`;
   const q = invQ.trim().toLowerCase(), qd = q.replace(/\D/g, '').replace(/^966/, '0').replace(/^5/, '05');
   let hits = [];
-  if (q.length >= 3) hits = all.filter(r => (qd.length >= 6 && ((r.p && r.p.includes(qd)) || r.i.includes(qd))) || (r.n && r.n.toLowerCase().includes(q)) || (q.length >= 4 && !/^\d+$/.test(q) && r.it.some(x => x[0].toLowerCase().includes(q))));
+  if (q.length >= 3) hits = all.filter(r => (/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(q) ? String(r.d).startsWith(q) : false) || (qd.length >= 6 && ((r.p && r.p.includes(qd)) || r.i.includes(qd))) || (r.n && r.n.toLowerCase().includes(q)) || (q.length >= 4 && !/^\d+$/.test(q) && r.it.some(x => x[0].toLowerCase().includes(q))));
   // one customer? (all hits share a phone, or the query is a phone)
   const phones = [...new Set(hits.map(r => r.p).filter(Boolean))];
   const prof = phones.length === 1 && (qd.length >= 9 || hits.every(r => r.p === phones[0])) ? invProfile(all.filter(r => r.p === phones[0])) : '';
@@ -1793,8 +1793,8 @@ function inv() {
       ${o ? `<div class="ivb"><table><thead><tr><th>${L('Item', 'الصنف')}</th><th class="num">${L('Qty', 'الكمية')}</th><th class="num">${L('Value', 'القيمة')}</th></tr></thead><tbody>${r.it.map(x => `<tr><td>${x[0] === '•' ? `<span class="note">${L('Private item', 'صنف خاص')}</span>` : esc(x[0])}</td><td class="num">${nf(x[1], x[1] % 1 ? 2 : 0)}</td><td class="num">${nf(x[2], 2)}</td></tr>`).join('')}</tbody></table>
         <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost cpy" data-copy="${esc(r.i)}">${L('Copy invoice no.', 'انسخ رقم الفاتورة')}</button>${r.p ? `<button type="button" class="btn sm ghost" data-ivq="${esc(r.p)}">${L('All invoices of this customer', 'كل فواتير العميل ده')}</button>` : ''}</div></div>` : ''}</article>`; };
   return heroBlock(title, L(`Last 120 days · ${nf(all.length)} invoices`, `آخر 120 يوم · ${nf(all.length)} فاتورة`)) +
-    `<section class="card"><div class="trktools"><input id="invQ" type="search" value="${esc(invQ)}" placeholder="${L('Invoice no., mobile, customer name or item', 'رقم الفاتورة، الجوال، اسم العميل أو الصنف')}" autocomplete="off"></div>
-     ${q.length < 3 ? `<p class="note">${L('Type at least 3 characters. A mobile number shows the customer’s profile: what they buy, how often and how much.', 'اكتب 3 حروف على الأقل. رقم الجوال بيطلعلك ملف العميل: بيشتري إيه وكل قد إيه وبكام.')}</p>` : `<p class="note">${L(`${nf(hits.length)} invoices found${hits.length > 40 ? ', showing the latest 40' : ''}`, `لقينا ${nf(hits.length)} فاتورة${hits.length > 40 ? '، ظاهر آخر 40' : ''}`)}</p>`}</section>
+    `<section class="card"><div class="trktools"><input id="invQ" type="search" value="${esc(invQ)}" placeholder="${L('Invoice no., mobile, customer name or item', 'رقم الفاتورة، الجوال، اسم العميل أو الصنف')}" autocomplete="off">${SCAN.btn('inv')}</div>
+     ${q.length < 3 ? `<p class="note">${L('Type at least 3 characters. A mobile number shows the customer’s profile: what they buy, how often and how much.', 'اكتب 3 حروف على الأقل. رقم الجوال بيطلعلك ملف العميل: بيشتري إيه وكل قد إيه وبكام.')}</p>` : `<p class="note">${L(`${nf(hits.length)} invoices found${hits.length > 40 ? ', showing the latest 40' : ''}`, `لقينا ${nf(hits.length)} فاتورة${hits.length > 40 ? '، ظاهر آخر 40' : ''}`)}${hits.length ? '' : `<br>${L('An invoice older than 120 days, or newer than the last uploaded report, is not here.', 'الفاتورة الأقدم من 120 يوم أو الأحدث من آخر تقرير اترفع مش هتظهر هنا.')}`}</p>`}</section>
      ${prof}${shown.length ? `<section class="card"><h2><span>${L('Invoices', 'الفواتير')}</span><small>${nf(hits.length)}</small></h2><div class="ivlist">${shown.map(card).join('')}</div></section>` : ''}`;
 }
 function invProfile(rs) {
@@ -2085,12 +2085,12 @@ function qkDraw() { let el = document.getElementById('qk');
   const list = qkList(); qkSel = Math.max(0, Math.min(qkSel, list.length - 1));
   const items = list.map((x, i) => `<a href="#${x.p}" class="qki ${i === qkSel ? 'on' : ''}" data-sec="${x.sec}" data-qi="${i}"><span class="qic">${svg(ICON[x.p] || ICON.tasks)}</span><span class="qtx"><b>${esc(x.n)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}</span>${x.rec ? `<em>${L('recent', 'آخر زيارة')}</em>` : ''}${i < 9 && !qkQ ? `<kbd>${i + 1}</kbd>` : ''}</a>`).join('');
   const inp = el.querySelector('#qkIn');
-  const more = window.SMART && qkQ ? SMART.search(qkQ) : '', body = SMART_ITEM ? SMART.item(SMART_ITEM) : (items ? (more ? `<h4 class="qks">${L('Pages', 'صفحات')}</h4>` : '') + items : '') + more || `<p class="note">${L('Nothing found', 'مفيش نتيجة')}</p>`;
+  const more = window.SMART && (qkQ || SMART.linking()) ? SMART.search(qkQ) : '', body = SMART_ITEM ? SMART.item(SMART_ITEM) : QK_SAY + (items && !(window.SMART && SMART.linking()) ? (more ? `<h4 class="qks">${L('Pages', 'صفحات')}</h4>` : '') + items : '') + more || `<p class="note">${L('Nothing found', 'مفيش نتيجة')}</p>`;
   if (inp) { el.querySelector('.qkl').innerHTML = body; return; }
-  el.innerHTML = `<div class="qkbg" data-qkx="1"></div><div class="qkbox"><div class="qkh">${tbi('search')}<input id="qkIn" autocomplete="off" placeholder="${isStaff(user()) ? L('Page name', 'اسم الصفحة') : L('Item, customer or page', 'صنف أو عميل أو صفحة')}" value="${esc(qkQ)}"><button type="button" class="qkcl" data-qkx="1" aria-label="${L('Close', 'اقفل')}">✕</button></div><div class="qkl">${items}</div><div class="qkf"><span><kbd>↑</kbd><kbd>↓</kbd> ${L('move', 'تنقّل')}</span><span><kbd>Enter</kbd> ${L('open', 'افتح')}</span><span><kbd>1</kbd>–<kbd>9</kbd> ${L('quick jump', 'قفزة سريعة')}</span></div></div>`;
+  el.innerHTML = `<div class="qkbg" data-qkx="1"></div><div class="qkbox"><div class="qkh">${tbi('search')}<input id="qkIn" autocomplete="off" placeholder="${isStaff(user()) ? L('Page name', 'اسم الصفحة') : L('Item, customer or page', 'صنف أو عميل أو صفحة')}" value="${esc(qkQ)}">${isStaff(user()) ? '' : SCAN.btn('qk')}<button type="button" class="qkcl" data-qkx="1" aria-label="${L('Close', 'اقفل')}">✕</button></div><div class="qkl">${items}</div><div class="qkf"><span><kbd>↑</kbd><kbd>↓</kbd> ${L('move', 'تنقّل')}</span><span><kbd>Enter</kbd> ${L('open', 'افتح')}</span><span><kbd>1</kbd>–<kbd>9</kbd> ${L('quick jump', 'قفزة سريعة')}</span></div></div>`;
   requestAnimationFrame(() => el.classList.add('open')); setTimeout(() => el.querySelector('#qkIn')?.focus(), 30); }
-let SMART_ITEM = null; const smartItem = c => { SMART_ITEM = c; qkDraw(); const l = document.querySelector('#qk .qkl'); if (l) l.scrollTop = 0; };
-function qkShow() { qkQ = ''; qkSel = 0; SMART_ITEM = null; if (window.SMART) SMART.warm(); const el = document.getElementById('qk'); if (el) el.remove(); qkDraw(); }
+let SMART_ITEM = null, QK_SAY = ''; const smartItem = c => { SMART_ITEM = c; qkDraw(); const l = document.querySelector('#qk .qkl'); if (l) l.scrollTop = 0; };
+function qkShow() { qkQ = ''; qkSel = 0; SMART_ITEM = null; QK_SAY = ''; if (window.SMART) { SMART.linking(null); SMART.warm(); } const el = document.getElementById('qk'); if (el) el.remove(); qkDraw(); }
 function qkHide() { const el = document.getElementById('qk'); if (el) { el.classList.remove('open'); setTimeout(() => el.remove(), 160); } }
 function qkGo(i) { const x = qkList()[i]; qkHide(); if (x) location.hash = '#' + x.p; }
 document.addEventListener('keydown', e => { const open = !!document.getElementById('qk');
@@ -2101,7 +2101,7 @@ document.addEventListener('keydown', e => { const open = !!document.getElementBy
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); qkSel += e.key === 'ArrowDown' ? 1 : -1; const n = qkList().length; qkSel = (qkSel + n) % Math.max(1, n); qkDraw(); document.querySelector('#qk .qki.on')?.scrollIntoView({ block: 'nearest' }); return; }
   if (e.key === 'Enter') { if (document.activeElement && document.activeElement.closest('[data-sq]')) return; e.preventDefault(); if (!qkList().length) { const f = document.querySelector('#qk [data-sq]'); if (f) f.click(); return; } return qkGo(qkSel); }
   if (!qkQ && /^[1-9]$/.test(e.key)) { e.preventDefault(); return qkGo(+e.key - 1); } });
-document.addEventListener('input', e => { if (e.target.id === 'qkIn') { qkQ = e.target.value; qkSel = 0; SMART_ITEM = null; qkDraw(); } });
+document.addEventListener('input', e => { if (e.target.id === 'qkIn') { qkQ = e.target.value; qkSel = 0; SMART_ITEM = null; QK_SAY = ''; qkDraw(); } });
 document.addEventListener('click', e => { const tm = e.target.closest && e.target.closest('#tbMore'); if (tm) { e.preventDefault(); H.classList.toggle('tbopen'); return; }
   if (H.classList.contains('tbopen') && !(e.target.closest && e.target.closest('.tbx'))) H.classList.remove('tbopen'); else if (e.target.closest && e.target.closest('.tbx a,.tbx button')) setTimeout(() => H.classList.remove('tbopen'), 50); });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#qkOpen')) { e.preventDefault(); return qkShow(); }
@@ -2112,7 +2112,11 @@ window.addEventListener('hashchange', () => { trkExp.clear(); trkShowHeld = fals
 // data for js/smart.js. load(): reads datasets without redrawing the page
 const load = names => Promise.all(names.filter(n => !(n in DS)).map(n => S.dataset(n).then(r => { DS[n] = r ? r.data : null; if (r) DSU[n] = r.updated_at; if (r && r.as_of) DS._asof = r.as_of; })));
 const openCust = (q, k) => { qkHide(); trkSearch = q; const p = pages().includes('cust') ? 'cust' : k; if (route() === p) render(); else location.hash = '#' + p; };
-const sm = { load, openCust, smartItem, qkDraw, trkDue, urgentRows, dayLoss, urgToday: () => urgToday(), stockPending, rowVal, qNorm, posMatch, TRK, ready: k => 'trk_' + k in DS && 'cfg_tracking' in DS && (!S.isCloud() || (k in TA && !taBad(k))) && (k !== 'was' || 'was_all' in DS) };
+// results of a scan (js/scan.js): the search window with one item, a text or a message; or the invoice page with that invoice open
+const qkOn = () => { if (!document.getElementById('qk')) qkShow(); };
+const qkText = t => { qkOn(); SMART_ITEM = null; QK_SAY = ''; qkQ = t; qkSel = 0; const i = document.getElementById('qkIn'); if (i) i.value = t; qkDraw(); }, qkSay = t => { qkOn(); QK_SAY = `<p class="note bad">${esc(t)}</p>`; qkDraw(); }, qkItem = c => { qkOn(); QK_SAY = ''; smartItem(c); };
+const openInv = (q, id) => { qkHide(); invQ = q; invOpen.clear(); if (id) invOpen.add(id); if (route() === 'inv') render(); else location.hash = '#inv'; };
+const sm = { qkOn, qkText, qkSay, qkItem, qkHide, openInv, load, openCust, smartItem, qkDraw, trkDue, urgentRows, dayLoss, urgToday: () => urgToday(), stockPending, rowVal, qNorm, posMatch, TRK, ready: k => 'trk_' + k in DS && 'cfg_tracking' in DS && (!S.isCloud() || (k in TA && !taBad(k))) && (k !== 'was' || 'was_all' in DS) };
 window.P514 = { sm, pages, dstr, need, band, DS: () => DS, ORDM: () => ORDM, whoK, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState, nm, loc, t, tn, svg, ICON, dayLong, todayStr, isStaff, fmtDT, LANGS, fmtD, pDate };   // helpers for js/daily.js
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));

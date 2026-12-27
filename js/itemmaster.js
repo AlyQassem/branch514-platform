@@ -144,7 +144,7 @@
       ['ctrl', L('Controlled', 'مراقب')], ['avalon', 'Avalon'], ['jamjoom', 'Jamjoom'], ['sfda', L('Matched to SFDA', 'مطابق مع الهيئة')], ['nocomp', L('No company yet', 'من غير شركة')], ['review', L('Needs review', 'محتاج مراجعة')], ['better', L('Same-strength alternative in stock with a higher list %', 'ليه بديل بنفس التركيز متوفر ونسبة ليستته أعلى')]];
     return head + `<small>${L(`sales to ${d.as_of} · list ${d.list_month}`, `المبيعات لحد ${d.as_of} · ليستة ${d.list_month}`)}</small></h2>
       <div class="trktools" style="display:flex;flex-wrap:wrap;gap:8px">
-        <input id="imQ" type="search" value="${esc(st.q)}" placeholder="${L('Code, name (any spelling, Arabic too), barcode, scientific name or company', 'الكود، الاسم (بأي كتابة، وبالعربي كمان)، الباركود، الاسم العلمي أو الشركة')}" autocomplete="off" style="flex:1 1 260px">
+        <input id="imQ" type="search" value="${esc(st.q)}" placeholder="${L('Code, name (any spelling, Arabic too), barcode, scientific name or company', 'الكود، الاسم (بأي كتابة، وبالعربي كمان)، الباركود، الاسم العلمي أو الشركة')}" autocomplete="off" style="flex:1 1 200px">${SCAN.btn('im')}
         ${sel('imDiv', st.div, opts(D, 'Division'), L('All divisions', 'كل الأقسام'))}${sel('imCls', st.cls, opts(D, 'List class'), L('All list classes', 'كل فئات الليستة'))}${sel('imSt', st.status, opts(D, 'Status'), L('All statuses', 'كل الحالات'))}
         <select id="imFlag">${FLAGS.map(([k, t]) => `<option value="${k}" ${k === st.flag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="imBr" ${st.branch ? 'checked' : ''}>${L('At the branch only', 'اللي في الفرع بس')}</label></div>
@@ -181,5 +181,9 @@
     return D.rows.map(r => [score(D, r, qt, qc), r]).filter(x => x[0] > 0).sort((a, b) => (b[0] - a[0]) || ((b[1][D.ix['At branch']] === 'Y') - (a[1][D.ix['At branch']] === 'Y')) || ((b[1][D.ix['Stock now']] || 0) - (a[1][D.ix['Stock now']] || 0))).slice(0, n).map(x => pick(D, x[1])); }
   function one(code) { const D = data(); if (!D) return null; const r = D.rows.find(x => String(x[D.ix['Material']]) === String(code)); if (!r) return null; const A = alts(D, r);
     return { ...pick(D, r), alts: A ? A.xs.filter(x => x.same && (x.x[D.ix['Stock now']] || 0) > 0).slice(0, 6).map(x => pick(D, x.x)) : [] }; }
-  window.IM = { card, find, one };
+  // barcode (without leading zeros) -> code; built once per data set
+  function bar(g) { const D = data(); if (!D) return null; if (!D.bar) { D.bar = new Map(); const j = D.ix['Barcode(s)']; for (const r of D.rows) for (const b of String(r[j] || '').split(/[|,\s]+/)) { const k = b.replace(/^0+/, ''); if (k.length >= 6 && !D.bar.has(k)) D.bar.set(k, r[D.ix['Material']]); } }
+    const k = String(g).replace(/^0+/, ''); return D.bar.get(k) || (D.rows.some(r => String(r[D.ix['Material']]) === k) ? +k : null); }
+  function show(code) { st.q = String(code); st.open = +code; st.branch = false; st.flag = st.div = st.cls = st.status = ''; full(); }
+  window.IM = { card, find, one, bar, show };
 })();
