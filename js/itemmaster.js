@@ -38,24 +38,32 @@
     const parts = s.toUpperCase().split(/[,+&/]| AND | WITH /).map(p => p.replace(/\(.*?\)/g, ' ').split(/[^A-Z0-9-]+/).filter(w => w && !SALTS.has(w) && !/^\d/.test(w)).join(' ').trim()).filter(Boolean);
     return parts.length ? [...new Set(parts)].sort().join(' + ') : null;
   }
-  const strength = n => { const m = String(n || '').toLowerCase().match(/\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g\b|iu|%|u\/ml)/g); return m ? m.map(x => x.replace(/\s+/g, '')).sort().join('/') : ''; };
+  // the dosage form from the name: a tablet is not «the same» as a syrup or a cream
+  const FORMS = [['xr', /[- ](xr|xl|sr|mr|cr|er|od|la)\b|retard|rettab|prolong/], ['inj', /inj|amp|vial|pen\b|kwikpen|flexpen|solostar|syringe/], ['supp', /supp/], ['eye', /eye|ophth/], ['ear', /ear\b/], ['nasal', /nas|n\/spray/], ['inh', /inhal|turbuh|diskus|evohal|puff|dose/], ['liq', /syrup|syr\b|susp|solution|soln|drops?|elixir|oral|ml\b/], ['top', /cream|oint|gel|lotion|shampoo|foam|patch|plaster|\d+ ?gm?\b/], ['odt', /efferv|odt|chew|dispers|sachet/], ['tab', /tab|cap|pill|film/]];
+  const form = n => { const s_ = String(n || '').toLowerCase(); return FORMS.filter(f => f[1].test(s_)).map(f => f[0]).slice(0, 2).join('+') || '?'; };
+  // «the same» = same strength and form. Not marked: insulins, creams without a % in the name, and a brand's own variant (Fucidin / Fucidin-H)
+  const stem = n => String(n || '').toLowerCase().split(/\s+\d|\s\d/)[0].replace(/[^a-z -]/g, '').trim();
+  const variant = (a, b) => { const x = stem(a), y = stem(b); if (!x || !y || x === y) return false; const [s_, l] = x.length < y.length ? [x, y] : [y, x]; return l.startsWith(s_) && /^[ -]*(plus|co|comp|forte|[a-z]{1,2})\b/.test(l.slice(s_.length)) && /^[ -]/.test(l.slice(s_.length)); };
+  const mix = n => /^co[- ]|plus|\bhct|comp\b|[a-z]-[bdhm]\b/i.test(n || '');   // a combination product next to a single one (Co-Aprovel / Aprovel)
+  const sameAs = (k, a, b) => { const s0 = strength(a), f = form(a); return !!s0 && !/INSULIN/.test(k) && s0 === strength(b) && f === form(b) && !(f === 'top' && !/%/.test(s0)) && mix(a) === mix(b) && !variant(a, b); };
+  const strength = n => { const m = String(n || '').toLowerCase().match(/\d+(?:\.\d+)?(?:\s*(?:mg|mcg)?\s*[\/+-]\s*\d+(?:\.\d+)?)*\s*(?:mg|mcg|µg|g\b|iu|%|u\/ml)/g); return m ? m.map(x => x.replace(/\s+/g, '')).sort().join('/') : ''; };
   function alts(D, r) {
     const I = D.ix, k = r._k; if (!k) return null;
     const me = r[I['Material']], st0 = strength(r[I['Item name']]);
     const xs = (D.alt.get(k) || []).filter(x => x[I['Material']] !== me);
     const pct = x => x[I['List class %']] || 0, stk = x => x[I['Stock now']] || 0;
-    return { k, st0, xs: xs.map(x => ({ x, same: !!st0 && strength(x[I['Item name']]) === st0 })).sort((a, b) => (b.same - a.same) || (pct(b.x) - pct(a.x)) || ((stk(b.x) > 0) - (stk(a.x) > 0)) || (stk(b.x) - stk(a.x))) };
+    return { k, st0, xs: xs.map(x => ({ x, same: sameAs(k, r[I['Item name']], x[I['Item name']]) })).sort((a, b) => (b.same - a.same) || (pct(b.x) - pct(a.x)) || ((stk(b.x) > 0) - (stk(a.x) > 0)) || (stk(b.x) - stk(a.x))) };
   }
   function altBlock(D, r) {
     const A = alts(D, r), I = D.ix; if (!A) return '';
-    if (!A.xs.length) return `<p class="note" style="margin:6px 0">🔁 ${L(`No other item with ${esc(A.k)} in the master.`, `مفيش صنف تاني فيه ${esc(A.k)} في الماستر.`)}</p>`;
+    if (!A.xs.length) return `<p class="note" style="margin:6px 0">${L(`No other item with ${esc(A.k)} in the master.`, `مفيش صنف تاني فيه ${esc(A.k)} في الماستر.`)}</p>`;
     const myPct = r[I['List class %']] || 0;
-    return `<div style="margin:6px 0 12px"><b>🔁 ${L('Alternatives', 'البدائل')} · ${esc(A.k)}</b> <small class="note">${L('same strength first, then list % (higher earns more), then stock', 'نفس التركيز الأول، بعدين نسبة الليستة (الأعلى عمولته أكتر)، بعدين المخزون')}</small>
+    return `<div style="margin:6px 0 12px"><b>${L('Alternatives', 'البدائل')} · ${esc(A.k)}</b> <small class="note">${L('same strength and form first, then list % (higher earns more), then stock', 'نفس التركيز والشكل الأول، بعدين نسبة الليستة (الأعلى عمولته أكتر)، بعدين المخزون')}</small>
       <div class="scroll"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th><th>${L('Strength', 'التركيز')}</th><th>${L('Class', 'الفئة')}</th><th class="num">${L('List %', 'نسبة الليستة')}</th><th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Price', 'السعر')}</th><th>${L('Company', 'الشركة')}</th><th>${L('Wasfaty', 'وصفتي')}</th></tr></thead><tbody>
       ${A.xs.slice(0, 25).map(({ x, same }) => { const p = x[I['List class %']] || 0, s_ = x[I['Stock now']] || 0;
-        return `<tr data-imgo="${x[I['Material']]}" style="cursor:pointer"><td dir="ltr">${esc(x[I['Material']])}</td><td>${esc(x[I['Item name']])}${p > myPct ? ' ⬆️' : ''}</td><td>${same ? '✅ ' + L('same', 'نفسه') : esc(strength(x[I['Item name']]) || '—')}</td><td>${esc(x[I['List class']] || '—')}</td>
+        return `<tr data-imgo="${x[I['Material']]}" style="cursor:pointer"><td dir="ltr">${esc(x[I['Material']])}</td><td>${esc(x[I['Item name']])}${p > myPct ? ' ⬆️' : ''}</td><td>${same ? L('same', 'نفسه') : esc(strength(x[I['Item name']]) || '—')}</td><td>${esc(x[I['List class']] || '—')}</td>
           <td class="num">${p ? Math.round(p * 100) + '%' : '—'}</td><td class="num" style="${s_ > 0 ? '' : 'opacity:.6'}">${esc(fmt('Stock now', s_))}</td><td class="num">${esc(fmt('x', x[I['SFDA price']] ?? x[I['Avg selling price inc VAT']]))}</td><td>${esc(x[I['Company']] || '—')}</td><td>${esc(x[I['Wasfaty list 12-2026']] || '')}</td></tr>`; }).join('')}</tbody></table></div>
-      ${A.xs.length > 25 ? `<p class="note">${L(`+${A.xs.length - 25} more`, `+${A.xs.length - 25} كمان`)}</p>` : ''}<p class="note">⬆️ ${L('= higher list % than this item', '= نسبة ليستة أعلى من الصنف ده')}</p></div>`;
+      ${A.xs.length > 25 ? `<p class="note">${L(`+${A.xs.length - 25} more`, `+${A.xs.length - 25} كمان`)}</p>` : ''}<p class="note">${L('= higher list % than this item', '= نسبة ليستة أعلى من الصنف ده')}</p></div>`;
   }
   const colName = c => L(c, AR_COL[c] || c);
   const isNum = v => typeof v === 'number';
@@ -99,7 +107,7 @@
     const I = D.ix, q = st.q.trim().toLowerCase(), qt = norm(q).split(' ').filter(Boolean), qc = qt.join(''), sc = new Map();
     const FL = { list: r => r[I[`In Product Mix ${ds().list_month}`]] === 'Y', pl: r => r[I['Private Label']] === 'Y', was: r => ['Y', 'New'].includes(r[I['Wasfaty list 12-2026']]),
       special: r => r[I['Special item']] === 'Y', ctrl: r => r[I['Controlled']] === 'Y' || /^Controlled/i.test(r[I['Product control (SFDA)']] || ''), avalon: r => r[I['Avalon']] === 'Y', jamjoom: r => r[I['Jamjoom']] === 'Y',
-      review: r => !!r[I['Review']], better: r => { if (!r._k) return false; const p = r[I['List class %']] || 0, s0 = strength(r[I['Item name']]); return !!s0 && (cache.alt.get(r._k) || []).some(x => (x[I['List class %']] || 0) > p && (x[I['Stock now']] || 0) > 0 && strength(x[I['Item name']]) === s0); }, nocomp: r => !r[I['Company']], sfda: r => !!r[I['SFDA match']] };
+      review: r => !!r[I['Review']], better: r => { if (!r._k) return false; const p = r[I['List class %']] || 0; return (cache.alt.get(r._k) || []).some(x => (x[I['List class %']] || 0) > p && (x[I['Stock now']] || 0) > 0 && sameAs(r._k, r[I['Item name']], x[I['Item name']])); }, nocomp: r => !r[I['Company']], sfda: r => !!r[I['SFDA match']] };
     let out = D.rows.filter(r => (!st.branch || r[I['At branch']] === 'Y') && (!st.div || r[I['Division']] === st.div) && (!st.cls || r[I['List class']] === st.cls)
       && (!st.status || r[I['Status']] === st.status) && (!st.flag || (FL[st.flag] && FL[st.flag](r)))
       && (!qt.length || (() => { const v = score(D, r, qt, qc); if (v) sc.set(r, v); return v > 0; })()));
@@ -113,7 +121,7 @@
     const th = vis.map(c => `<th data-imsort="${esc(c)}" class="${isNum(D.rows[0] && D.rows[0][I[c]]) ? 'num' : ''}" style="cursor:pointer">${esc(colName(c))}${st.sort === c ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
     const tr = shown.map(r => { const k = r[I['Material']], o = st.open === k;
       const na = r._k ? (D.alt.get(r._k) || []).length - 1 : 0;
-      return `<tr data-imopen="${k}" style="cursor:pointer">${vis.map(c => `<td class="${isNum(r[I[c]]) ? 'num' : ''}" ${c === 'Material' ? 'dir="ltr"' : ''}>${esc(fmt(c, r[I[c]]))}${c === 'Item name' && na > 0 ? ` <small class="pill" title="${esc(L('Alternatives with the same active ingredient', 'بدائل بنفس المادة الفعالة'))}">🔁 ${na}</small>` : ''}</td>`).join('')}</tr>`
+      return `<tr data-imopen="${k}" style="cursor:pointer">${vis.map(c => `<td class="${isNum(r[I[c]]) ? 'num' : ''}" ${c === 'Material' ? 'dir="ltr"' : ''}>${esc(fmt(c, r[I[c]]))}${c === 'Item name' && na > 0 ? ` <small class="pill" title="${esc(L('Alternatives with the same active ingredient', 'بدائل بنفس المادة الفعالة'))}">${na}</small>` : ''}</td>`).join('')}</tr>`
         + (o ? `<tr class="imdet"><td colspan="${vis.length}">${altBlock(D, r)}<div class="imgrid">${D.cols.map((c, j) => `<div><small>${esc(colName(c))}</small><b ${/Material|GTIN|Barcode|reg|ATC/.test(c) ? 'dir="ltr"' : ''}>${r[j] == null ? '—' : esc(fmt(c, r[j]))}</b></div>`).join('')}</div></td></tr>` : ''); }).join('');
     return `<p class="note">${L(`${rows.length.toLocaleString('en-US')} items${rows.length > shown.length ? `, showing ${shown.length}` : ''} · tap a row for all its fields`, `${rows.length.toLocaleString('en-US')} صنف${rows.length > shown.length ? `، ظاهر ${shown.length}` : ''} · دوس على أي صف تشوف كل بياناته`)}</p>
       <div class="scroll"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>
@@ -127,7 +135,7 @@
   const opts = (D, c) => [...new Set(D.rows.map(r => r[D.ix[c]]).filter(v => v != null))].sort();
   function card() {
     const title = L('Item master', 'ماستر الأصناف');
-    const head = `<section class="card" id="imCard"><h2><span>🗂️ ${title}</span>`;
+    const head = `<section class="card" id="imCard"><h2><span>${title}</span>`;
     if (!P().need(['item_master'])) return head + `</h2><div class="skel sk-big"></div></section>`;
     const D = data();
     if (!D) return head + `</h2><p class="note">${L('Press «Update numbers now» in Upload files once to build the item master.', 'دوس «حدّث الأرقام دلوقتي» من رفع الملفات مرة عشان الماستر يتبني.')}</p></section>`;
@@ -136,12 +144,12 @@
       ['ctrl', L('Controlled', 'مراقب')], ['avalon', 'Avalon'], ['jamjoom', 'Jamjoom'], ['sfda', L('Matched to SFDA', 'مطابق مع الهيئة')], ['nocomp', L('No company yet', 'من غير شركة')], ['review', L('Needs review', 'محتاج مراجعة')], ['better', L('Same-strength alternative in stock with a higher list %', 'ليه بديل بنفس التركيز متوفر ونسبة ليستته أعلى')]];
     return head + `<small>${L(`sales to ${d.as_of} · list ${d.list_month}`, `المبيعات لحد ${d.as_of} · ليستة ${d.list_month}`)}</small></h2>
       <div class="trktools" style="display:flex;flex-wrap:wrap;gap:8px">
-        <input id="imQ" type="search" value="${esc(st.q)}" placeholder="${L('🔎 Code, name (any spelling, Arabic too), barcode, scientific name or company', '🔎 الكود، الاسم (بأي كتابة، وبالعربي كمان)، الباركود، الاسم العلمي أو الشركة')}" autocomplete="off" style="flex:1 1 260px">
+        <input id="imQ" type="search" value="${esc(st.q)}" placeholder="${L('Code, name (any spelling, Arabic too), barcode, scientific name or company', 'الكود، الاسم (بأي كتابة، وبالعربي كمان)، الباركود، الاسم العلمي أو الشركة')}" autocomplete="off" style="flex:1 1 260px">
         ${sel('imDiv', st.div, opts(D, 'Division'), L('All divisions', 'كل الأقسام'))}${sel('imCls', st.cls, opts(D, 'List class'), L('All list classes', 'كل فئات الليستة'))}${sel('imSt', st.status, opts(D, 'Status'), L('All statuses', 'كل الحالات'))}
         <select id="imFlag">${FLAGS.map(([k, t]) => `<option value="${k}" ${k === st.flag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="imBr" ${st.branch ? 'checked' : ''}>${L('At the branch only', 'اللي في الفرع بس')}</label></div>
-      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm ghost" id="imPick">🧩 ${L(`Columns (${vis.length} of ${D.cols.length})`, `الأعمدة (${vis.length} من ${D.cols.length})`)}</button>
-        <button type="button" class="btn sm ghost" id="imCsv">⬇️ ${L('Download (CSV, all columns)', 'تحميل (CSV، كل الأعمدة)')}</button></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm ghost" id="imPick">${L(`Columns (${vis.length} of ${D.cols.length})`, `الأعمدة (${vis.length} من ${D.cols.length})`)}</button>
+        <button type="button" class="btn sm ghost" id="imCsv">${L('Download (CSV, all columns)', 'تحميل (CSV، كل الأعمدة)')}</button></div>
       ${picker(D)}<div id="imBody">${table(D)}</div>
       <p class="note">${L('Sources: company master (Jun 2026), Product Mix, Wasfaty list, stock and movement files, SFDA registered drugs list, Special Core. Each inferred column has its source column.', 'المصادر: ماستر الشركة (يونيو 2026)، الليستة، لستة وصفتي، المخزون والحركة، قايمة الأدوية المسجلة في هيئة الغذاء والدواء، وملف Special Core. كل عمود مستنتج جنبه عمود بمصدره.')}</p></section>`;
   }
@@ -152,7 +160,7 @@
   document.addEventListener('change', e => { const t = e.target, D = data(); if (!D) return;
     if (t.id === 'imDiv') st.div = t.value; else if (t.id === 'imCls') st.cls = t.value; else if (t.id === 'imSt') st.status = t.value; else if (t.id === 'imFlag') st.flag = t.value; else if (t.id === 'imBr') st.branch = t.checked;
     else if (t.dataset && t.dataset.imcol) { const c = t.dataset.imcol; vis = t.checked ? D.cols.filter(x => vis.includes(x) || x === c) : vis.filter(x => x !== c); savev();
-      const b = document.getElementById('imPick'); if (b) b.textContent = '🧩 ' + L(`Columns (${vis.length} of ${D.cols.length})`, `الأعمدة (${vis.length} من ${D.cols.length})`); }
+      const b = document.getElementById('imPick'); if (b) b.textContent = L(`Columns (${vis.length} of ${D.cols.length})`, `الأعمدة (${vis.length} من ${D.cols.length})`); }
     else return;
     st.limit = 200; redraw(); });
   document.addEventListener('click', e => { const D = data(); if (!D || !e.target.closest) return;
@@ -167,5 +175,11 @@
       const csv = '﻿' + [D.cols.map(q).join(','), ...rows.map(r => r.map(q).join(','))].join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Branch 514 - Item Master ${ds().as_of}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   });
-  window.IM = { card };
+  // for the search box (js/smart.js): the best matches, and one item with its same-strength alternatives in stock
+  const pick = (D, r) => { const g = c => r[D.ix[c]]; return { code: g('Material'), name: g('Item name'), stock: g('Stock now'), q90: g('Qty last 90d'), cover: g('Cover days'), last: g('Last sale'), price: g('Avg selling price inc VAT') ?? g('SFDA price'), sci: g('Scientific name'), pct: g('List class %'), status: g('Status'), at: g('At branch') === 'Y' }; };
+  function find(q, n) { const D = data(); if (!D) return null; const qt = norm(q).split(' ').filter(Boolean), qc = qt.join(''); if (!qt.length) return [];
+    return D.rows.map(r => [score(D, r, qt, qc), r]).filter(x => x[0] > 0).sort((a, b) => (b[0] - a[0]) || ((b[1][D.ix['At branch']] === 'Y') - (a[1][D.ix['At branch']] === 'Y')) || ((b[1][D.ix['Stock now']] || 0) - (a[1][D.ix['Stock now']] || 0))).slice(0, n).map(x => pick(D, x[1])); }
+  function one(code) { const D = data(); if (!D) return null; const r = D.rows.find(x => String(x[D.ix['Material']]) === String(code)); if (!r) return null; const A = alts(D, r);
+    return { ...pick(D, r), alts: A ? A.xs.filter(x => x.same && (x.x[D.ix['Stock now']] || 0) > 0).slice(0, 6).map(x => pick(D, x.x)) : [] }; }
+  window.IM = { card, find, one };
 })();

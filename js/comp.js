@@ -78,7 +78,7 @@
     // the competition chooser and the competition's header are one card with no heading first, so it shows above every tab
     const chips = `<div class="chips cpsel">${list.map(c => {
       const live = !c.to || c.to >= today(); return `<button data-cpsel="${esc(c.id)}" aria-pressed="${c.id === sel}">${live ? '🟢' : '⚪'} ${esc(c.name)}<small>${codes(c).length}</small></button>`; }).join('')}
-      ${canCfg ? `<button data-cpsel="new" aria-pressed="${sel === 'new'}">➕ ${L('New competition', 'مسابقة جديدة')}</button>` : ''}</div>
+      ${canCfg ? `<button data-cpsel="new" aria-pressed="${sel === 'new'}">${L('New competition', 'مسابقة جديدة')}</button>` : ''}</div>
       ${msg ? `<p class="note">${esc(msg)}</p>` : ''}`;
     if (sel === 'new') return P().heroBlock(title, '') + `<section class="card cptop">${chips}</section>` + cfgForm({ id: 'c' + Date.now().toString(36), name: '', co: '', from: today(), to: '', kind: 'value', bundle: false, cust: false, ch: ['c', 'i'], items: {}, note: '' }, true);
     const c = list.find(x => x.id === sel);
@@ -86,7 +86,7 @@
     const hero = P().heroBlock(title, D ? L(`Data to ${dlab(D.as_of)}`, `البيانات لحد ${dlab(D.as_of)}`) : '');
     const head = headCard(c, D, chips);
     if (!D || !D.rows) return hero + head + P().emptyState('📊', L('No competition numbers yet', 'لسه مفيش أرقام للمسابقات'), L('Press “Update numbers now” in Upload files once: it collects the sales of every competition item.', 'دوس «حدّث الأرقام دلوقتي» في رفع الملفات مرة: هتجمع مبيعات كل أصناف المسابقات.'), P().can('upload') ? ['reports', L('Go to Reports', 'روح للتقارير')] : null) + (canCfg ? cfgForm(c) : '');
-    if (!codes(c).length) return hero + head + `<section class="card"><p class="note">⚠️ ${L('This competition has no items yet. Upload its scoring sheet or type the codes in the settings below.', 'المسابقة دي لسه من غير أصناف. ارفع شيت النقاط بتاعها أو اكتب الأكواد في الإعدادات تحت.')}</p></section>` + (canCfg ? cfgForm(c) : '');
+    if (!codes(c).length) return hero + head + `<section class="card"><p class="note">${L('This competition has no items yet. Upload its scoring sheet or type the codes in the settings below.', 'المسابقة دي لسه من غير أصناف. ارفع شيت النقاط بتاعها أو اكتب الأكواد في الإعدادات تحت.')}</p></section>` + (canCfg ? cfgForm(c) : '');
     const S = score(c, D); S.stale = isStale(c, D);
     return hero + head + rankCard(c, S) + (c.kind === 'points' ? catCard(c, S) : '') + itemsCard(c, S, D) + (canCfg ? cfgForm(c) : '');
   };
@@ -98,13 +98,13 @@
     const stale = isStale(c, D);
     const per_ = [['all', L('Whole competition', 'المسابقة كلها')], ['m', L('This month', 'الشهر ده')], ['7', L('Last 7 days', 'آخر ٧ أيام')], ['y', L('Last day', 'آخر يوم')]];
     return `<section class="card cptop">${chips}<h2><span>${live ? '🟢' : '⚪'} ${esc(c.name)}</span><small>${esc(c.co || '')}</small></h2>
-      <div class="cppills"><span class="pill">📅 ${dlab(c.from)} → ${c.to ? dlab(c.to) : L('until it is stopped', 'مستمرة لحد ما تقف')}</span>
-        ${left != null && left >= 0 ? `<span class="pill">⏳ ${L(`${left} days left`, `فاضل ${left} يوم`)}</span>` : ''}${!live ? `<span class="pill">${L('Ended', 'خلصت')}</span>` : ''}
-        <span class="pill">🎯 ${esc(L(...KIND[c.kind]))}</span><span class="pill">${(c.ch || []).map(k => esc(L(...CHN[k]))).join(' + ')}</span>
-        ${c.bundle ? `<span class="pill">🧴 ${L('Bundle bonus +2/+3/+4', 'بونص التجميع +2/+3/+4')}</span>` : ''}${c.cust ? `<span class="pill">📱 ${L('Counts only with the customer’s mobile', 'بتتحسب بس لو جوال العميل متسجل')}</span>` : ''}
-        ${c.target ? `<span class="pill">🏁 ${L('Target', 'التارجت')} ${nf(c.target)}</span>` : ''}</div>
+      <div class="cppills"><span class="pill">${dlab(c.from)} → ${c.to ? dlab(c.to) : L('until it is stopped', 'مستمرة لحد ما تقف')}</span>
+        ${left != null && left >= 0 ? `<span class="pill">${L(`${left} days left`, `فاضل ${left} يوم`)}</span>` : ''}${!live ? `<span class="pill">${L('Ended', 'خلصت')}</span>` : ''}
+        <span class="pill">${esc(L(...KIND[c.kind]))}</span><span class="pill">${(c.ch || []).map(k => esc(L(...CHN[k]))).join(' + ')}</span>
+        ${c.bundle ? `<span class="pill">${L('Bundle bonus +2/+3/+4', 'بونص التجميع +2/+3/+4')}</span>` : ''}${c.cust ? `<span class="pill">${L('Counts only with the customer’s mobile', 'بتتحسب بس لو جوال العميل متسجل')}</span>` : ''}
+        ${c.target ? `<span class="pill">${L('Target', 'التارجت')} ${nf(c.target)}</span>` : ''}</div>
       ${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
-      ${stale ? `<p class="note">⚠️ ${L('Items or dates changed after the last update: press “Update numbers now” in Upload files so the new items are counted.', 'الأصناف أو التواريخ اتغيرت بعد آخر تحديث: دوس «حدّث الأرقام دلوقتي» في رفع الملفات عشان الأصناف الجديدة تتحسب.')}</p>` : ''}
+      ${stale ? `<p class="note">${L('Items or dates changed after the last update: press “Update numbers now” in Upload files so the new items are counted.', 'الأصناف أو التواريخ اتغيرت بعد آخر تحديث: دوس «حدّث الأرقام دلوقتي» في رفع الملفات عشان الأصناف الجديدة تتحسب.')}</p>` : ''}
       <div class="chips">${per_.map(([k, l]) => `<button data-cpper="${k}" aria-pressed="${per === k}">${esc(l)}</button>`).join('')}</div></section>`;
   }
 
@@ -124,18 +124,18 @@
       <td class="num">${S.key === 'value' ? '<b>' : ''}${nf(u.value)}${S.key === 'value' ? '</b>' : ''}</td><td class="num">${S.key === 'units' ? '<b>' : ''}${nf(u.units)}${S.key === 'units' ? '</b>' : ''}</td><td class="num">${nf(u.inv)}</td>
       <td class="num">${pc(T[S.key] ? u[S.key] / T[S.key] : null)}</td><td class="num">${u.nd ? nf(u[S.key] / u.nd, S.key === 'value' ? 0 : 1) : '—'}</td>
       ${c.cust ? `<td class="num">${u.lostN ? `<span class="pill">${u.lostN}</span>` : '0'}</td>` : ''}</tr>`).join('');
-    return `<section class="card"><h2><span>👥 ${L('Branch and each pharmacist', 'الفرع وكل صيدلي')}</span><small>${dlab(S.a)} → ${dlab(S.b)}</small></h2>${k}
+    return `<section class="card"><h2><span>${L('Branch and each pharmacist', 'الفرع وكل صيدلي')}</span><small>${dlab(S.a)} → ${dlab(S.b)}</small></h2>${k}
       ${S.list.length ? `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>#</th><th>${L('Pharmacist', 'الصيدلي')}</th>
         ${pts ? `<th class="num">${L('Points', 'النقاط')}</th><th class="num">${L('Item points', 'نقاط الأصناف')}</th><th class="num">${L('Bundle bonus', 'بونص التجميع')}</th>` : ''}
         <th class="num">${L('Value', 'القيمة')}</th><th class="num">${L('Units', 'العلب')}</th><th class="num">${L('Invoices', 'الفواتير')}</th><th class="num">${L('Share', 'النسبة من الفرع')}</th><th class="num">${L('Per selling day', 'لكل يوم بيع')}</th>
-        ${c.cust ? `<th class="num">${L('No mobile', 'من غير جوال')}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : S.stale ? `<p class="empty">⏳ ${L('Each pharmacist’s points show after “Update numbers now”: the items were saved after the last update.', 'نقاط كل صيدلي هتظهر بعد «حدّث الأرقام دلوقتي»: الأصناف اتحفظت بعد آخر تحديث.')}</p>${P().can('upload') ? `<div class="row" style="justify-content:center"><a class="btn sm" href="#reports">${L('Go to Reports', 'روح للتقارير')}</a></div>` : ''}` : `<p class="empty">${L('No sales of these items in this period.', 'مفيش مبيعات للأصناف دي في الفترة دي.')}</p>`}
+        ${c.cust ? `<th class="num">${L('No mobile', 'من غير جوال')}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : S.stale ? `<p class="empty">${L('Each pharmacist’s points show after “Update numbers now”: the items were saved after the last update.', 'نقاط كل صيدلي هتظهر بعد «حدّث الأرقام دلوقتي»: الأصناف اتحفظت بعد آخر تحديث.')}</p>${P().can('upload') ? `<div class="row" style="justify-content:center"><a class="btn sm" href="#reports">${L('Go to Reports', 'روح للتقارير')}</a></div>` : ''}` : `<p class="empty">${L('No sales of these items in this period.', 'مفيش مبيعات للأصناف دي في الفترة دي.')}</p>`}
       <p class="note">${L('Value = net without VAT, returns taken off. A return counts on the pharmacist who made it.', 'القيمة = الصافي من غير ضريبة والمرتجع مخصوم. المرتجع بيتحسب على الصيدلي اللي عمله.')}${pts ? L(' Points = units × item points (returns take points off) + bundle bonus per invoice (2 / 3 / 4 categories = +2 / +3 / +4). The company dashboard is the official rank.', ' النقاط = العلب × نقاط الصنف (المرتجع بيخصم) + بونص التجميع لكل فاتورة (٢ / ٣ / ٤ فئات = +٢ / +٣ / +٤). الترتيب الرسمي هو داشبورد الشركة.') : ''}</p></section>`;
   }
 
   function catCard(c, S) {
     if (!Object.values(c.items || {}).some(x => x.c)) return '';
     const ks = Object.keys(CATS);
-    return `<section class="card"><h2><span>🧴 ${L('Categories A B C D', 'الفئات A B C D')}</span><small>${L('units', 'علب')}</small></h2>
+    return `<section class="card"><h2><span>${L('Categories A B C D', 'الفئات A B C D')}</span><small>${L('units', 'علب')}</small></h2>
       <div class="scroll"><table><thead><tr><th>${L('Pharmacist', 'الصيدلي')}</th>${ks.map(k => `<th class="num">${k} · ${esc(L(...CATS[k]))}</th>`).join('')}${c.bundle ? `<th class="num">${L('4 cat.', '٤ فئات')}</th><th class="num">${L('3 cat.', '٣ فئات')}</th><th class="num">${L('2 cat.', 'فئتين')}</th>` : ''}</tr></thead>
       <tbody>${S.list.map(u => `<tr><td><b>${esc(P().pname(u.n))}</b></td>${ks.map(k => `<td class="num">${nf(u.cat[k] || 0)}</td>`).join('')}${c.bundle ? [4, 3, 2].map(n => `<td class="num">${u.b[n]}</td>`).join('') : ''}</tr>`).join('')}</tbody></table></div>
       ${c.bundle ? `<p class="note">${L('4 / 3 / 2 = invoices that held 4 / 3 / 2 categories (the full routine is worth +4).', '٤ / ٣ / ٢ = عدد الفواتير اللي فيها ٤ / ٣ / ٢ فئات (الروتين الكامل بـ +٤).')}</p>` : ''}</section>`;
@@ -150,8 +150,8 @@
     if (itQ) { const q = itQ.toLowerCase(); rows = rows.filter(r => r.code.includes(q) || r.name.toLowerCase().includes(q)); }
     rows.sort((a, b) => b.units - a.units || (b.stock || 0) - (a.stock || 0) || a.code.localeCompare(b.code));
     const n = rows.length; rows = rows.slice(0, itLim);
-    return `<section class="card"><h2><span>💊 ${L('Items', 'الأصناف')}</span><small>${L(`${sold} of ${codes(c).length} sold`, `${sold} من ${codes(c).length} اتباعوا`)}</small></h2>
-      <div class="trktools"><input id="cpQ" type="search" value="${esc(itQ)}" placeholder="${L('🔎 Code or name', '🔎 الكود أو الاسم')}" autocomplete="off"></div>
+    return `<section class="card"><h2><span>${L('Items', 'الأصناف')}</span><small>${L(`${sold} of ${codes(c).length} sold`, `${sold} من ${codes(c).length} اتباعوا`)}</small></h2>
+      <div class="trktools"><input id="cpQ" type="search" value="${esc(itQ)}" placeholder="${L('Code or name', 'الكود أو الاسم')}" autocomplete="off"></div>
         <div class="chips">${[['all', L('All', 'الكل')], ['sold', L('Sold', 'اتباع')], ['zero', L('Not sold yet', 'لسه ماتباعش')]].map(([k, l]) => `<button data-cpit="${k}" aria-pressed="${itMode === k}">${l}</button>`).join('')}</div>
       <div class="scroll" style="margin-top:12px"><table><thead><tr><th>${L('Code', 'الكود')}</th><th>${L('Item', 'الصنف')}</th>${pts ? `<th>${L('Cat.', 'الفئة')}</th><th class="num">${L('Pts', 'نقاط')}</th>` : ''}<th class="num">${L('Stock', 'الرصيد')}</th><th class="num">${L('Units', 'العلب')}</th><th class="num">${L('Value', 'القيمة')}</th>${who.map(w => `<th class="num">${esc(P().pname(w))}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr><td dir="ltr">${esc(r.code)}</td><td>${esc(r.name) || '<span class="note">—</span>'}</td>${pts ? `<td>${esc(r.c || '')}</td><td class="num">${r.p ?? ''}</td>` : ''}<td class="num">${r.stock == null ? '—' : r.stock <= 0 ? '<span class="pill">0 ⚠️</span>' : nf(r.stock)}</td><td class="num"><b>${nf(r.units)}</b></td><td class="num">${nf(r.value)}</td>${who.map(w => `<td class="num">${r.by[w] ? nf(r.by[w]) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -162,7 +162,7 @@
   function cfgForm(c, isNew) {
     const e = edit && edit.id === c.id ? edit : c, its = e.items || {};
     const txt = Object.entries(its).map(([k, v]) => [k, v.p ?? '', v.c ?? ''].join(',').replace(/,+$/, '')).join('\n');
-    return `<form class="card" id="fComp" data-id="${esc(c.id)}"><h2><span>⚙️ ${isNew ? L('New competition', 'مسابقة جديدة') : L('Competition settings', 'إعدادات المسابقة')}</span><small>${L('shared', 'للكل')}</small></h2>
+    return `<form class="card" id="fComp" data-id="${esc(c.id)}"><h2><span>${isNew ? L('New competition', 'مسابقة جديدة') : L('Competition settings', 'إعدادات المسابقة')}</span><small>${L('shared', 'للكل')}</small></h2>
       <div class="cpgrid">
         <label class="fld">${L('Name', 'الاسم')}<input name="name" value="${esc(e.name)}" required></label>
         <label class="fld">${L('Company', 'الشركة')}<input name="co" value="${esc(e.co || '')}"></label>
@@ -175,8 +175,8 @@
         <label><input type="checkbox" name="cust" ${e.cust ? 'checked' : ''}> ${L('Only invoices with the customer’s mobile', 'الفواتير اللي فيها جوال العميل بس')}</label></div>
       <label class="fld" style="margin-top:12px">${L('Notes (prize, rules)', 'ملاحظات (الجايزة، الشروط)')}<input name="note" value="${esc(e.note || '')}"></label>
       <label class="fld" style="margin-top:8px">${L(`Items: one per line «code» or «code,points,category» (${Object.keys(its).length})`, `الأصناف: سطر لكل صنف «الكود» أو «الكود,النقاط,الفئة» (${Object.keys(its).length})`)}<textarea name="items" rows="6" dir="ltr">${esc(txt)}</textarea></label>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><label class="btn sm ghost">📂 ${L('Upload items from Excel (scoring sheet)', 'ارفع الأصناف من إكسل (شيت النقاط)')}<input type="file" id="cpFile" accept=".xlsx,.xls,.csv" hidden></label>
-        <button class="btn">${L('Save', 'حفظ')}</button>${isNew ? '' : `<button type="button" class="btn sm ghost" id="cpDel">🗑️ ${L('Delete competition', 'امسح المسابقة')}</button>`}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><label class="btn sm ghost">${L('Upload items from Excel (scoring sheet)', 'ارفع الأصناف من إكسل (شيت النقاط)')}<input type="file" id="cpFile" accept=".xlsx,.xls,.csv" hidden></label>
+        <button class="btn">${L('Save', 'حفظ')}</button>${isNew ? '' : `<button type="button" class="btn sm ghost" id="cpDel">${L('Delete competition', 'امسح المسابقة')}</button>`}</div>
       <p class="note">${L('Excel: the first sheet; columns found by their titles (Material / code, Points, Category, Description). After adding items press “Update numbers now”.', 'الإكسل: أول شيت، والأعمدة بتتعرف من عناوينها (Material أو الكود، Points، Category، Description). بعد ما تضيف أصناف دوس «حدّث الأرقام دلوقتي».')}</p></form>`;
   }
 
@@ -226,14 +226,14 @@
     const n = document.getElementById('cpQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
   document.addEventListener('change', async e => { if (e.target.id !== 'cpFile') return; const f = e.target.files[0], form = e.target.closest('form'); if (!f || !form) return;
     try { const its = await readXl(f), v = formVals(form), n = Object.keys(its).length;
-      if (!n) { msg = '⚠️ ' + L('No item codes found in the file.', 'ملقتش أكواد أصناف في الملف.'); return P().render(); }
+      if (!n) { msg = L('No item codes found in the file.', 'ملقتش أكواد أصناف في الملف.'); return P().render(); }
       edit = { ...v, items: its }; if (!v.kind || (Object.values(its).some(x => x.p != null) && v.kind !== 'points')) edit.kind = Object.values(its).some(x => x.p != null) ? 'points' : v.kind;
       if (Object.values(its).some(x => x.c)) edit.bundle = v.bundle || true;
-      msg = '✅ ' + L(`${n} items read from ${f.name}. Check, then press Save.`, `اتقرا ${n} صنف من ${f.name}. راجع ودوس حفظ.`);
-    } catch (x) { msg = '⚠️ ' + L('Could not read the file: ', 'مقدرتش أقرا الملف: ') + (x.message || x); }
+      msg = L(`${n} items read from ${f.name}. Check, then press Save.`, `اتقرا ${n} صنف من ${f.name}. راجع ودوس حفظ.`);
+    } catch (x) { msg = L('Could not read the file: ', 'مقدرتش أقرا الملف: ') + (x.message || x); }
     e.target.value = ''; P().render(); });
   document.addEventListener('submit', async e => { if (e.target.id !== 'fComp') return; e.preventDefault(); e.stopImmediatePropagation();
     const v = formVals(e.target); if (!v.name || !v.from) return;
-    try { await saveList(l => { const i = l.findIndex(x => x.id === v.id); if (i >= 0) l[i] = v; else l.push(v); return l; }); sel = v.id; edit = null; msg = '✅ ' + L('Saved. New items count after “Update numbers now”.', 'اتحفظ. الأصناف الجديدة بتتحسب بعد «حدّث الأرقام دلوقتي».'); } catch (x) { msg = '⚠️ ' + (x.message || x); }
+    try { await saveList(l => { const i = l.findIndex(x => x.id === v.id); if (i >= 0) l[i] = v; else l.push(v); return l; }); sel = v.id; edit = null; msg = L('Saved. New items count after “Update numbers now”.', 'اتحفظ. الأصناف الجديدة بتتحسب بعد «حدّث الأرقام دلوقتي».'); } catch (x) { msg = '⚠️ ' + (x.message || x); }
     P().render(); }, true);
 })();

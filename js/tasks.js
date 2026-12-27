@@ -34,7 +34,7 @@
     return `<div class="task${on ? ' tk-ok' : ''}"><span class="ic">${P().svg(P().ICON[x.icon] || P().ICON.tasks)}</span><div class="grow"><b>${esc(P().loc(x.title))}</b>${late ? ` <span class="tag tk-late">${esc(w('late'))}</span>` : ''}
       ${staff && u.lang !== 'en' && x.title.en && x.title.en !== P().loc(x.title) ? `<br><span class="note">${esc(x.title.en)}</span>` : ''}
       <br><span class="note">${esc(when)}${staff ? '' : ' · ' + esc(pr ? P().nm(pr) : L('Anyone', 'أي حد'))}${d ? ` · ✓ ${esc(by && by.id !== x.who ? P().nm(by) + ' ' : '')}<bdi>${esc(P().fmtDT(new Date(d.at)))}</bdi>` : ''}${staff && d && d.chk ? ' · ' + esc(w('ok')) : ''}</span></div>
-      ${staff ? '' : `<div class="tk-act">${d ? `<button type="button" class="btn sm ghost${d.chk ? ' tk-chk' : ''}" data-tkchk="${esc(x.id)}" data-day="${on}" aria-pressed="${!!d.chk}">${d.chk ? '✅ ' + L('Checked', 'اتراجعت') : L('Check', 'راجعتها')}</button>` : ''}<button type="button" class="btn sm ghost" data-tked="${esc(x.id)}" aria-label="${L('Edit', 'تعديل')}: ${esc(P().loc(x.title))}">✏️</button></div>`}
+      ${staff ? '' : `<div class="tk-act">${d ? `<button type="button" class="btn sm ghost${d.chk ? ' tk-chk' : ''}" data-tkchk="${esc(x.id)}" data-day="${on}" aria-pressed="${!!d.chk}">${d.chk ? L('Checked', 'اتراجعت') : L('Check', 'راجعتها')}</button>` : ''}<button type="button" class="btn sm ghost" data-tked="${esc(x.id)}" aria-label="${L('Edit', 'تعديل')}: ${esc(P().loc(x.title))}">${P().svg('M4 20h4L19 9l-4-4L4 16z')}</button></div>`}
       <button type="button" class="check ${on ? 'done' : ''}" data-tk="${esc(x.id)}" data-day="${on || P().todayStr()}" aria-label="${esc(P().loc(x.title))}" aria-pressed="${!!on}">${on ? '✓' : ''}</button></div>`;
   }
 
@@ -85,7 +85,7 @@
   };
 
   const act = async (btn, fn) => { if (busy) return; busy = true; if (btn) btn.disabled = true; msg = '';
-    try { await fn(); } catch (x) { msg = '⚠️ ' + L('Not saved: ', 'ماتحفظتش: ') + (x.message || x); } busy = false; P().render(); };
+    try { await fn(); } catch (x) { msg = L('Not saved: ', 'ماتحفظتش: ') + (x.message || x); } busy = false; P().render(); };
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button'); if (!b) return; const s = b.dataset;
     if (s.tk) return act(b, () => S.toggleDone(s.day, s.tk, S.me() || P().user().id));
