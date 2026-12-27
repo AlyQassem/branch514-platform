@@ -230,9 +230,9 @@
   }
   const pctOf = (bad, all) => all ? Math.max(0, Math.round((1 - bad / all) * 1000) / 10) : 100;
   function resView(k, r, nm) {
-    const ok = r.total === 0, P0 = r.match, ic = k === 'st' ? '🏬' : '💊';
+    const ok = r.total === 0, P0 = r.match, ic = '';
     const bar = (t, p, sub) => `<div class="mpb ${p === null ? 'na' : ''}"><div class="mb-h"><span>${t}</span><b dir="ltr">${p === null ? '—' : p + '%'}</b></div><div class="mb-t"><i style="width:${p === null ? 0 : p}%;--bc:${p >= 98 ? '#2ECC71' : p >= 90 ? '#F3B21E' : '#F0605D'}"></i></div>${sub ? `<small>${sub}</small>` : ''}</div>`;
-    const card = (kind, title, chip, body, why) => `<div class="dcard d-${kind}"><div class="dc-h"><span class="dc-ic">${{ val: '🔢', red: '🔴', miss: '➖', extra: '➕', order: '↕️' }[kind]}</span><b>${esc(title)}</b>${chip ? `<span class="dc-chip">${esc(chip)}</span>` : ''}</div>${body ? `<div class="dc-b">${body}</div>` : ''}${why ? `<div class="dc-why">💡 ${esc(why)}</div>` : ''}</div>`;
+    const card = (kind, title, chip, body, why) => `<div class="dcard d-${kind}"><div class="dc-h"><span class="dc-ic">${{ val: '≠', red: '●', miss: '−', extra: '+', order: '↕' }[kind]}</span><b>${esc(title)}</b>${chip ? `<span class="dc-chip">${esc(chip)}</span>` : ''}</div>${body ? `<div class="dc-b">${body}</div>` : ''}${why ? `<div class="dc-why">${esc(why)}</div>` : ''}</div>`;
     const pair = (a, b) => `<span class="dc-p"><small>${L('yours', 'ملفك')}</small><b dir="ltr">${esc(String(a))}</b></span><span class="dc-arrow">⟵</span><span class="dc-p tool"><small>${L('tool', 'الأداة')}</small><b dir="ltr">${esc(String(b))}</b></span>`;
     const redTxt = x => x.theirs ? L('Red in yours · not in the tool', 'أحمر عندك · مش أحمر في الأداة') : L('Red in the tool · not in yours', 'أحمر في الأداة · مش أحمر عندك');
     const cards = [...r.missing.map(x => card('miss', x.t, L('missing', 'ناقص'), '', x.why)), ...r.extra.map(x => card('extra', x.t, L('extra', 'زيادة'), '', x.why)),
@@ -245,7 +245,7 @@
         <div class="mtiles">${tiles.map(([t, v]) => `<div class="mtile"><b dir="ltr">${v}</b><small>${t}</small></div>`).join('')}</div></div></div>
       <div class="mbars">${bar(L('Rows', 'الصفوف'), r.pRows)}${bar(L('Values', 'القيم'), r.pVals)}${r.noRed ? bar(L('Red marks', 'الأحمر'), null, L('not compared: no red in your file', 'ماتقارنش: مفيش أحمر في ملفك')) : bar(L('Red marks', 'الأحمر'), r.pRed)}</div>
       ${r.missCols.length ? `<p class="note">${L('Columns not in your file: ', 'أعمدة مش موجودة في ملفك: ') + esc(r.missCols.join(', '))}</p>` : ''}
-      ${r.summary && r.summary.length ? `<div class="mwhy"><div class="mw-h">🧠 ${L('Analysis', 'التحليل')}</div><p>${esc(r.verdict)}</p><div class="mw-chips">${r.summary.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>` : ''}
+      ${r.summary && r.summary.length ? `<div class="mwhy"><div class="mw-h">${L('Analysis', 'التحليل')}</div><p>${esc(r.verdict)}</p><div class="mw-chips">${r.summary.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>` : ''}
       ${cards.length ? `<details class="mdet" ${cards.length <= 12 ? 'open' : ''}><summary>${L('Differences', 'الاختلافات')} <b>${cards.length}</b></summary><div class="dgrid">${cards.join('')}</div></details>` : ''}</div>`;
   }
   function cmpCard() {
@@ -253,11 +253,11 @@
       return `<label class="drop ardrop cmp ${r && !r.noOurs ? (ok ? 'ok' : 'diffd') : ''}" data-ark="cmp" data-slot="${k}"><span class="aric">${ic}</span><b>${t}</b><span class="note">${r ? '📄 ' + esc(cmp.names[k]) + (r.noOurs ? '' : ' · ' + (ok ? '✅' : '⚠️ ' + r.total)) : L('Drop your hand-made report (Excel) or tap to choose', 'اسحب تقريرك اليدوي (Excel) أو اضغط للاختيار')}</span><input type="file" class="arfile" accept=".xlsx,.xls" hidden></label>`; };
     let body = '';
     if (cmp) body = ['st', 'ph'].filter(k => cmp.err[k]).map(k => `<p class="note bad">${esc(cmp.err[k])}</p>`).join('') + ['st', 'ph'].filter(k => cmp.res[k]).map(k => { const r = cmp.res[k], nm = k === 'st' ? L('Stores', 'الفروع') : L('Pharmacists', 'الصيادلة');
-      if (r.noOurs) return `<div class="cmpres warn"><b>${k === 'st' ? '🏬' : '💊'} ${nm}</b><span>${k === 'st' ? L('Add today’s stores file above first.', 'ضيف ملف الفروع بتاع النهارده فوق الأول.') : L('Add today’s pharmacists file above first.', 'ضيف ملف الصيادلة بتاع النهارده فوق الأول.')}</span></div>`;
+      if (r.noOurs) return `<div class="cmpres warn"><b>${nm}</b><span>${k === 'st' ? L('Add today’s stores file above first.', 'ضيف ملف الفروع بتاع النهارده فوق الأول.') : L('Add today’s pharmacists file above first.', 'ضيف ملف الصيادلة بتاع النهارده فوق الأول.')}</span></div>`;
       return resView(k, r, nm); }).join('');
-    return `<section class="card"><h2><span>🔍 ${L('Compare', 'مقارنة')}</span><small>${cmp ? Object.values(cmp.res).reduce((a, r) => a + (r.total || 0), 0) + ' ' + L('diff', 'اختلاف') : ''}</small></h2>
+    return `<section class="card"><h2><span>${L('Compare', 'مقارنة')}</span><small>${cmp ? Object.values(cmp.res).reduce((a, r) => a + (r.total || 0), 0) + ' ' + L('diff', 'اختلاف') : ''}</small></h2>
       <p class="note">${L('Upload the reports you made by hand from the supervisor’s files: one button for stores, one for pharmacists (or one file with both sheets). Each is checked row by row against what the tool built from today’s files, with a likely cause for every difference. Differing cells are outlined in the table above.', 'ارفع التقارير اللي عملتها بإيدك من ملفات المشرف: زرار للفروع وزرار للصيادلة (أو ملف واحد فيه الشيتين). كل واحد بيتراجع صف صف قدام اللي الأداة طلّعته من ملفات النهارده، ومع كل اختلاف سببه المحتمل. الخانات المختلفة بتتعلّم في الجدول فوق.')}</p>
-      <div class="ardrops">${box('st', '🏬', L('Compare stores report', 'قارن تقرير الفروع'))}${box('ph', '💊', L('Compare pharmacists report', 'قارن تقرير الصيادلة'))}</div>${body}${cmp ? `<div class="row artools"><button class="btn ghost" id="arCmpClr">${L('Clear comparison', 'امسح المقارنة')}</button></div>` : ''}</section>`;
+      <div class="ardrops">${box('st', P514.svg(P514.ICON.stock), L('Compare stores report', 'قارن تقرير الفروع'))}${box('ph', P514.svg(P514.ICON.team), L('Compare pharmacists report', 'قارن تقرير الصيادلة'))}</div>${body}${cmp ? `<div class="row artools"><button class="btn ghost" id="arCmpClr">${L('Clear comparison', 'امسح المقارنة')}</button></div>` : ''}</section>`;
   }
 
   // ---------- page ----------
@@ -280,18 +280,18 @@
     const drop = (k, ic, t, hint) => `<label class="drop ardrop ${raw[k] ? 'ok' : ''}" data-ark="${k}"><span class="aric">${ic}</span><b>${t}</b><span class="note">${raw[k] ? `✓ ${esc(names[k])} · ${raw[k].length} ${L('rows', 'صف')}` : hint}</span><input type="file" class="arfile" accept=".xlsx,.xls,.csv" multiple hidden></label>`;
     const val = k => c[k] === -Infinity ? 'off' : c[k];
     return P().heroBlock(title, L('Today’s files are read on this device only; nothing is uploaded.', 'ملفات النهارده بتتقري على الجهاز ده بس، ومفيش حاجة بتترفع.')) + `
-    <section class="card"><h2><span>📥 ${L('Today’s files', 'ملفات النهارده')}</span><small>${(raw.st ? 1 : 0) + (raw.ph ? 1 : 0)}/2</small></h2>
-      <div class="ardrops">${drop('st', '🏬', L('Stores file', 'ملف الفروع'), L('Drop stores-….xlsx here or tap to choose', 'اسحب ملف stores هنا أو اضغط للاختيار'))}${drop('ph', '💊', L('Pharmacists file', 'ملف الصيادلة'), L('Drop pharmacists-….xlsx here or tap to choose', 'اسحب ملف pharmacists هنا أو اضغط للاختيار'))}</div>
+    <section class="card"><h2><span>${L('Today’s files', 'ملفات النهارده')}</span><small>${(raw.st ? 1 : 0) + (raw.ph ? 1 : 0)}/2</small></h2>
+      <div class="ardrops">${drop('st', P514.svg(P514.ICON.stock), L('Stores file', 'ملف الفروع'), L('Drop stores-….xlsx here or tap to choose', 'اسحب ملف stores هنا أو اضغط للاختيار'))}${drop('ph', P514.svg(P514.ICON.team), L('Pharmacists file', 'ملف الصيادلة'), L('Drop pharmacists-….xlsx here or tap to choose', 'اسحب ملف pharmacists هنا أو اضغط للاختيار'))}</div>
       ${err ? `<p class="note bad">${esc(err)}</p>` : ''}
-      <div class="row artools"><button class="btn" id="arXlsx" ${st && ph ? '' : 'disabled'}>⬇️ ${L('Excel (2 sheets)', 'Excel (شيتين)')}</button>
-        <button class="btn ghost" data-arpng="st" ${st ? '' : 'disabled'}>🖼️ ${L('Stores image', 'صورة الفروع')}</button><button class="btn ghost" data-arpng="ph" ${ph ? '' : 'disabled'}>🖼️ ${L('Pharmacists image', 'صورة الصيادلة')}</button>
-        ${navigator.share ? `<button class="btn ghost" data-arsh="st" ${st ? '' : 'disabled'}>📤 ${L('Share stores', 'شارك الفروع')}</button><button class="btn ghost" data-arsh="ph" ${ph ? '' : 'disabled'}>📤 ${L('Share pharmacists', 'شارك الصيادلة')}</button>` : ''}
+      <div class="row artools"><button class="btn" id="arXlsx" ${st && ph ? '' : 'disabled'}>${L('Excel (2 sheets)', 'Excel (شيتين)')}</button>
+        <button class="btn ghost" data-arpng="st" ${st ? '' : 'disabled'}>${L('Stores image', 'صورة الفروع')}</button><button class="btn ghost" data-arpng="ph" ${ph ? '' : 'disabled'}>${L('Pharmacists image', 'صورة الصيادلة')}</button>
+        ${navigator.share ? `<button class="btn ghost" data-arsh="st" ${st ? '' : 'disabled'}>${L('Share stores', 'شارك الفروع')}</button><button class="btn ghost" data-arsh="ph" ${ph ? '' : 'disabled'}>${L('Share pharmacists', 'شارك الصيادلة')}</button>` : ''}
         ${raw.st || raw.ph ? `<button class="btn ghost" id="arClr">${L('Clear', 'امسح')}</button>` : ''}</div></section>
-    <section class="card"><h2><span>📊 ${L('Reports', 'التقارير')}</span><small>${rep ? L(`${rep.data.length} rows · ${reds(rep)} red`, `${rep.data.length} صف · ${reds(rep)} أحمر`) : ''}</small></h2>
-      <div class="chips"><button data-artab="st" aria-pressed="${tab === 'st'}">🏬 ${L('Stores', 'الفروع')}${st ? ` <b>${st.data.length}</b>` : ''}</button><button data-artab="ph" aria-pressed="${tab === 'ph'}">💊 ${L('Pharmacists', 'الصيادلة')}${ph ? ` <b>${ph.data.length}</b>` : ''}</button></div>
+    <section class="card"><h2><span>${L('Reports', 'التقارير')}</span><small>${rep ? L(`${rep.data.length} rows · ${reds(rep)} red`, `${rep.data.length} صف · ${reds(rep)} أحمر`) : ''}</small></h2>
+      <div class="chips"><button data-artab="st" aria-pressed="${tab === 'st'}">${L('Stores', 'الفروع')}${st ? ` <b>${st.data.length}</b>` : ''}</button><button data-artab="ph" aria-pressed="${tab === 'ph'}">${L('Pharmacists', 'الصيادلة')}${ph ? ` <b>${ph.data.length}</b>` : ''}</button></div>
       ${rep ? table(rep, cmp && cmp.res[tab] && cmp.res[tab].cells) : `<p class="empty">${tab === 'st' ? L('Add the stores file to see the report here.', 'ضيف ملف الفروع عشان يظهر التقرير هنا.') : L('Add the pharmacists file to see the report here.', 'ضيف ملف الصيادلة عشان يظهر التقرير هنا.')}</p>`}</section>
     ${cmpCard()}
-    <form class="card" id="fArCfg"><h2><span>⚙️ ${L('Red thresholds', 'حدود اللون الأحمر')}</span><small>${L('shared', 'للكل')}</small></h2>
+    <form class="card" id="fArCfg"><h2><span>${L('Red thresholds', 'حدود اللون الأحمر')}</span><small>${L('shared', 'للكل')}</small></h2>
       <p class="note">${L('A value turns red when it is below the number. avg = below the column average in today’s file · off = never red.', 'القيمة بتبقى حمرا لو أقل من الرقم. avg = أقل من متوسط العمود في ملف النهارده · off = مبتتلوّنش.')}</p>
       <div class="argrid">${LABELS.map(([k, en, ar]) => `<label class="fld">${esc(L(en, ar))}${k === 'st_sort' ? `<select name="${k}"><option value="store" ${c[k] === 'store' ? 'selected' : ''}>${L('By store no.', 'حسب رقم الفرع')}</option><option value="rsp" ${c[k] === 'rsp' ? 'selected' : ''}>${L('By RSP (highest first)', 'حسب RSP (الأعلى الأول)')}</option></select>` : `<input name="${k}" value="${esc(String(val(k)))}" dir="ltr">`}</label>`).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn">${L('Save', 'حفظ')}</button><button type="button" class="btn ghost" id="arDef">${L('Back to defaults', 'رجّع الافتراضي')}</button></div></form>`;

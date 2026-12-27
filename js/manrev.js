@@ -89,12 +89,12 @@ Jamjoom: ${f0(sum2(C.br.jj_c.y, C.br.jj_i.y))} | MTD ${f0(sum2(C.br.jj_c.m, C.br
   function statusHtml(C) {
     const b = C.b, src = b.src === 'data' ? L(`platform numbers up to ${dLab(b.asof)}`, `أرقام المنصة لحد ${dLab(b.asof)}`)
       : b.src === 'typed' ? L(`month to date you typed, as of ${dLab(b.asof)}`, `الشهر لحد ${dLab(b.asof)} اللي انت كتبته`) : L('start of the month', 'أول الشهر');
-    let s = `<p class="note">📌 ${L('Month to date = ', 'الشهر = ')}${esc(src)}${C.need.length ? L(` + ${C.need.length} typed day(s)`, ` + ${C.need.length} يوم بتكتبهم بإيدك`) : ''}.</p>`;
-    if (C.noDay) s = `<p class="note mr-warn">⛔ ${L(`There are no numbers for ${dLab(C.d)} yet, so the message is not ready. Upload a file that reaches this day (its end date = ${C.d.slice(8)}/${C.d.slice(5, 7)}), or type the day above.`, `لسه مفيش أرقام ليوم ${dLab(C.d)}، فالرسالة مش جاهزة. ارفع ملف آخر يوم فيه ${C.d.slice(8)}/${C.d.slice(5, 7)}، أو اكتب أرقام اليوم فوق.`)}</p>` + s;
+    let s = `<p class="note">${L('Month to date = ', 'الشهر = ')}${esc(src)}${C.need.length ? L(` + ${C.need.length} typed day(s)`, ` + ${C.need.length} يوم بتكتبهم بإيدك`) : ''}.</p>`;
+    if (C.noDay) s = `<p class="note mr-warn">${L(`There are no numbers for ${dLab(C.d)} yet, so the message is not ready. Upload a file that reaches this day (its end date = ${C.d.slice(8)}/${C.d.slice(5, 7)}), or type the day above.`, `لسه مفيش أرقام ليوم ${dLab(C.d)}، فالرسالة مش جاهزة. ارفع ملف آخر يوم فيه ${C.d.slice(8)}/${C.d.slice(5, 7)}، أو اكتب أرقام اليوم فوق.`)}</p>` + s;
     const gap = C.missing.filter(x => x !== C.d);
-    if (gap.length) s += `<p class="note mr-warn">⚠️ ${L('These days are missing, so month to date is short. Type them (pick the day above) or type the month to date from the company dashboard below:', 'الأيام دي ناقصة، فالشهر هيطلع أقل من الحقيقي. اكتبها (اختار اليوم من فوق) أو اكتب أرقام الشهر من الداشبورد بتاع الشركة تحت:')} ${gap.map(x => `<button class="btn sm ghost" data-mrgo="${x}">${esc(x.slice(8) + '/' + x.slice(5, 7))}</button>`).join(' ')}</p>`;
+    if (gap.length) s += `<p class="note mr-warn">${L('These days are missing, so month to date is short. Type them (pick the day above) or type the month to date from the company dashboard below:', 'الأيام دي ناقصة، فالشهر هيطلع أقل من الحقيقي. اكتبها (اختار اليوم من فوق) أو اكتب أرقام الشهر من الداشبورد بتاع الشركة تحت:')} ${gap.map(x => `<button class="btn sm ghost" data-mrgo="${x}">${esc(x.slice(8) + '/' + x.slice(5, 7))}</button>`).join(' ')}</p>`;
     if (!C.invOk || !C.cinvOk) s += `<p class="note">ℹ️ ${L('A typed day has no invoice count, so the month Apt / Apt cash shows —.', 'فيه يوم من غير عدد فواتير، فـ Apt / Apt cash للشهر هيطلع —.')}</p>`;
-    if (DC()[C.d]) s += `<p class="note">✅ ${L('The platform already has this day’s real numbers: the revenue message in «WhatsApp texts» below is the official one.', 'المنصة عندها أرقام اليوم ده الحقيقية: رسالة الإيراد اللي تحت في «نصوص الواتساب» هي الرسمية.')}</p>`;
+    if (DC()[C.d]) s += `<p class="note">${L('The platform already has this day’s real numbers: the revenue message in «WhatsApp texts» below is the official one.', 'المنصة عندها أرقام اليوم ده الحقيقية: رسالة الإيراد اللي تحت في «نصوص الواتساب» هي الرسمية.')}</p>`;
     return s;
   }
 
@@ -150,20 +150,20 @@ Jamjoom: ${f0(sum2(C.br.jj_c.y, C.br.jj_i.y))} | MTD ${f0(sum2(C.br.jj_c.m, C.br
     return { days, n, unk: [...unk], detail };
   }
   async function upload(file) {
-    upMsg = '⏳ ' + L('Reading the file…', 'بقرا الملف…'); P514.render();
+    upMsg = L('Reading the file…', 'بقرا الملف…'); P514.render();
     try {
       await lib();
       const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
       const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });
       const R = parseSummary(rows), ds = Object.keys(R.days).sort();
-      if (!ds.length) { upMsg = '⚠️ ' + L('No invoices found. Is this report 1 (Sales & Return) or report 2 (Summary Sales & Return)?', 'ملقتش فواتير. اتأكد إنه تقرير 1 (Sales & Return) أو تقرير 2 (Summary Sales & Return).'); return P514.render(); }
+      if (!ds.length) { upMsg = L('No invoices found. Is this report 1 (Sales & Return) or report 2 (Summary Sales & Return)?', 'ملقتش فواتير. اتأكد إنه تقرير 1 (Sales & Return) أو تقرير 2 (Summary Sales & Return).'); return P514.render(); }
       const at = new Date().toISOString(), by = who();
       await save(cur => { cur.days = cur.days || {}; for (const d of ds) cur.days[d] = { ...R.days[d], by, at, src: file.name }; });
       day = ds[ds.length - 1]; draft = {};
-      upMsg = '✅ ' + L(`${R.n} invoices read, ${ds.length} day(s) from ${ds[0]} to ${day}.`, `اتقرت ${R.n} فاتورة، ${ds.length} يوم من ${ds[0].slice(8)}/${ds[0].slice(5, 7)} لـ ${day.slice(8)}/${day.slice(5, 7)}.`)
+      upMsg = L(`${R.n} invoices read, ${ds.length} day(s) from ${ds[0]} to ${day}.`, `اتقرت ${R.n} فاتورة، ${ds.length} يوم من ${ds[0].slice(8)}/${ds[0].slice(5, 7)} لـ ${day.slice(8)}/${day.slice(5, 7)}.`)
         + (R.detail ? L(' Avalon and Jamjoom included.', ' ومعاه أفالون وجمجوم.') : L(' Report 2 has no items: upload report 1 for Avalon and Jamjoom.', ' تقرير 2 مفيهوش أصناف: ارفع تقرير 1 عشان أفالون وجمجوم.'))
         + (R.unk.length ? ' ⚠️ ' + L('Unknown invoice types left out: ', 'أنواع فواتير مش معروفة اتسابت: ') + R.unk.join(', ') : '');
-    } catch (err) { upMsg = '⚠️ ' + L('Could not read the file: ', 'مقدرتش أقرا الملف: ') + (err.message || err); }
+    } catch (err) { upMsg = L('Could not read the file: ', 'مقدرتش أقرا الملف: ') + (err.message || err); }
     P514.render();
   }
 
@@ -173,29 +173,29 @@ Jamjoom: ${f0(sum2(C.br.jj_c.y, C.br.jj_i.y))} | MTD ${f0(sum2(C.br.jj_c.m, C.br
     if (!day) day = yesterday();
     const C = compute(day), e = entry(day), ym = day.slice(0, 7), Tb = (M().base || {})[ym] || {}, T = C.T || {}, saved = (M().days || {})[day];
     const typedDays = Object.keys(M().days || {}).filter(x => x.slice(0, 7) === ym).sort();
-    return `<section class="card mrcard" id="mrCard"><h2><span>✍️ ${L('Supervisor report by hand', 'تقرير المشرف بإدخال يدوي')}</span><small>${L('until the data is updated', 'لحد ما الداتا تتحدث')}</small></h2>
+    return `<section class="card mrcard" id="mrCard"><h2><span>${L('Supervisor report by hand', 'تقرير المشرف بإدخال يدوي')}</span><small>${L('until the data is updated', 'لحد ما الداتا تتحدث')}</small></h2>
     <p class="note">${L('Type yesterday’s numbers from the system (net, without VAT, returns taken off). Online goes with cash. The message below is ready to copy.', 'اكتب أرقام امبارح من السيستم (صافي من غير الضريبة، والمرتجع مخصوم). الأونلاين مع الكاش. الرسالة اللي تحت جاهزة للنسخ.')}</p>
-    <div class="row mrbtns"><label class="btn">📂 ${L('Upload report 1 (Sales & Return) or 2 (Summary)', 'ارفع تقرير 1 (Sales & Return) أو 2 (Summary)')}<input type="file" id="mrFile" accept=".xlsx,.xlsm,.xls" hidden></label>
+    <div class="row mrbtns"><label class="btn">${L('Upload report 1 (Sales & Return) or 2 (Summary)', 'ارفع تقرير 1 (Sales & Return) أو 2 (Summary)')}<input type="file" id="mrFile" accept=".xlsx,.xlsm,.xls" hidden></label>
       <span class="note">${L('From the 1st of the month to the day that ended: every number fills by itself.', 'من أول الشهر لحد اليوم اللي خلص: كل الأرقام بتتملى لوحدها.')}</span></div>${upMsg ? `<p class="note">${esc(upMsg)}</p>` : ''}
     <div class="mrrow"><label class="fld">${L('Report day', 'يوم التقرير')}<select id="mrDay">${days.map(x => `<option value="${x}" ${x === day ? 'selected' : ''}>${esc(dLab(x))}${(M().days || {})[x] ? ' ✓' : ''}</option>`).join('')}</select></label></div>
     <div class="mrgrid">${F_DAY.map(([k, en, ar]) => inp('d', k, (draft[day] || {})[k] ?? e[k], L(en, ar))).join('')}</div>
     <div class="mrgrid">${F_BR.map(([k, en, ar]) => inp('d', k, (draft[day] || {})[k] ?? e[k], L(en, ar))).join('')}</div>
-    <div class="row mrbtns"><button class="btn" id="mrSave">💾 ${L('Save the day', 'احفظ اليوم')}</button>${saved ? `<button class="btn ghost sm" id="mrDel">🗑️ ${L('Delete this day', 'امسح اليوم ده')}</button><span class="note">${L('Saved by', 'اتحفظ بواسطة')} ${esc(saved.by || '')}</span>` : ''}</div>
+    <div class="row mrbtns"><button class="btn" id="mrSave">${L('Save the day', 'احفظ اليوم')}</button>${saved ? `<button class="btn ghost sm" id="mrDel">${L('Delete this day', 'امسح اليوم ده')}</button><span class="note">${L('Saved by', 'اتحفظ بواسطة')} ${esc(saved.by || '')}</span>` : ''}</div>
     <div id="mrStat">${statusHtml(C)}</div>
-    <div class="dctxtbox"><div class="dchd"><b>${L('Revenue message (supervisor)', 'رسالة الإيراد (المشرف)')}</b><span class="row"><button class="btn sm" id="mrCopy">📋 ${L('Copy', 'انسخ')}</button><a class="btn sm ghost" id="mrWa" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?text=${encodeURIComponent(text(C))}">💬 ${L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" id="mrTxt" dir="ltr">${esc(text(C))}</pre></div>
+    <div class="dctxtbox"><div class="dchd"><b>${L('Revenue message (supervisor)', 'رسالة الإيراد (المشرف)')}</b><span class="row"><button class="btn sm" id="mrCopy">${L('Copy', 'انسخ')}</button><a class="btn sm ghost" id="mrWa" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?text=${encodeURIComponent(text(C))}">${L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" id="mrTxt" dir="ltr">${esc(text(C))}</pre></div>
     <details class="mrmore" ${open.base ? 'open' : ''} data-mro="base"><summary>${L('Month to date from the company dashboard (optional)', 'أرقام الشهر من داشبورد الشركة (اختياري)')}</summary>
       <p class="note">${L('Use this when days are missing: type the month to date as the dashboard shows it, up to a day. Days after that day are typed above.', 'استخدمها لو فيه أيام ناقصة: اكتب أرقام الشهر زي ما الداشبورد بيقول لحد يوم معين، والأيام اللي بعده تكتبها فوق.')}</p>
       <div class="mrgrid"><label class="fld">${L('Up to (including)', 'لحد يوم (شامل)')}<input type="date" data-mrb="asof" value="${esc(Tb.asof || '')}"></label>${F_BASE.map(([k, en, ar]) => inp('b', k, Tb[k], L(en, ar))).join('')}</div>
-      <div class="row mrbtns"><button class="btn sm" id="mrBase">💾 ${L('Save', 'احفظ')}</button>${Tb.asof ? `<button class="btn sm ghost" id="mrBaseDel">🗑️ ${L('Remove', 'امسح')}</button>` : ''}</div></details>
+      <div class="row mrbtns"><button class="btn sm" id="mrBase">${L('Save', 'احفظ')}</button>${Tb.asof ? `<button class="btn sm ghost" id="mrBaseDel">${L('Remove', 'امسح')}</button>` : ''}</div></details>
     <details class="mrmore" ${open.tgt ? 'open' : ''} data-mro="tgt"><summary>${L('Month targets', 'تارجت الشهر')} · ${f0(T.total)}</summary>
       <div class="mrgrid">${[['total', 'Total', 'الإجمالي'], ['cash', 'Cash', 'الكاش'], ['ins', 'Insurance', 'التأمين'], ['was', 'Wasfaty', 'وصفتي']].map(([k, en, ar]) => inp('t', k, T[k] != null ? Math.round(T[k]) : null, L(en, ar))).join('')}</div>
       <p class="note">${L('Achievement = month to date ÷ target to date (target × days passed ÷ days in month), like the company dashboard.', 'التحقيق = الشهر لحد دلوقتي ÷ تارجت الأيام اللي عدت (التارجت × الأيام اللي عدت ÷ أيام الشهر)، زي داشبورد الشركة.')}</p>
-      <div class="row mrbtns"><button class="btn sm" id="mrTgt">💾 ${L('Save targets', 'احفظ التارجت')}</button></div></details>
+      <div class="row mrbtns"><button class="btn sm" id="mrTgt">${L('Save targets', 'احفظ التارجت')}</button></div></details>
     <details class="mrmore" ${open.br ? 'open' : ''} data-mro="br"><summary>${L('Company items (Avalon, Jamjoom)', 'أصناف الشركات (أفالون وجمجوم)')}</summary>
       <p class="note">${L('An item counts for a company when its code is in the list or its name has one of the words. Used when report 1 is uploaded.', 'الصنف بيتحسب للشركة لو كوده في اللستة أو اسمه فيه كلمة من الكلمات. بيشتغل لما ترفع تقرير 1.')}</p>
       ${brandCfg().map(b => `<div class="mrgrid"><label class="fld">${esc(L(b.en, b.ar))} · ${L('item codes', 'أكواد الأصناف')}<input data-mrbc="${b.k}" value="${esc([...b.codes].join(' '))}" placeholder="100279 100285 …"></label>
         <label class="fld">${esc(L(b.en, b.ar))} · ${L('words in the name', 'كلمات في الاسم')}<input data-mrbw="${b.k}" value="${esc(b.words.join(', '))}"></label></div>`).join('')}
-      <div class="row mrbtns"><button class="btn sm" id="mrBr">💾 ${L('Save', 'احفظ')}</button><span class="note">${L('Upload report 1 again after a change.', 'بعد أي تغيير ارفع تقرير 1 تاني.')}</span></div></details>
+      <div class="row mrbtns"><button class="btn sm" id="mrBr">${L('Save', 'احفظ')}</button><span class="note">${L('Upload report 1 again after a change.', 'بعد أي تغيير ارفع تقرير 1 تاني.')}</span></div></details>
     ${typedDays.length ? `<p class="note">${L('Days typed this month:', 'أيام اتكتبت بالإيد الشهر ده:')} ${typedDays.map(x => x.slice(8)).join('، ')}</p>` : ''}</section>`;
   };
 

@@ -40,7 +40,7 @@
   function formHtml() {
     if (!form) return ''; const x = form.row || {};
     if (form.k === 'pick') { const names = [...new Set([1, 2].map(p => T.pos[p].collector).concat(T.pickups.map(p => p.collector)).filter(Boolean))];
-      return `<form class="card tl-form" data-notab id="fPick"><h2><span>📥 ${L('Record a pickup', 'سجّل تحصيل')}</span></h2>${posPick(form.pos)}
+      return `<form class="card tl-form" data-notab id="fPick"><h2><span>${L('Record a pickup', 'سجّل تحصيل')}</span></h2>${posPick(form.pos)}
         <div class="tl-grid">${amt('amount', L('Amount the collector took', 'المبلغ اللي المحصل أخده'))}
         <label class="fld">${L('When', 'امتى')}<input type="datetime-local" name="at" required value="${local()}" max="${local()}"></label>
         <label class="fld">${L('Collector', 'اسم المحصل')}<input name="collector" maxlength="80" list="tlCol" value="${esc(names[0] || '')}"><datalist id="tlCol">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
@@ -50,7 +50,7 @@
       <p class="note">${L('Cash that was in the drawer before the first shift recorded here and not collected yet. Typed once; it is the first to be collected.', 'الكاش اللي كان موجود قبل أول شيفت هيتسجل هنا ولسه ما اتحصلش. بيتكتب مرة واحدة، وهو أول حاجة بتتقفل مع التحصيل.')}</p>
       <div class="tl-grid">${amt('cash', L('Amount', 'المبلغ'), x.cash)}<label class="fld">${L('Up to the day', 'لحد يوم')}<input type="date" name="day" required value="${x.day || today()}" max="${today()}"></label></div>${acts(x.id)}</form>`;
     const pk = x.person || P().user().id, d0 = x.day || startDay(pk);
-    return `<form class="card tl-form" data-notab id="fTill"><h2><span>🧾 ${x.id ? L('Edit shift', 'تعديل الشيفت') : L('Record a shift', 'سجّل شيفت')}</span></h2><div class="tl-picks">${posPick(x.pos || form.pos)}${T.slots ? slotPick(x.slot || rosterSlot(d0, pk)) : ''}</div>
+    return `<form class="card tl-form" data-notab id="fTill"><h2><span>${x.id ? L('Edit shift', 'تعديل الشيفت') : L('Record a shift', 'سجّل شيفت')}</span></h2><div class="tl-picks">${posPick(x.pos || form.pos)}${T.slots ? slotPick(x.slot || rosterSlot(d0, pk)) : ''}</div>
       <div class="tl-grid">${amt('cash', L('Cash (goes to the collector)', 'الكاش (اللي هيتحصّل)'), x.cash)}${amt('card', L('Network (card terminal total)', 'الشبكة (إجمالي الماكينة)'), x.card)}
       <label class="fld">${L('Day the shift started', 'يوم بداية الشيفت')}<input type="date" name="day" required value="${d0}" max="${today()}"></label>
       ${admin() ? `<label class="fld">${L('Pharmacist', 'الصيدلي')}<select name="person">${people().map(p => `<option value="${esc(p.id)}" ${p.id === pk ? 'selected' : ''}>${esc(P().nm(p))}</option>`).join('')}</select></label>` : ''}
@@ -59,12 +59,12 @@
   }
 
   function posCard(p) { const q = T.pos[p], row = admin() && !q.at ? T.rows.find(r => r.kind === 'open' && r.pos === p) : null;
-    return `<section class="card tl-card" data-notab><h2><span>🖥️ ${posN(p)}</span><small>${q.at ? L('last pickup ', 'آخر تحصيل ') + `<bdi>${when(q.at)}</bdi> · ${N(q.last)}` : L('no pickup yet', 'لسه مفيش تحصيل')}</small></h2>
+    return `<section class="card tl-card" data-notab><h2><span>${posN(p)}</span><small>${q.at ? L('last pickup ', 'آخر تحصيل ') + `<bdi>${when(q.at)}</bdi> · ${N(q.last)}` : L('no pickup yet', 'لسه مفيش تحصيل')}</small></h2>
       <div class="tl-bal ${q.bal < 0 ? 'neg' : ''}"><small>${L('Cash not collected yet', 'كاش لسه ما اتحصلش')}</small><b>${N(q.bal)}</b><em>${L('SAR', 'ريال')}</em></div>
       <div class="tl-split"><div><small>${q.at ? L('Old: left from the last pickup', 'قديم: الباقي من آخر تحصيل') : L('Old cash', 'كاش قديم')}</small><b>${N(q.old)}</b>${row ? `<button type="button" class="linkbtn" data-tl="edit" data-id="${esc(row.id)}">${L('Edit', 'عدّل')}</button>` : ''}</div>
         <div><small>${L('New: shifts after it', 'جديد: الشيفتات اللي بعده')}</small><b>${N(r2(q.bal - q.old))}</b></div></div>
       ${q.bal < 0 ? `<p class="note bad">${L('More was collected than recorded: a shift is missing or an amount is wrong.', 'اللي اتحصل أكتر من المسجل: فيه شيفت ناقص أو مبلغ غلط.')}</p>` : ''}
-      <div class="row"><button type="button" class="btn sm" data-tl="shift" data-p="${p}">＋ ${L('Shift', 'شيفت')}</button><button type="button" class="btn sm ghost" data-tl="pick" data-p="${p}">💵 ${L('Pickup', 'تحصيل')}</button>
+      <div class="row"><button type="button" class="btn sm" data-tl="shift" data-p="${p}">＋ ${L('Shift', 'شيفت')}</button><button type="button" class="btn sm ghost" data-tl="pick" data-p="${p}">${L('Pickup', 'تحصيل')}</button>
       ${admin() && !q.open ? `<button type="button" class="btn sm ghost" data-tl="open" data-p="${p}">＋ ${L('Old cash', 'كاش قديم')}</button>` : ''}</div></section>`; }
 
   const state = r => r.left === 0 || r.cash === 0 ? ['ok', L('Collected', 'اتحصّل')] : r.left === r.cash ? ['wait', L('Waiting', 'مستني')] : ['part', L('Left ', 'باقي ') + m2(r.left)];
@@ -82,9 +82,9 @@
 
   function listTable(rows) { return `<div class="tl-list">${[...rows].reverse().map(r => `<div class="tl-row"><div class="tl-who"><b><bdi>${dm(r.day)}</bdi> · ${posN(r.pos)}${r.slot ? ' · ' + slotT(r.slot) : ''}</b><small>${r.kind === 'open' ? L('Old cash', 'كاش قديم') : esc(who(r.person))}${r.edits ? ' · ' + L('edited', 'اتعدّل') : ''}${r.note ? ' · ' + esc(r.note) : ''}</small></div>
       <div class="tl-n"><small>${L('Cash', 'كاش')}</small><b>${N(r.cash)}</b></div><div class="tl-n"><small>${L('Network', 'شبكة')}</small><b>${r.kind === 'open' ? '—' : N(r.card)}</b></div>${stTag(r)}
-      ${r.can ? `<button type="button" class="btn sm ghost" data-tl="edit" data-id="${esc(r.id)}" aria-label="${L('Edit', 'تعديل')} ${dm(r.day)} ${posN(r.pos)}">✏️</button>` : `<span class="tl-lock" title="${L('Locked after the pickup. Ask the admin.', 'اتقفل بعد التحصيل. كلّم الأدمن.')}">🔒</span>`}</div>`).join('')}</div>`; }
+      ${r.can ? `<button type="button" class="btn sm ghost" data-tl="edit" data-id="${esc(r.id)}" aria-label="${L('Edit', 'تعديل')} ${dm(r.day)} ${posN(r.pos)}">${P514.svg('M4 20h4L19 9l-4-4L4 16z')}</button>` : `<span class="tl-lock" title="${L('Locked after the pickup. Ask the admin.', 'اتقفل بعد التحصيل. كلّم الأدمن.')}">🔒</span>`}</div>`).join('')}</div>`; }
 
-  function pickups(xs) { return `<section class="card"><h2><span>📥 ${L('Pickups', 'التحصيل')}</span><small>${xs.length ? L('total ', 'الإجمالي ') + N(sum(xs, x => x.amount)) : ''}</small></h2>
+  function pickups(xs) { return `<section class="card"><h2><span>${L('Pickups', 'التحصيل')}</span><small>${xs.length ? L('total ', 'الإجمالي ') + N(sum(xs, x => x.amount)) : ''}</small></h2>
     ${xs.length ? `<div class="scroll"><table class="tl-pk"><thead><tr><th>${L('When', 'امتى')}</th><th class="num">${L('Was there', 'كان موجود')}</th><th class="num">${L('Collected', 'اتحصّل')}</th><th class="num">${L('Left', 'المتبقي')}</th><th>${L('Collector · handed by', 'المحصل · سلّمه')}</th><th></th></tr></thead><tbody>
       ${xs.map(x => `<tr><td><bdi>${when(x.at)}</bdi><br><small class="note">${posN(x.pos)}</small></td><td class="num">${N(x.before)}</td><td class="num"><b>${N(x.amount)}</b></td><td class="num ${x.before - x.amount < 0 ? 'neg' : ''}">${N(r2(x.before - x.amount))}</td><td>${esc(x.collector || '—')}<br><small class="note">${esc(who(x.by))}${x.note ? ' · ' + esc(x.note) : ''}</small></td><td>${x.can ? `<button type="button" class="btn sm ghost" data-tl="unpick" data-id="${esc(x.id)}" aria-label="${L('Remove this pickup', 'امسح التحصيل ده')}">✕</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : `<p class="empty">${L('No pickup this month.', 'مفيش تحصيل الشهر ده.')}</p>`}</section>`; }
@@ -115,7 +115,7 @@
   function sapCard(rows, mon) { if (!admin() || !S.isCloud()) return ''; P().need(['shifts']); const X = P().DS().shifts; if (!Array.isArray(X) || !X.length) return '';
     const { list, last } = compare(rows, mon + '-01', mon + '-31', pos), ks = list.filter(o => o.st !== 'wait').reverse(); if (!ks.length) return '';
     const df = v => `<td class="num ${Math.abs(v) <= 5 ? '' : v < 0 ? 'neg' : 'posi'}">${v > 0 ? '<bdi dir="ltr">+' + m2(v) + '</bdi>' : N(v)}</td>`;
-    return `<section class="card"><h2><span>⚖️ ${L('Typed vs SAP', 'المكتوب مقابل الساب')}</span><small>${L('SAP report up to ', 'تقرير الساب لحد ')}<bdi>${dm(last)}</bdi></small></h2>
+    return `<section class="card"><h2><span>${L('Typed vs SAP', 'المكتوب مقابل الساب')}</span><small>${L('SAP report up to ', 'تقرير الساب لحد ')}<bdi>${dm(last)}</bdi></small></h2>
       <p class="note">${L('Typed minus SAP. Look at the net: cash short with the same amount over on the network means a card sale was entered as cash, not missing money.', 'المكتوب ناقص الساب. بص على الصافي: كاش ناقص وقصاده نفس المبلغ زيادة في الشبكة معناه عملية شبكة اتسجلت كاش، مش فلوس ناقصة.')}</p>
       <div class="scroll"><table class="tl-pk"><thead><tr><th>${L('Shift', 'الشيفت')}</th><th class="num">${L('Cash', 'كاش')}</th><th class="num">${L('Network', 'شبكة')}</th><th class="num">${L('Net', 'الصافي')}</th></tr></thead><tbody>
       ${ks.map(o => { const lab = `<td><bdi>${dm(o.day)}</bdi> · ${posN(o.pos)}<br><small class="note">${esc(who(o.person))}${o.split ? ' · ' + slotT(o.split) : ''}</small></td>`;
@@ -133,15 +133,15 @@
     if (form) queueMicrotask(back);
     const title = P().tn('till'); if (T === undefined) { load(); return P().waitBlock(title); }
     if (!T) { const miss = /till_state|shift_cash|cash_pickups|schema cache/i.test(err);
-      return P().heroBlock(title, '') + P().emptyState('💵', miss ? L('One step left', 'فاضل خطوة واحدة') : L('Could not load', 'ماحمّلتش'), miss ? L('The admin runs db/17_shift_cash.sql once in Supabase → SQL Editor.', 'الأدمن يشغّل ملف db/17_shift_cash.sql مرة واحدة في Supabase ← SQL Editor.') : err) + `<div class="row tgmore">${miss && admin() ? `<button type="button" class="btn" data-tl="sql">📋 1 · ${L('Copy the SQL', 'انسخ الـ SQL')}</button><a class="btn ghost" href="${esc(sqlUrl())}" target="_blank" rel="noopener">2 · ${L('Open the SQL Editor, paste, Run', 'افتح SQL Editor والصق ودوس Run')}</a>` : ''}<button type="button" class="btn ghost" data-tl="again">🔄 ${miss ? '3 · ' : ''}${L('Try again', 'جرّب تاني')}</button></div><p class="note" id="tlSql" role="status" style="text-align:center"></p>${miss ? `<p class="note" style="text-align:center" dir="ltr">${esc(err)}</p>` : ''}`; }
+      return P().heroBlock(title, '') + P().emptyState('💵', miss ? L('One step left', 'فاضل خطوة واحدة') : L('Could not load', 'ماحمّلتش'), miss ? L('The admin runs db/17_shift_cash.sql once in Supabase → SQL Editor.', 'الأدمن يشغّل ملف db/17_shift_cash.sql مرة واحدة في Supabase ← SQL Editor.') : err) + `<div class="row tgmore">${miss && admin() ? `<button type="button" class="btn" data-tl="sql">1 · ${L('Copy the SQL', 'انسخ الـ SQL')}</button><a class="btn ghost" href="${esc(sqlUrl())}" target="_blank" rel="noopener">2 · ${L('Open the SQL Editor, paste, Run', 'افتح SQL Editor والصق ودوس Run')}</a>` : ''}<button type="button" class="btn ghost" data-tl="again">${miss ? '3 · ' : ''}${L('Try again', 'جرّب تاني')}</button></div><p class="note" id="tlSql" role="status" style="text-align:center"></p>${miss ? `<p class="note" style="text-align:center" dir="ltr">${esc(err)}</p>` : ''}`; }
     const mon = ym || today().slice(0, 7), rows = T.rows.filter(r => r.day.slice(0, 7) === mon && (!pos || r.pos === pos)), pk = T.pickups.filter(x => local(new Date(x.at)).slice(0, 7) === mon && (!pos || x.pos === pos));
     const mons = Array.from({ length: 6 }, (_, i) => { const d = new Date(+today().slice(0, 4), +today().slice(5, 7) - 1 - i, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; });
     const seg = (k, xs, v) => `<div class="segs">${xs.map(([a, b]) => `<button type="button" class="seg ${a === v ? 'on' : ''}" data-tl="${k}" data-v="${a}" aria-pressed="${a === v}">${esc(b)}</button>`).join('')}</div>`;
     return P().heroBlock(title, L('Cash and network of every shift, and what the collector took', 'كاش وشبكة كل شيفت، واللي المحصل استلمه'))
       + (msg ? `<p class="note bad" role="alert">${esc(msg)}</p>` : '') + formHtml()
-      + (!T.slots && admin() ? `<div class="card warnbox stale"><b>${L('Shift type (Morning / Evening / Night) needs the SQL file once more', 'نوع الشيفت (صباحي / مسائي / ليلي) محتاج تشغيل ملف الـ SQL مرة كمان')}</b><button type="button" class="btn sm" data-tl="sql">📋 1 · ${L('Copy the SQL', 'انسخ الـ SQL')}</button><a class="btn sm ghost" href="${esc(sqlUrl())}" target="_blank" rel="noopener">2 · ${L('Open, paste, Run', 'افتح والصق ودوس Run')}</a><button type="button" class="btn sm ghost" data-tl="again">3 · ${L('Reload', 'حدّث')}</button><small id="tlSql" role="status"></small></div>` : '')
+      + (!T.slots && admin() ? `<div class="card warnbox stale"><b>${L('Shift type (Morning / Evening / Night) needs the SQL file once more', 'نوع الشيفت (صباحي / مسائي / ليلي) محتاج تشغيل ملف الـ SQL مرة كمان')}</b><button type="button" class="btn sm" data-tl="sql">1 · ${L('Copy the SQL', 'انسخ الـ SQL')}</button><a class="btn sm ghost" href="${esc(sqlUrl())}" target="_blank" rel="noopener">2 · ${L('Open, paste, Run', 'افتح والصق ودوس Run')}</a><button type="button" class="btn sm ghost" data-tl="again">3 · ${L('Reload', 'حدّث')}</button><small id="tlSql" role="status"></small></div>` : '')
       + `<div class="grid2 tl-top">${posCard(1)}${posCard(2)}</div>`
-      + `<section class="card"><h2><span>🧾 ${admin() ? L('Shifts', 'الشيفتات') : L('My shifts', 'شيفتاتي')}</span></h2>
+      + `<section class="card"><h2><span>${admin() ? L('Shifts', 'الشيفتات') : L('My shifts', 'شيفتاتي')}</span></h2>
         <div class="row tl-flt"><label class="fld">${L('Month', 'الشهر')}<select id="tlMon">${mons.map(m => `<option value="${m}" ${m === mon ? 'selected' : ''}>${esc(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString(L('en-GB', 'ar-EG-u-nu-latn'), { month: 'long', year: 'numeric' }))}</option>`).join('')}</select></label>
         ${seg('pos', [[0, L('Both', 'الاتنين')], [1, 'POS 1'], [2, 'POS 2']], pos)}${seg('view', [['days', L('By day', 'بالأيام')], ['list', L('Shift by shift', 'شيفت شيفت')]], view)}</div>
         ${rows.length ? (view === 'days' ? daysTable(rows) : listTable(rows)) : `<p class="empty">${L('Nothing recorded this month yet.', 'لسه مفيش حاجة متسجلة الشهر ده.')}</p>`}</section>`

@@ -63,7 +63,21 @@ for p in MOV:
     rows.append(pd.DataFrame({"material": raw[0].map(code), "barcode": raw[1].astype(str).str.strip().str.lstrip("0"),
         "name": raw[3].astype(str).str.strip(), "type": raw[5].astype(str).str.strip(), "date": pd.to_datetime(raw[7]),
         "qty": pd.to_numeric(raw[12], errors="coerce").fillna(0), "total": pd.to_numeric(raw[17], errors="coerce").fillna(0)}))
-mv = pd.concat(rows); mv["nqty"] = mv.qty * np.sign(mv.total).replace(0, 1)
+# a day that is in two movement files counts once, from the file with the most rows of it
+mv = pd.concat([r.assign(_f=i) for i, r in enumerate(rows)], ignore_index=True)
+_n = mv.groupby(["date", "_f"]).size().reset_index(name="n").sort_values(["n", "_f"]).drop_duplicates("date", keep="last").set_index("date")["_f"]
+mv = mv[mv._f == mv.date.map(_n)].drop(columns="_f").reset_index(drop=True)
+mv["nqty"] = mv.qty * np.sign(mv.total).replace(0, 1)
+# days without a movement file come from the sales report (the branch model, on the platform only): else «90 days» would be a few days
+_mp = os.path.join(os.path.dirname(os.path.abspath(OUT)), "model.pkl")
+if not OUT.lower().endswith(".xlsx"):
+    try:
+        ln = pd.read_pickle(_mp)["lines"]; ln = ln[~pd.to_datetime(ln.date).isin(mv.date.unique()) & ln.material.notna()]
+        mv = pd.concat([mv, pd.DataFrame({"material": ln.material.astype(int), "barcode": "", "name": ln.item_name, "type": ln.inv_type, "date": pd.to_datetime(ln.date),
+                                          "qty": ln.qty.abs(), "total": ln.net_total, "nqty": ln.qty})], ignore_index=True)
+        print(f"days filled from the sales report: {ln.date.nunique()}")
+    except (OSError, KeyError, AttributeError) as e:
+        print("no branch model, movement files only:", type(e).__name__)
 last_day = mv.date.max()
 mv["ym"] = mv.date.dt.strftime("%Y-%m")
 sales = mv.groupby("material").agg(first_sale=("date", "min"), last_sale=("date", "max"), qty_total=("nqty", "sum"),
@@ -236,7 +250,7 @@ for c in ["first_sale", "last_sale", "qty_total", "net_sales_inc_vat"]:
     df[c] = df.index.map(sales[c])
 df = df.rename(columns={"first_sale": "First sale", "last_sale": "Last sale", "qty_total": "Net qty since May", "net_sales_inc_vat": "Net sales inc VAT since May"})
 df["Qty last 90d"] = df.index.map(q90).fillna(0)
-adq = df["Qty last 90d"] / 90
+adq = df["Qty last 90d"] / min(90, max(1, (last_day - mv.date.min()).days + 1))   # fewer days on file: divide by those
 df["Cover days"] = np.where((adq > 0) & (df["Stock now"] >= 0), (df["Stock now"] / adq).round(0), np.nan)
 df["Status"] = np.select([
     df["Stock now"] < 0,

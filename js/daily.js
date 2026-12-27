@@ -266,23 +266,23 @@ function daily() {
   if (!dcDay || !D[dcDay]) dcDay = days[0];
   const F = D[dcDay];
   const nmOf = p => P514.L(p.name, (DC_AR[p.key] || [p.name])[0]);
-  const groups = [['rep', '📊 ' + P514.L('Daily report', 'تقرير الفرع'), [['report', P514.L('Daily report', 'تقرير الفرع'), dcReport(F)]]],
-    ['ppl', '👥 ' + P514.L('Pharmacist cards', 'كروت الصيادلة'), F.people.map(p => [p.key, nmOf(p), dcPerson(F, p)])]];
-  if (F.xs) groups.push(['xs', '🔁 ' + P514.L('Cross-selling', 'الكروس سيل'), [['xs_team', P514.L('Team', 'الفريق'), xsTeam(F)], ...F.xs.people.map(p => ['xs_' + p.key, nmOf(p), xsPerson(F, p)])]]);
+  const groups = [['rep', P514.L('Daily report', 'تقرير الفرع'), [['report', P514.L('Daily report', 'تقرير الفرع'), dcReport(F)]]],
+    ['ppl', P514.L('Pharmacist cards', 'كروت الصيادلة'), F.people.map(p => [p.key, nmOf(p), dcPerson(F, p)])]];
+  if (F.xs) groups.push(['xs', P514.L('Cross-selling', 'الكروس سيل'), [['xs_team', P514.L('Team', 'الفريق'), xsTeam(F)], ...F.xs.people.map(p => ['xs_' + p.key, nmOf(p), xsPerson(F, p)])]]);
   const cards = groups.flatMap(g => g[2]);
   const texts = [['team', P514.L('Team message', 'رسالة الفريق'), dcTeamText(F)], ['perf', 'Daily Performance Report', dcReportText(F)], ['rev', P514.L('Revenue message (supervisor)', 'رسالة الإيراد (المشرف)'), dcRevenueText(F)]];
   window._dc = { F, cards, texts, groups };
   const canShare = !!(navigator.canShare && navigator.share);
   return P514.heroBlock(title, P514.L(`Day ${dcDay}`, `يوم ${dcDay}`)) + window.manrev() + `<section class="card dctools">
     <label class="fld">${P514.L('Day', 'اليوم')}<select id="dcDay">${days.map(d => `<option value="${d}" ${d === dcDay ? 'selected' : ''}>${dDate(d)}</option>`).join('')}</select></label>
-    <button class="btn" id="dcAll">⬇️ ${P514.L('Download all cards', 'حمّل كل الكروت')}</button>
+    <button class="btn" id="dcAll">${P514.L('Download all cards', 'حمّل كل الكروت')}</button>
     <p class="note">${P514.L('Cards are images in English (approved design). Download them and share on WhatsApp; the texts have a copy button.', 'الكروت صور بالإنجليزي (نفس التصميم المعتمد). حمّلها وشاركها على واتساب، والنصوص ليها زرار نسخ.')}</p></section>
-  ${groups.map(([gk, gl, items]) => `<section class="card dcgroup"><h2><span>${P514.esc(gl)}</span><small>${items.length > 1 ? `<button class="btn sm ghost" data-dcgrp="${gk}">⬇️ ${P514.L('Download this group', 'حمّل القسم')}</button>` : ''}</small></h2>
+  ${groups.map(([gk, gl, items]) => `<section class="card dcgroup"><h2><span>${P514.esc(gl)}</span><small>${items.length > 1 ? `<button class="btn sm ghost" data-dcgrp="${gk}">${P514.L('Download this group', 'حمّل القسم')}</button>` : ''}</small></h2>
     <div class="dcgrid">${items.map(([k, lab, html]) => `<div class="dcitem ${items.length === 1 ? 'wide' : ''}"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row">
-      <button class="btn sm" data-dcdl="${k}">⬇️ ${P514.L('Download', 'حمّل')}</button>${canShare ? `<button class="btn sm ghost" data-dcsh="${k}">📤 ${P514.L('Share', 'شارك')}</button>` : ''}</span></div>
+      <button class="btn sm" data-dcdl="${k}">${P514.L('Download', 'حمّل')}</button>${canShare ? `<button class="btn sm ghost" data-dcsh="${k}">${P514.L('Share', 'شارك')}</button>` : ''}</span></div>
     <div class="dcprev"><div class="dcz">${html}</div></div></div>`).join('')}</div></section>`).join('')}
-  <section class="card dcgroup"><h2><span>💬 ${P514.L('WhatsApp texts', 'نصوص الواتساب')}</span></h2><div class="grid2 dctexts">${texts.map(([k, lab, txt]) => `<div class="dctxtbox"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row"><button class="btn sm" data-dccp="${k}">📋 ${P514.L('Copy', 'انسخ')}</button>
-    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?text=${encodeURIComponent(txt)}">💬 ${P514.L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" dir="auto">${P514.esc(txt)}</pre></div>`).join('')}</div></section>`;
+  <section class="card dcgroup"><h2><span>${P514.L('WhatsApp texts', 'نصوص الواتساب')}</span></h2><div class="grid2 dctexts">${texts.map(([k, lab, txt]) => `<div class="dctxtbox"><div class="dchd"><b>${P514.esc(lab)}</b><span class="row"><button class="btn sm" data-dccp="${k}">${P514.L('Copy', 'انسخ')}</button>
+    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://api.whatsapp.com/send/?text=${encodeURIComponent(txt)}">${P514.L('WhatsApp', 'واتساب')}</a></span></div><pre class="dctxt" dir="auto">${P514.esc(txt)}</pre></div>`).join('')}</div></section>`;
 }
 function dcFit() { document.querySelectorAll('.dcprev').forEach(w => { const z = w.firstElementChild; if (z) { const k = w.clientWidth / 1080; z.style.transform = `scale(${k})`; w.style.height = (z.firstElementChild.offsetHeight * k) + 'px'; } }); }
 window.addEventListener('resize', () => { if (document.querySelector('.dcprev')) dcFit(); });
