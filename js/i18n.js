@@ -3,7 +3,7 @@
 window.I18N = {
   en: {
     dir: 'ltr', br: 'Branch 514', loc: 'Jazan · Airport District',
-    nav: { inv: 'Invoices', home: 'Today', cust: 'Customers', branch: 'Dashboard', daily: 'Daily reports', team: 'Pharmacists', comp: 'Competitions', cash: 'Cash', was: 'Wasfaty', ins: 'Insurance', numbers: 'My numbers', orders: 'Orders', stock: 'Stock', reports: 'Reports', area: 'Branch reports', till: 'Shift cash', shifts: 'Shifts', tasks: 'Tasks', settings: 'Settings' },
+    nav: { inv: 'Invoices', home: 'Today', cust: 'Customers', branch: 'Dashboard', daily: 'Daily reports', team: 'Pharmacists', comp: 'Competitions', cash: 'Cash', was: 'Wasfaty', ins: 'Insurance', numbers: 'My numbers', orders: 'Orders', stock: 'Stock', reports: 'Reports', area: 'Branch reports', till: 'Shift cash', expiry: 'Expiry', incentive: 'Incentive', shifts: 'Shifts', tasks: 'Tasks', settings: 'Settings' },
     as: 'Signed in as (demo)', lang: 'Language', pal: 'Style',
     role: { admin: 'Admin', pharmacist: 'Pharmacist', assistant: 'Assistant', worker: 'Worker' },
     hi: n => `Good morning, ${n}`, onToday: 'On shift today', nobody: 'Nobody on the roster',
@@ -23,7 +23,7 @@ window.I18N = {
   },
   ar: {
     dir: 'rtl', br: 'فرع 514', loc: 'جازان · حي المطار',
-    nav: { inv: 'الفواتير', home: 'النهارده', cust: 'العملاء', branch: 'الداشبورد', daily: 'التقارير اليومية', team: 'الصيادلة', comp: 'المسابقات', cash: 'الكاش', was: 'وصفتي', ins: 'التأمين', numbers: 'أرقامي', orders: 'الطلبيات', stock: 'المخزون', reports: 'التقارير', area: 'تقارير الفروع والصيادلة', till: 'كاش الشيفتات', shifts: 'الشيفتات', tasks: 'المهام', settings: 'الإعدادات' },
+    nav: { inv: 'الفواتير', home: 'النهارده', cust: 'العملاء', branch: 'الداشبورد', daily: 'التقارير اليومية', team: 'الصيادلة', comp: 'المسابقات', cash: 'الكاش', was: 'وصفتي', ins: 'التأمين', numbers: 'أرقامي', orders: 'الطلبيات', stock: 'المخزون', reports: 'التقارير', area: 'تقارير الفروع والصيادلة', till: 'كاش الشيفتات', expiry: 'الصلاحية', incentive: 'الإنسنتيف', shifts: 'الشيفتات', tasks: 'المهام', settings: 'الإعدادات' },
     as: 'داخل باسم (تجريبي)', lang: 'اللغة', pal: 'الستايل',
     role: { admin: 'أدمن', pharmacist: 'صيدلي', assistant: 'مساعد', worker: 'عامل' },
     hi: n => `صباح الخير يا ${n}`, onToday: 'في الشيفت النهارده', nobody: 'مفيش حد في الجدول',
@@ -42,11 +42,11 @@ window.I18N = {
     newLogin: e => `اتضاف. اعمل له حساب ${e} من Supabase ← Authentication ← Users (Auto Confirm).`
   },
   bn: {
-    dir: 'ltr', nav: { tasks: 'কাজ', settings: 'আমার সেটিংস' }, lang: 'ভাষা', pal: 'স্টাইল',
+    dir: 'ltr', nav: { tasks: 'কাজ', expiry: 'মেয়াদ', settings: 'আমার সেটিংস' }, lang: 'ভাষা', pal: 'স্টাইল',
     hi: n => `সুপ্রভাত, ${n}`, tasksT: 'আজকের কাজ', doneN: (a, b) => `${b} টির মধ্যে ${a} টি শেষ`, daily: 'প্রতিদিন', weekly: 'সাপ্তাহিক', setT: 'আমার সেটিংস'
   },
   hi: {
-    dir: 'ltr', nav: { tasks: 'काम', settings: 'मेरी सेटिंग्स' }, lang: 'भाषा', pal: 'स्टाइल',
+    dir: 'ltr', nav: { tasks: 'काम', expiry: 'एक्सपायरी', settings: 'मेरी सेटिंग्स' }, lang: 'भाषा', pal: 'स्टाइल',
     hi: n => `सुप्रभात, ${n}`, tasksT: 'आज के काम', doneN: (a, b) => `${b} में से ${a} पूरे`, daily: 'रोज़', weekly: 'साप्ताहिक', setT: 'मेरी सेटिंग्स'
   }
 };

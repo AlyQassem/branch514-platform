@@ -13,6 +13,7 @@ try { me = localStorage.getItem('p514_me') || 'ali'; } catch (e) {}
 const ICON = {
   home: 'M3 12l9-8 9 8v8h-6v-5H9v5H3z', cust: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9', reports: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4', shifts: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4', tasks: 'M5 5h14v14H5zM9 12l2 2 4-4', area: 'M4 20V10m6 10V4m6 16v-7m4 7H2', settings: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2m12 0h2M12 4v2m0 12v2',
   more: 'M5 12h.01M12 12h.01M19 12h.01M5 6h14M5 18h14', branch: 'M3 3v18h18M7 15l4-4 3 3 5-6', team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-4.9',
+  expiry: 'M6 3h12M6 21h12M7 3v4l5 5 5-5V3M7 21v-4l5-5 5 5v4', incentive: 'M12 3a9 9 0 100 18 9 9 0 000-18zM14.8 9a3 3 0 00-2.800-1.500c-1.600 0-2.800.800-2.800 2.200 0 3.200 5.600 1.400 5.600 4.600 0 1.400-1.200 2.200-2.800 2.200a3 3 0 01-2.800-1.500M12 6v1.500M12 16.500V18',
   till: 'M4 10h16v10H4zM7 10V4h10v6M9 7h6M9 15h6',
   comp: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4m8-4h3a3 3 0 01-3 4M12 13v4m-4 3h8M10 17h4v3h-4z',
   cats: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',
@@ -45,19 +46,19 @@ const loc = o => (o && (o[user().lang] || o.en)) || '';
 const hm = ([s, e]) => `${pad(s)}:00–${pad(e)}:00`;
 
 // ---------- Permissions: role defaults, overridden per person by the admin (people.perms) ----------
-const PG_ALL = ['home', 'branch', 'daily', 'team', 'comp', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'reports', 'area', 'till', 'shifts', 'tasks'];
+const PG_ALL = ['home', 'branch', 'daily', 'team', 'comp', 'incentive', 'cash', 'was', 'ins', 'inv', 'orders', 'stock', 'expiry', 'reports', 'area', 'till', 'shifts', 'tasks'];
 const ACTS = [['upload', 'Upload reports + update numbers', 'رفع التقارير وتحديث الأرقام'], ['track', 'Log follow-up results', 'تسجيل نتيجة المتابعة'], ['callWorker', 'Call a worker on WhatsApp', 'استدعاء عامل على الواتس'],
   ['cfgOrders', 'Edit order rules', 'تعديل إعدادات الطلبية'], ['cfgTrack', 'Edit follow-up rules', 'تعديل إعدادات التراكينج'], ['cfgTargets', 'Set KPI targets', 'تحديد التارجت']];
-const ROLE_DEF = { pharmacist: new Set([...PG_ALL.filter(p => p !== 'area'), 'upload', 'track', 'callWorker']), assistant: new Set(['tasks']), worker: new Set(['tasks']) };
+const ROLE_DEF = { pharmacist: new Set([...PG_ALL.filter(p => p !== 'area'), 'upload', 'track', 'callWorker']), assistant: new Set(['tasks', 'expiry']), worker: new Set(['tasks', 'expiry']) };
 const permDef = (role, k) => role === 'admin' || !!(ROLE_DEF[role] && ROLE_DEF[role].has(k));
 function can(k, u = user()) { if (!u) return false; if (u.role === 'admin') return true; const v = (u.perms || {})[k]; return v === undefined ? permDef(u.role, k) : !!v; }
 let mSheet = null;
 const PDESC = { inv: () => L('Search invoices and see what a customer buys', 'دوّر على الفواتير واعرف العميل بيشتري إيه'), home: () => L('What this shift needs from you', 'اللي عليك في الشيفت'), cust: () => L('Cash, Wasfaty and insurance customers to contact', 'عملاء الكاش ووصفتي والتأمين اللي ميعادهم جه'), branch: () => L('Sales, targets and analysis', 'المبيعات والتارجت والتحليل'), team: () => L('Each pharmacist’s KPIs', 'KPIs كل صيدلي'), comp: () => L('Avalon, Jamjoom, Skin Care: each pharmacist', 'أفالون وجمجوم والسكين كير: أداء كل صيدلي'), daily: () => L('Daily cards and report texts', 'الكروت اليومية ونصوص التقرير'),
   cash: () => L('Cash customers due to buy again', 'عملاء الكاش اللي ميعاد شرايهم جه'), was: () => L('Wasfaty refills opening', 'وصفات وصفتي اللي بتفتح'), ins: () => L('Insurance chronic refills', 'صرف المزمن على التأمين'),
-  orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'),
+  orders: () => L('Urgent, Unicharm and seasons', 'العاجلة ويونيشارم والسيزونات'), stock: () => L('Out of stock and slow items', 'الناقص والراكد'), expiry: () => L('Log near-expiry items before they are lost', 'سجّل اللي قرّب ينتهي قبل ما يضيع'), incentive: () => L('What you earned this month, estimated', 'عملت كام إنسنتيف الشهر ده (تقديري)'),
   reports: () => L('Upload reports, update numbers', 'ارفع التقارير وحدّث الأرقام'), area: () => L('Daily stores & pharmacists Excel → red-flag tables and images', 'إكسل الفروع والصيادلة اليومي ← جداول ملوّنة وصور'), till: () => L('Cash and network per shift, collector pickups', 'كاش وشبكة كل شيفت والتحصيل'), shifts: () => L('Roster, cover and leave', 'الجدول والتغطية والإجازات'), tasks: () => L('Workers’ tasks today', 'مهام العمال النهارده') };
 // pages that share one place in the menu; a row of tabs at the top of each moves between them (Dr Ali 24 Dec 2026)
-const GRP = { cust: ['cust', 'cash', 'was', 'ins', 'inv'], orders: ['orders', 'stock'], branch: ['branch', 'team', 'comp', 'daily'] };
+const GRP = { cust: ['cust', 'cash', 'was', 'ins', 'inv'], orders: ['orders', 'stock', 'expiry'], branch: ['branch', 'team', 'comp', 'incentive', 'daily'] };
 const TRK = ['cash', 'was', 'ins'];
 function pages() { const xs = PG_ALL.filter(p => can(p)), i = xs.findIndex(p => TRK.includes(p));
   if (xs.filter(p => TRK.includes(p)).length > 1) xs.splice(i, 0, 'cust');   // «all customers» needs at least two of the lists
@@ -213,6 +214,9 @@ function shiftWork() {
       const had = shiftSpans().some(x => x.b <= now && x.b > now - dayMs && (all || x.id === me));
       if (miss.length) { const x = miss[0], p = S.person(x.id); rows.push({ ic: 'till', h: L('Shift cash', 'كاش الشيفت'), s: L(`${miss.map(y => nm(S.person(y.id) || p)).join(', ')}: ${dayDate(pDate(x.d))} not recorded yet`, `شيفت ${miss.map(y => nm(S.person(y.id) || p)).join(' و')} (${dayDate(pDate(x.d))}) لسه ماتسجلش`), href: 'till', btn: L('Record', 'سجّل') }); }
       else if (had) rows.push({ ic: 'till', done: true, h: L('Shift cash recorded', 'كاش الشيفتات متسجل') }); } }
+  if (can('expiry') && window.EXP) { const x = EXP.counts();
+    if (x && x.past + x.m1) rows.push({ ic: 'expiry', h: L('Near expiry', 'صلاحيات قرّبت'), s: [x.past ? L(`${x.past} expired on the shelf`, `${x.past} انتهى ولسه على الرف`) : '', x.m1 ? L(`${x.m1} within a month`, `${x.m1} خلال شهر`) : ''].filter(Boolean).join(L(', ', '، ')), href: 'expiry', btn: L('Review', 'راجع') }); }
+  if (can('orders') && window.RCV && 'urgent_done' in DS) { const n = RCV.waiting(); if (n) rows.push({ ic: 'orders', h: L('Orders to receive', 'طلبيات مستنية استلام'), s: L(`${n} not confirmed yet`, `${n} لسه ماتأكدش وصل منها إيه`), href: 'orders', btn: L('Confirm', 'أكّد'), tab: 'recv' }); }
   if (can('upload') && S.isCloud()) { if (lastUpd === null) lastUpdText();
     if (lastUpd) { const fresh = (lastUpd.as_of || '') >= R.addDays(todayStr(), -1), when = fmtDT(new Date(lastUpd.updated_at));
       rows.push(fresh ? { ic: 'reports', done: true, h: L('Numbers are up to date', 'الأرقام متحدثة'), at: when } : { ic: 'reports', h: L('Today’s reports', 'تقارير النهارده'), s: L(`last update ${when}`, `آخر تحديث ${when}`), href: 'reports', btn: L('Upload', 'ارفع') }); } }
@@ -222,7 +226,7 @@ function shiftWork() {
     if (ag === null || ag > 7) rows.push({ ic: 'settings', h: L('Weekly backup', 'النسخة الاحتياطية'), s: ag === null ? L('none yet', 'لسه مفيش نسخة') : L(`last one ${ag} days ago`, `آخر نسخة من ${ag} يوم`), href: 'settings', btn: L('Back up', 'اعمل نسخة'), nx: 'bk' }); }
   const open = rows.filter(x => !x.done), done = rows.filter(x => x.done), lead = open.find(x => !x.wait);
   return `<section class="work"><div class="wk-h"><h2>${L('Your work now', 'شغلك دلوقتي')}</h2>${rows.length && !rows.some(x => x.wait) ? `<small>${open.length ? L(`${open.length} of ${rows.length} left`, `فاضل ${open.length} من ${rows.length}`) : L('All done', 'كله خلص')}</small>` : ''}</div>
-    ${open.length ? `<div class="wk-l">${open.map(x => `<div class="wk-r">${svg(ICON[x.ic])}<div><b>${esc(x.h)}</b>${x.wait ? '<small class="skel sk-t">.</small>' : x.s ? `<small>${esc(x.s)}</small>` : ''}</div>${x.nx ? `<button type="button" class="wk-x" data-nx="${x.nx}" aria-label="${L('Hide for today', 'اخفيها النهارده')}">✕</button>` : ''}<a class="btn ${x === lead ? '' : 'ghost'}" href="#${x.href}">${esc(x.btn)}</a></div>`).join('')}</div>` : ''}
+    ${open.length ? `<div class="wk-l">${open.map(x => `<div class="wk-r">${svg(ICON[x.ic])}<div><b>${esc(x.h)}</b>${x.wait ? '<small class="skel sk-t">.</small>' : x.s ? `<small>${esc(x.s)}</small>` : ''}</div>${x.nx ? `<button type="button" class="wk-x" data-nx="${x.nx}" aria-label="${L('Hide for today', 'اخفيها النهارده')}">✕</button>` : ''}<a class="btn ${x === lead ? '' : 'ghost'}" href="#${x.href}"${x.tab ? ` data-ordt="${x.tab}"` : ''}>${esc(x.btn)}</a></div>`).join('')}</div>` : ''}
     ${done.length ? `<ul class="wk-d">${done.map(x => `<li>${svg('M5 12.500l4.500 4.500L19 7.500')}<span>${esc(x.h)}</span>${x.at ? `<small>${esc(x.at)}</small>` : ''}</li>`).join('')}</ul>` : ''}</section>`;
 }
 function onDutyLine() { const now = Date.now(), xs = shiftSpans(), on = xs.filter(x => x.a <= now && now < x.b), hr = ms => { const h = new Date(ms).getHours(); return AR() ? `${h % 12 || 12} ${h < 12 ? 'ص' : 'م'}` : `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`; };
@@ -281,7 +285,7 @@ function shifts() {
 // ---------- Settings ----------
 function permsCard() {   // review 10 Dec: one card per user with switches grouped like the menu (was a wide table with vertical headers)
   const ppl = S.get().people.filter(p => p.active && p.role !== 'admin');
-  const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team', 'comp'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock'], 'st'],
+  const GR = [[L('Overview', 'نظرة عامة'), ['home', 'branch', 'daily', 'team', 'comp', 'incentive'], 'ov'], [L('Follow-up', 'المتابعة'), ['cash', 'was', 'ins', 'inv'], 'fu'], [L('Stock & orders', 'المخزون والطلبيات'), ['orders', 'stock', 'expiry'], 'st'],
     [L('Admin', 'الإدارة'), ['reports', 'area', 'till', 'shifts', 'tasks'], 'ad'], [L('Actions', 'الصلاحيات الإضافية'), ACTS.map(a => a[0]), 'act']];
   const lbl = k => { const a = ACTS.find(x => x[0] === k); return a ? L(a[1], a[2]) : tn(k); };
   const sw = (p, k) => { const v = can(k, p), d = permDef(p.role, k); return `<label class="psw ${v !== d ? 'chg' : ''}"><input type="checkbox" name="${esc(p.id)}|${k}" ${v ? 'checked' : ''}><i></i><span>${ICON[k] ? svg(ICON[k]) : ''}${esc(lbl(k))}</span></label>`; };
@@ -302,20 +306,12 @@ function beat() { if (S.isCloud() && S.me() && document.visibilityState === 'vis
 setInterval(beat, 120000); document.addEventListener('visibilitychange', beat);
 function ago(ts) { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000));
   if (m < 2) return L('now', 'دلوقتي'); if (m < 60) return L(`${m} min ago`, `من ${m} دقيقة`); const h = Math.round(m / 60); if (h < 24) return L(`${h} h ago`, `من ${h} ساعة`); const d = Math.round(h / 24); return L(`${d} d ago`, `من ${d} يوم`); }
-// weekly backup card (admin)
-let bkMsg = '';
-function backupCard() {
-  const last = DS.cfg_backup, age = last && last.at ? (Date.now() - new Date(last.at)) / 864e5 : null;
-  return `<section class="card bkcard"><h2><span>💾 ${L('Backup', 'النسخة الاحتياطية')}</span><small>${last && last.at ? L(`last: ${fmtDT(new Date(last.at))}`, `آخر نسخة: ${fmtDT(new Date(last.at))}`) : L('never made', 'لسه متعملتش')}</small></h2>
-    <p class="note">${L('The free Supabase plan keeps no backups. Once a week, download one file with everything the team typed (call results, shifts, tasks, settings, targets, users). Keep it on your PC or Drive: it contains patient names and mobiles, so do not share it.', 'خطة Supabase المجانية مفيهاش نسخ احتياطي. مرة في الأسبوع حمّل ملف واحد فيه كل اللي الفريق كتبه (نتايج الاتصال، الشيفتات، المهام، الإعدادات، التارجت، اليوزرات). احفظه على جهازك أو الدرايف، وماتبعتهوش لحد لأن فيه أسماء وأرقام مرضى.')}</p>
-    ${age === null || age > 7 ? `<p class="warnline">⚠️ ${age === null ? L('No backup yet.', 'لسه مفيش ولا نسخة.') : L(`The last backup is ${Math.floor(age)} days old.`, `آخر نسخة من ${Math.floor(age)} يوم.`)}</p>` : ''}
-    <div class="row"><button type="button" class="btn" id="bkGo">💾 ${L('Download backup now', 'حمّل نسخة دلوقتي')}</button>${bkMsg ? `<small class="note">${esc(bkMsg)}</small>` : ''}</div></section>`;
-}
+// weekly backup card (admin): js/backup.js
 // admin «system check» (Dr Ali 10 Dec: which parts still need an SQL file or a run to work)
 let HC, hcBusy = false;
 const HC_SQL = [['03', 'Reports center (upload + storage)', 'مركز التقارير (الرفع والتخزين)'], ['04', 'Login by employee number', 'الدخول بالرقم الوظيفي'], ['08', 'Saving call results in the follow-up pages', 'حفظ نتايج الاتصال في صفحات المتابعة'],
   ['09', 'Per-user permissions', 'صلاحيات كل يوزر'], ['10', 'Wasfaty bot login', 'حساب بوت وصفتي'], ['11', 'Bot jobs (run / stop from the platform)', 'تشغيل وإيقاف البوت من المنصة'], ['12', 'Bot results (open Rx, value)', 'نتايج البوت (الوصفات المفتوحة وقيمتها)'],
-  ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين'], ['16', 'Safer permissions + pharmacists can update the numbers', 'صلاحيات أأمن + الصيدلي يقدر يحدّث الأرقام'], ['17', 'Shift cash and pickups', 'كاش الشيفتات والتحصيل']];
+  ['13', 'Mobiles read by the bot', 'الأرقام اللي البوت بيجيبها'], ['15', 'Who is active', 'مين أونلاين'], ['16', 'Safer permissions + pharmacists can update the numbers', 'صلاحيات أأمن + الصيدلي يقدر يحدّث الأرقام'], ['17', 'Shift cash and pickups', 'كاش الشيفتات والتحصيل'], ['18', 'Expiry log, receiving, incentive, restore', 'الصلاحية والاستلام والإنسنتيف واسترجاع النسخة']];
 const HC_DS = [['kpi_daily', 'Dashboard & pharmacists', 'الداشبورد والصيادلة'], ['cat_kpi', 'Dashboard categories', 'كاتيجوريز الداشبورد'], ['daily_cards', 'Daily reports', 'التقارير اليومية'], ['trk_cash', 'Cash follow-up', 'تراكينج الكاش'], ['trk_was', 'Wasfaty follow-up', 'تراكينج وصفتي'], ['trk_ins', 'Insurance follow-up', 'تراكينج التأمين'],
   ['was_all', 'Wasfaty search (all Rx)', 'البحث في كل وصفات وصفتي'], ['was_auth', 'Bot «full» run (Wasfaty file)', 'تشغيل البوت «الكامل» (ملف وصفتي)'], ['order_items', 'Orders (urgent / Unicharm)', 'الطلبيات (العاجلة / يونيشارم)'], ['order_season', 'Season orders', 'طلبيات المواسم'], ['inv_search', 'Invoices search', 'البحث في الفواتير'], ['item_master', 'Item master (Stock page)', 'ماستر الأصناف (صفحة المخزون)']];
 function healthCard() {
@@ -352,7 +348,7 @@ function settings() {
   return heroBlock(t('setT'), t('setS')) + `<section class="card"><h2>${L('Look', 'الشكل')}</h2><div class="pal">${[['ivory', L('Day', 'نهاري')], ['midnight', L('Night', 'ليلي')]].map(([id, n]) => `<button type="button" data-mode="${id}" aria-pressed="${(id === 'midnight') === isDark(u.pal)}">${n}</button>`).join('')}</div>
   <h2 style="margin-top:18px">${esc(t('lang'))}</h2><div class="pal">${LANGS.map(([id, n]) => `<button data-lang="${id}" aria-pressed="${id === u.lang}">${n}</button>`).join('')}</div></section>
   ${u.role === 'admin' ? `<form class="card" id="fPhones"><h2>${u.lang === 'ar' ? 'أرقام واتساب العمال' : 'Worker WhatsApp numbers'}</h2>${staff.map(w => `<div class="row" style="margin-bottom:8px"><label class="fld" style="flex:1">${esc(nm(w))}<input name="${w.id}" inputmode="tel" pattern="05\\d{8}" placeholder="05XXXXXXXX" value="${esc(w.phone || '')}"></label></div>`).join('')}<button class="btn">${esc(t('save'))}</button></form>` : ''}
-  ${u.role === 'admin' && S.isCloud() ? backupCard() + healthCard() + seenCard() : ''}
+  ${u.role === 'admin' && S.isCloud() ? window.backupCard() + healthCard() + seenCard() : ''}
   ${u.role === 'admin' && S.isCloud() ? PNote.card() : ''}
   ${u.role === 'admin' ? permsCard() : ''}
   ${S.isCloud() && u.role === 'admin' ? `<form class="card" id="fAdminPw"><h2>${L('Set a team member’s password', 'غيّر باسورد حد في الفريق')}</h2><p class="note">${L('For a forgotten password or a new member. Send it privately; they can change it in My settings.', 'لو حد نسي الباسورد أو عضو جديد. ابعتهوله على الخاص، ويقدر يغيّره من إعداداتي.')}</p><div class="row"><label class="fld">${L('Who', 'مين')}<select name="who">${S.get().people.filter(p => p.active && p.id !== u.id).map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></label><label class="fld" style="flex:1">${L('New password (8+ characters)', 'باسورد جديد (٨ على الأقل)')}<input name="pw" minlength="8" required dir="ltr" autocomplete="off"></label><button class="btn">${esc(t('save'))}</button></div></form>` : ''}
@@ -370,7 +366,7 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
 // «Update numbers» progress: stages in run order with their share of the bar (rough time weights)
 const RUN_ST = [['engine', 12, ['Preparing the engine', 'تجهيز المحرك']], ['files', 16, ['Reading the reports', 'قراءة التقارير']], ['build_model', 22, ['Branch model', 'نموذج الفرع']],
   ['build_platform_data', 16, ['Platform numbers', 'أرقام المنصة']], ['build_supervisor_data', 5, ['Supervisor view', 'عين المشرف']], ['build_tracking', 14, ['Follow-up lists', 'قوايم المتابعة']],
-  ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['build_item_master', 6, ['Item master', 'ماستر الأصناف']], ['build_competitions', 3, ['Competitions', 'المسابقات']], ['save', 5, ['Saving', 'الحفظ']]];
+  ['build_daily', 10, ['Daily cards', 'الكروت اليومية']], ['build_item_master', 6, ['Item master', 'ماستر الأصناف']], ['build_incentive', 2, ['Incentive', 'الإنسنتيف']], ['build_competitions', 3, ['Competitions', 'المسابقات']], ['save', 5, ['Saving', 'الحفظ']]];
 const fmtEl = ms => { const s_ = Math.round(ms / 1000); return `${Math.floor(s_ / 60)}:${String(s_ % 60).padStart(2, '0')}`; };
 // redraw only the progress box (a full render replays the page animations and makes the screen flicker); also show % in the tab title
 const TITLE0 = document.title;
@@ -472,6 +468,7 @@ async function doRun() {
     const asOf = (out.about && out.about[0] && (out.about[0].as_of || out.about[0].to)) || null;
     log(L('Saving results…', 'بيحفظ النتايج…'));
     const sv = await S.saveDatasets(out, asOf, f => prog('save', f));
+    { const k = sv.skipped.indexOf('incentive'); if (k >= 0) { sv.skipped.splice(k, 1); log(L('Incentive figures are not saved until db/18 is run.', 'أرقام الإنسنتيف مش بتتحفظ لحد ما ملف db/18 يتشغّل.')); } }
     if (sv.skipped.length) log(L(`Cash-drawer details can only be saved from the admin account until db/16 is run (${sv.skipped.join(', ')}).`, `تفاصيل الدرج مش بتتحفظ غير من حساب الأدمن لحد ما ملف db/16 يتشغّل (${sv.skipped.join('، ')}).`));
     for (const x of sv.failed) log(`${x.name} skipped: ${x.err}`);
     if (sv.failed.length === Object.keys(out).length) throw new Error(sv.failed[0].err);
@@ -675,8 +672,9 @@ function orders() {
   const title = L('Orders', 'الطلبيات');
   needOrdMeta(); if (!need(['order_items', 'urgent', 'cfg_orders', 'order_season', 'urgent_done', 'ord_ver'])) return waitBlock(title);
   if (!DS.order_items && !DS.urgent) return noData(title);
+  const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${ordTab === 'urgent'}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${ordTab === 'uni'}">🧷 ${L('Unicharm', 'يونيشارم')}</button><button data-otab="season" aria-pressed="${ordTab === 'season'}">🌙 ${L('Seasons', 'السيزونات')}</button><button data-otab="recv" aria-pressed="${ordTab === 'recv'}">${L('Received', 'اللي وصل')}</button></div>`;
+  if (ordTab === 'recv') return heroBlock(title, asOfLine()) + `<section class="card">${tabs}${RCV.summary()}</section>` + RCV.view();   // js/receive.js
   ORD_NEW = new Set((ordDiff(ordTab) || { add: [] }).add); const c = cfg(), lines = orderLines(), uni = ordTab === 'uni';
-  const tabs = `<div class="pal" style="margin-bottom:12px"><button data-otab="urgent" aria-pressed="${ordTab === 'urgent'}">⚡ ${L('Urgent (warehouse)', 'العاجلة (المستودع)')}</button><button data-otab="uni" aria-pressed="${uni}">🧷 ${L('Unicharm', 'يونيشارم')}</button><button data-otab="season" aria-pressed="${ordTab === 'season'}">🌙 ${L('Seasons', 'السيزونات')}</button></div>`;
   const cats = [...new Set((DS.order_items || []).map(r => r.category).filter(Boolean))].sort();
   const cbase = (uni ? [] : ordTab === 'season' ? seasonRows().rows : urgentRows().filter(r => !ordOnlyOut || r.out)).filter(fuOk);
   const cnt = f => cbase.filter(f).length, cc = {}; cbase.forEach(r => { if (r.category) cc[r.category] = (cc[r.category] || 0) + 1; });
@@ -1843,7 +1841,7 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 let pmRaf = 0;
 document.addEventListener('pointermove', e => { if (pmRaf || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   pmRaf = requestAnimationFrame(() => { pmRaf = 0; H.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); H.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); }); }, { passive: true });
-const VIEWS = { home, cust, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), till: () => window.tillPage(), shifts, tasks: () => window.tasksPage(), settings };
+const VIEWS = { home, cust, branch, daily, team, numbers, cash, was, ins, inv, orders, stock, reports, area: () => window.areports(), comp: () => window.compPage(), till: () => window.tillPage(), expiry: () => window.expiryPage(), incentive: () => window.incentivePage(), shifts, tasks: () => window.tasksPage(), settings };
 function hideSplash() { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.classList.add('out'); setTimeout(() => sp.classList.contains('out') && sp.remove(), 700); } }
 function render() { hideSplash(); shell(); if (!document.querySelector('.fx')) document.body.insertAdjacentHTML('afterbegin', `<div class="fx" aria-hidden="true"><div class="mk">${MARK}</div></div><div class="busyMark" aria-hidden="true"><div class="mk sm">${MARK}</div></div><div class="tickMark" aria-hidden="true"><div class="mk">${MARK}</div></div>`); const m = M(), r = route(), same = r === lastR && Date.now() - enterAt > 450; if (r !== lastR) enterAt = Date.now(); lastR = r; const y = window.scrollY;
   m.innerHTML = VIEWS[r](); headSync();
@@ -1941,12 +1939,7 @@ async function onClick(e) {
   if (e.target.closest('#fltTgl')) { fltOpen = !fltOpen; return render(); }
   if (e.target.closest('[data-nx]')) { try { localStorage.setItem('p514_nx_' + e.target.closest('[data-nx]').dataset.nx, todayStr()); } catch (x) {} return render(); }
   if (e.target.closest('#hcAgain')) { HC = undefined; return render(); }
-  if (e.target.closest('#bkGo')) { const b0 = e.target.closest('#bkGo'); b0.disabled = true;
-    try { const data = await S.backup(t_ => { b0.textContent = '⏳ ' + t_; }); const txt = JSON.stringify(data), n = Object.values(data.tables).reduce((a, x) => a + x.length, 0);
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `branch514-backup-${todayStr()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-      DS.cfg_backup = { at: data.made_at, by: me, rows: n }; bkMsg = L(`Saved ✓ ${nf(n)} rows${Object.keys(data.skipped).length ? ' · skipped: ' + Object.keys(data.skipped).join(', ') : ''}`, `اتحفظت ✓ ${nf(n)} صف${Object.keys(data.skipped).length ? ' · اتخطّى: ' + Object.keys(data.skipped).join('، ') : ''}`); }
-    catch (x) { bkMsg = L('Backup failed: ', 'النسخة فشلت: ') + (x.message || x); }
-    return render(); }
+  { const a = e.target.closest('a[data-ordt]'); if (a) ordTab = a.dataset.ordt; }
   const b = e.target.closest('button,[data-wk]'); if (!b) return;
   if (b.dataset.llang) { loginLang = b.dataset.llang; try { localStorage.setItem('p514_llang', loginLang); } catch (x) {} return loginView(); }
   if (b.id === 'showPw') { const i = document.getElementById('pw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
@@ -2012,7 +2005,7 @@ async function onClick(e) {
   if (b.id === 'copyOrd' && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
   if (b.id === 'urgDone') { const ls = orderLines(), note = (document.getElementById('urgNote') || {}).value || '', k = ordTab, v = curVer();
     if (!ls.length && !confirm(L('The order is empty. Mark it done anyway?', 'الطلبية فاضية. تسجلها إنها اتعملت برده؟'))) return;
-    const e = { tab: k, ver: v, day: todayStr(), at: new Date().toLocaleString('sv-SE').slice(0, 16), by: user().id, n: ls.length, units: ls.reduce((a, r) => a + (+r.q || 0), 0), codes: ls.map(r => r.code + ',' + r.q).join(' '), note: note.trim().slice(0, 120) };
+    const e = { tab: k, ver: v, day: todayStr(), at: new Date().toLocaleString('sv-SE').slice(0, 16), by: user().id, n: ls.length, units: ls.reduce((a, r) => a + (+r.q || 0), 0), codes: ls.map(r => r.code + ',' + r.q).join(' '), note: note.trim().slice(0, 120), stk: Object.fromEntries((DS.order_items || []).filter(r => ls.some(x => x.code === r.code) && r.stock != null).map(r => [r.code, r.stock])) };   // stk = the stock when it was ordered (shown while receiving)
     try { DS.urgent_done = await S.updateConfig('urgent_done', cur => [e, ...(cur || []).filter(x => !(tabOf(x) === k && x.ver === v))].slice(0, 150)); ordFuAll = false; } catch (x) { errBox(x); } return render(); }
   if (b.id === 'urgUndo') { const k = ordTab, v = curVer(); try { DS.urgent_done = await S.updateConfig('urgent_done', cur => (cur || []).filter(x => !(tabOf(x) === k && x.ver === v))); } catch (x) { errBox(x); } return render(); }
   if (b.id === 'ordFuAll') { ordFuAll = !ordFuAll; return render(); }
@@ -2131,7 +2124,7 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
   const a = e.target.closest && e.target.closest('#qk .qki'); if (a) qkHide(); });
 addEventListener('hashchange', () => qkPush(location.hash.slice(1)));
 window.addEventListener('hashchange', () => { trkExp.clear(); mSheet = null; trkShowHeld = false; trkCfgOpen = false; trkOpen = null; if (S.get() && (!S.isCloud() || S.me())) render(); });
-window.P514 = { need, DS: () => DS, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState, nm, loc, t, tn, svg, ICON, dayLong, todayStr, isStaff, fmtDT, LANGS, fmtD, pDate };   // helpers for js/daily.js
+window.P514 = { need, DS: () => DS, ORDM: () => ORDM, whoK, L, esc, heroBlock, waitBlock, user, render, can, pname, nf, emptyState, nm, loc, t, tn, svg, ICON, dayLong, todayStr, isStaff, fmtDT, LANGS, fmtD, pDate };   // helpers for js/daily.js
 const L0 = (en, ar) => loginLang === 'ar' ? ar : en;
 S.init().then(st => { if (st === 'login') return loginView(); if (st === 'offline') return loginView(null, L0('Can’t reach the server right now. Check the internet and refresh.', 'مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وحدّث الصفحة.'));
   if (st === 'ready') { me = S.me(); beat(); } render(); if (st === 'ready') PNote.check(); });

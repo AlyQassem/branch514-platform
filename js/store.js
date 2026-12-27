@@ -47,6 +47,7 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
   const chk = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   // Supabase returns at most 1000 rows per request, so long tables are read page by page (make() builds a fresh query)
   async function pages(make) { const out = []; for (let from = 0; ; from += 1000) { const r = chk(await make().range(from, from + 999)); out.push(...r); if (r.length < 1000) return out; } }
+  const demoLs = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   const noFn = e => e && (e.code === 'PGRST202' || /could not find the function/i.test(e.message || ''));
   async function cloudLoad() {
     const since = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
@@ -116,18 +117,40 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
       out['09'] = await q('people', 'perms'); const wb = await q('people', 'key', b => b.eq('key', 'wasbot')); out['10'] = wb.ok ? (wb.rows.length ? { ok: true } : { ok: false, err: 'no wasbot person' }) : wb;
       { const r = await sb.rpc('has_perm', { p: 'upload' }); out['16'] = r.error ? { ok: false, err: r.error.message } : { ok: true }; }
       const j = await q('bot_jobs', 'id'), st = await q('bot_status', '*'); out['11'] = j.ok && st.ok ? { ok: true } : (j.ok ? st : j);
-      out['12'] = await q('tracking_actions', 'extra'); out['13'] = await q('bot_phones', 'pkey'); out['15'] = await q('user_seen', 'key'); out['17'] = await q('shift_cash', 'id');
+      out['12'] = await q('tracking_actions', 'extra'); out['13'] = await q('bot_phones', 'pkey'); out['15'] = await q('user_seen', 'key'); out['17'] = await q('shift_cash', 'id'); out['18'] = await q('expiry_items', 'id');
       return out; },
     // weekly backup (10 Dec): everything that can't be rebuilt from the report files → one JSON file on the admin's device
     async backup(progress) { if (!cloud) return null;
-      const T = ['people', 'roster_rotation', 'roster_overrides', 'roster_away', 'tasks', 'task_done', 'call_templates', 'tracking_actions', 'bot_phones', 'bot_jobs', 'report_files', 'report_types', 'user_seen', 'shift_cash', 'cash_pickups'];
+      const T = ['people', 'roster_rotation', 'roster_overrides', 'roster_away', 'tasks', 'task_done', 'call_templates', 'tracking_actions', 'bot_phones', 'bot_jobs', 'report_files', 'report_types', 'shift_cash', 'cash_pickups', 'expiry_items', 'order_receipts'];
       const out = { app: 'branch514-platform', made_at: new Date().toISOString(), made_by: myKey, tables: {}, skipped: {} };
-      const all = async (t, cols = '*', f) => { const rows = []; for (let from = 0; ; from += 1000) { let b = sb.from(t).select(cols).range(from, from + 999); if (f) b = f(b); const r = await b; if (r.error) throw r.error; rows.push(...(r.data || [])); if (!r.data || r.data.length < 1000) break; } return rows; };
+      const KEYS = { people: ['key'], task_done: ['task', 'day'], bot_phones: ['pkey'], report_files: ['path'], order_receipts: ['ord', 'code'], datasets: ['name'] };
+      const all = async (t, cols = '*', f) => { const rows = []; for (let from = 0; ; from += 1000) { let b = sb.from(t).select(cols); for (const k of KEYS[t] || ['id']) b = b.order(k); b = b.range(from, from + 999); if (f) b = f(b); const r = await b; if (r.error) throw r.error; rows.push(...(r.data || [])); if (!r.data || r.data.length < 1000) break; } return rows; };
       for (const t of T) { if (progress) progress(t); try { out.tables[t] = await all(t); } catch (e) { out.skipped[t] = e.message || String(e); } }
       if (progress) progress('datasets');   // only settings + team work; the big datasets are rebuilt by «Update numbers now»
-      try { out.tables.datasets = await all('datasets', '*', b => b.or('name.like.cfg_%,name.eq.urgent_done,name.eq.bot_runs')); } catch (e) { out.skipped.datasets = e.message || String(e); }
-      try { await sb.from('datasets').upsert({ name: 'cfg_backup', audience: 'pharm', data: { at: out.made_at, by: myKey, rows: Object.values(out.tables).reduce((a, x) => a + x.length, 0) }, updated_by: myKey, updated_at: out.made_at }); } catch (e) {}
+      try { out.tables.datasets = await all('datasets', '*', b => b.or('name.like.cfg_%,name.like."note:%",name.in.(urgent_done,ord_ver,man_rev,bot_runs)')); } catch (e) { out.skipped.datasets = e.message || String(e); }
       return out; },
+    // put backup rows back (admin; db/18): mode check | missing | all → {new, diff, same, added, updated}
+    async restoreRows(table, rows, mode) { return chk(await sb.rpc('restore_rows', { p_table: table, p_rows: rows, p_mode: mode })); },
+    // which of these report files are really in the storage → {path: size}
+    async storedReports(paths) { const out = {}; if (!cloud) return out;
+      for (const d of [...new Set(paths.map(p => p.split('/').slice(0, -1).join('/')))]) for (let o = 0; ; o += 100) {
+        const r = chk(await sb.storage.from('reports').list(d, { limit: 100, offset: o, sortBy: { column: 'name', order: 'asc' } })) || []; for (const x of r) if (x.id !== null) out[(d ? d + '/' : '') + x.name] = x.metadata ? x.metadata.size : null; if (r.length < 100) break; }
+      return Object.fromEntries(paths.filter(p => p in out).map(p => [p, out[p]])); },
+    async putReport(path, bytes) { chk(await sb.storage.from('reports').upload(path, new Blob([bytes]), { upsert: true, contentType: 'application/octet-stream' })); },
+    // near-expiry log (db/18)
+    async expiryList() { if (!cloud) return demoLs('p514_exp'); const since = new Date(Date.now() - 120 * 864e5).toISOString();
+      return pages(() => sb.from('expiry_items').select('id,code,item,expiry,qty,note,status,by_key,created_at,closed_by,closed_at').or(`status.eq.open,closed_at.gte.${since}`).order('expiry').order('id')); },
+    async expirySave(x) { const { id, ...r } = x;
+      if (!cloud) { const D = demoLs('p514_exp'), i = D.findIndex(q => q.id === id); if (i < 0) D.push({ note: '', status: 'open', ...r, id: 'd' + Date.now(), by_key: 'demo', created_at: new Date().toISOString() }); else D[i] = { ...D[i], ...r, closed_at: r.status && r.status !== 'open' ? new Date().toISOString() : D[i].closed_at }; return localStorage.setItem('p514_exp', JSON.stringify(D)); }
+      if (!id) return void chk(await sb.from('expiry_items').insert(r));
+      if (!chk(await sb.from('expiry_items').update(r).eq('id', id).select('id')).length) throw new Error('locked'); },
+    async itemNames() { return cloud ? chk(await sb.rpc('item_names')) || [] : []; },   // [[code, name, 'barcode | barcode', stock, price]]
+    // what arrived from the orders (db/18)
+    async receipts() { if (!cloud) return demoLs('p514_rcp'); const since = new Date(Date.now() - 60 * 864e5).toISOString(); return pages(() => sb.from('order_receipts').select('*').gte('at', since).order('ord').order('code')); },
+    async saveReceipts(rows) { if (!cloud) { const k = x => x.ord + x.code, n = new Set(rows.map(k)); return localStorage.setItem('p514_rcp', JSON.stringify([...demoLs('p514_rcp').filter(x => !n.has(k(x))), ...rows.map(x => ({ ...x, by_key: 'demo', at: new Date().toISOString() }))])); }
+      chk(await sb.from('order_receipts').upsert(rows, { onConflict: 'ord,code' })); },
+    // incentive (db/18): the admin gets every line, a pharmacist only their own. null = not calculated yet
+    async myIncentive() { if (!cloud) return null; return chk(await sb.rpc('my_incentive')); },
     async seenList() { if (!cloud) return []; const r = await sb.from('user_seen').select('*').order('last_seen', { ascending: false });
       if (r.error) { if (/user_seen|does not exist|schema cache/i.test(r.error.message || '')) return null; throw r.error; } return r.data; },
     async reset() { if (!cloud) { db = clone(SEED); demoSave(); } },
@@ -173,6 +196,8 @@ const toneOf = (key, pal) => { try { const t = localStorage.getItem('p514_tone_'
     async saveDatasets(out, asOf, prog = () => {}) {
       const ADMIN = ['drawer', 'shifts'], names = Object.keys(out), failed = [], skipped = []; let useRpc = true, i = 0;
       const one = async name => {
+        // personal amounts: only through save_incentive(), which keeps them away from colleagues. Before db/18 they are not stored at all
+        if (name === 'incentive') { const r = await sb.rpc('save_incentive', { p_data: out[name], p_as_of: asOf || null }); if (r.error) { if (noFn(r.error)) { skipped.push(name); return; } throw new Error(r.error.message); } return; }
         if (useRpc) { const r = await sb.rpc('save_dataset', { p_name: name, p_data: out[name], p_as_of: asOf || null }); if (!r.error) return; if (!noFn(r.error)) throw new Error(r.error.message); useRpc = false; }
         if (ADMIN.includes(name) && !isAdmin()) { skipped.push(name); return; }
         chk(await sb.from('datasets').upsert({ name, audience: ADMIN.includes(name) ? 'admin' : 'pharm', data: out[name], as_of: asOf || null, updated_by: myKey, updated_at: new Date().toISOString() }));
