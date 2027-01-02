@@ -699,7 +699,7 @@ function orders() {
   const nF = fset('odiv').size + fset('ocat').size;
   const head = `
     ${ordBar()}
-    <div class="row oacts"><button class="btn" id="copyOrd">${L('Copy order', 'انسخ الطلبية')}</button>
+    <div class="row oacts"><button class="btn" id="copyOrd">${L('Copy order', 'انسخ الطلبية')}</button>${uni ? `<button class="btn ghost" id="dlOrd">${L('Download Excel', 'حمّل ملف إكسل')}</button>` : ''}
       ${Object.keys(uni ? uniEdit : ordTab === 'season' ? seaEdit : qtyEdit).length ? `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>` : ''}</div>
     <p class="note" id="copyNote">${L('One line per item “code,qty”, ready to paste into OPEX. Change a quantity in its box first; 0 removes the item.', 'سطر لكل صنف «كود,كمية» جاهز تلصقه في OPEX. عدّل الكمية في المربع قبل النسخ، و0 بيشيل الصنف.')}</p><details class="ofil" ${nF || ofOpen ? 'open' : ''}><summary>${uni ? L('Settings', 'الإعدادات') : L('Filter and settings', 'فلتر وإعدادات')}${nF ? ` <b>${nF}</b>` : ''}</summary>${catSel}<div class="row" style="margin-top:12px">
       ${uni || ordTab === 'season' ? '' : `<label class="row" style="gap:6px"><input type="checkbox" id="ordOut" ${ordOnlyOut ? 'checked' : ''}> ${L('Only items out of stock', 'اللي خلص من الرف بس')}</label>`}
@@ -740,6 +740,13 @@ function orders() {
       <p class="note">${L(`Rule: sold in the last 30 days (${c.minSold60}+ in 60 days) and out of stock or under ${nf(7 / c.perWeek, 1)} days of cover (${c.perWeek} deliveries a week). Qty = 60-day daily rate × ${c.coverDays} days − stock, at least 1. Unicharm has its own tab.`, `القاعدة: اتباع آخر 30 يوم (${c.minSold60} على الأقل في 60 يوم) وخلص أو يكفّي أقل من ${nf(7 / c.perWeek, 1)} يوم (${c.perWeek} طلبيات في الأسبوع). الكمية = معدل البيع اليومي (60 يوم) × ${c.coverDays} يوم − الرصيد، وأقل حاجة 1. يونيشارم ليه تبويب لوحده.`)}</p></section>`;
   }
   return heroBlock(title, asOfLine(), big) + tabs + `<section class="card">${head}</section>${settings}${table}`;
+}
+// while a quantity is typed only the small things change, without drawing the page again: a full render here replaced the buttons under the finger,
+// so the first tap on «Copy order» or «Download Excel» right after an edit did nothing
+function qtyDone(el) {
+  const uni = el.dataset.uqty !== undefined, any = Object.keys(uni ? uniEdit : el.dataset.sqty !== undefined ? seaEdit : qtyEdit).length, rs = document.getElementById('ordReset'), box = document.querySelector('.oacts');
+  if (uni) el.closest('tr').classList.toggle('zero', !(+el.value > 0));
+  if (rs && !any) rs.remove(); else if (!rs && any && box) box.insertAdjacentHTML('beforeend', `<button class="btn ghost" id="ordReset">${L('Undo my edits', 'رجّع الكميات')}</button>`);
 }
 function orderTotals() {
   const lines = orderLines(), set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
@@ -1881,7 +1888,6 @@ document.addEventListener('change', e => {
   if (el.dataset.f) { F[el.dataset.f] = el.value; return render(); }
   if (el.id === 'dashWho') { dashWho = el.value; return render(); }
   if (el.id === 'dashYear') { dashYear = el.value; return render(); }
-  if (el.dataset.uqty !== undefined) return render();
   if (el.id === 'numWho') { numWho = el.value; return render(); }
   if (el.id === 'numMonth') { numMonth = el.value; return render(); }
   if (el.id === 'ordOut') { ordOnlyOut = el.checked; return render(); }
@@ -1890,8 +1896,6 @@ document.addEventListener('change', e => {
   if (el.id === 'ordCat') { ordCat = el.value; return render(); }
   if (el.id === 'ordSeason') { ordSeason = el.value; return render(); }
   if (el.id === 'seaDays') { seaDays = Math.max(1, +el.value || 14); return render(); }
-  if (el.dataset.sqty !== undefined) return render();
-  if (el.dataset.qty !== undefined) return render();
   if (e.target.id === 'who') { me = e.target.value; try { localStorage.setItem('p514_me', me); } catch (x) {} location.hash = pages()[0]; render(); }
 });
 document.addEventListener('input', e => {
@@ -1901,7 +1905,7 @@ document.addEventListener('input', e => {
   const code = uni ? el.dataset.uqty : sea ? el.dataset.sqty : el.dataset.qty, r = (uni ? uniRows().rows : sea ? seasonRows().rows : urgentRows()).find(x => x.code === code); if (!r) return;
   const q = Math.max(0, Math.round(+el.value || 0)), ed = uni ? uniEdit : sea ? seaEdit : qtyEdit; if (q === r.qty) delete ed[code]; else ed[code] = q;
   if (uni) el.style.outline = r.pack && q % r.pack ? '2px solid var(--bad)' : '';
-  const cell = document.querySelector(`[data-line="${code}"]`); if (cell) cell.textContent = q > 0 ? code + ',' + q : '—'; orderTotals();
+  const cell = document.querySelector(`[data-line="${code}"]`); if (cell) cell.textContent = q > 0 ? code + ',' + q : '—'; orderTotals(); qtyDone(el);
 });
 // busy feedback: while an action runs the cursor shows progress and the pressed button shows a spinner
 let busyN = 0;
@@ -1984,14 +1988,18 @@ async function onClick(e) {
   if (b.id === 'trkCfg') { trkCfgOpen = !trkCfgOpen; return render(); }
   if (b.dataset.tres !== undefined) { trkOpen = b.dataset.tres && trkOpen !== b.dataset.tres ? b.dataset.tres : null; render(); const f = document.getElementById('fTrk'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (b.id === 'trkCfgDef') { try { DS.cfg_tracking = await S.updateConfig('cfg_tracking', cur => { const all = { ...(cur || {}) }; delete all[b.dataset.trk]; return all; }); trkCfgOpen = false; } catch (x) { errBox(x); } return render(); }
-  if (b.id === 'copyOrd' && doneFor(ordTab) && !confirm(L('This order was ALREADY placed on OPEX for this stock. Copy it again anyway?', 'الطلبية دي اتعملت بالفعل على OPEX للستوك ده. تنسخها تاني برده؟'))) return;
-  if (b.id === 'copyOrd' && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
+  if ((b.id === 'copyOrd' || b.id === 'dlOrd') && doneFor(ordTab) && !confirm(b.id === 'dlOrd' ? L('This order was ALREADY placed on OPEX for this stock. Download it again anyway?', 'الطلبية دي اتعملت بالفعل على OPEX للستوك ده. تحمّلها تاني برده؟') : L('This order was ALREADY placed on OPEX for this stock. Copy it again anyway?', 'الطلبية دي اتعملت بالفعل على OPEX للستوك ده. تنسخها تاني برده؟'))) return;
+  if ((b.id === 'copyOrd' || b.id === 'dlOrd') && ordTab === 'uni') { const badQ = orderLines().filter(r => r.pack && r.q % r.pack); if (badQ.length) { document.getElementById('copyNote').textContent = L(`Fix first: ${badQ.map(r => r.code).join(', ')} not a carton multiple.`, `صلّح الأول: ${badQ.map(r => r.code).join('، ')} مش مضاعفات الكرتونة.`); return; } }
   if (b.id === 'urgDone') { const ls = orderLines(), note = (document.getElementById('urgNote') || {}).value || '', k = ordTab, v = curVer();
     if (!ls.length && !confirm(L('The order is empty. Mark it done anyway?', 'الطلبية فاضية. تسجلها إنها اتعملت برده؟'))) return;
     const e = { tab: k, ver: v, day: todayStr(), at: new Date().toLocaleString('sv-SE').slice(0, 16), by: user().id, n: ls.length, units: ls.reduce((a, r) => a + (+r.q || 0), 0), codes: ls.map(r => r.code + ',' + r.q).join(' '), note: note.trim().slice(0, 120), stk: Object.fromEntries((DS.order_items || []).filter(r => ls.some(x => x.code === r.code) && r.stock != null).map(r => [r.code, r.stock])) };   // stk = the stock when it was ordered (shown while receiving)
     try { DS.urgent_done = await S.updateConfig('urgent_done', cur => [e, ...(cur || []).filter(x => !(tabOf(x) === k && x.ver === v))].slice(0, 150)); ordFuAll = false; } catch (x) { errBox(x); } return render(); }
   if (b.id === 'urgUndo') { const k = ordTab, v = curVer(); try { DS.urgent_done = await S.updateConfig('urgent_done', cur => (cur || []).filter(x => !(tabOf(x) === k && x.ver === v))); } catch (x) { errBox(x); } return render(); }
   if (b.id === 'ordFuAll') { ordFuAll = !ordFuAll; return render(); }
+  if (b.id === 'dlOrd') { const ls = orderLines(), n = document.getElementById('copyNote'); if (!ls.length) { n.textContent = L('The order is empty: no file was made.', 'الطلبية فاضية، فمفيش ملف اتعمل.'); return; }
+    b.disabled = true; try { await OrderXlsx.download(ls, `Unicharm-Order_P514_${todayStr()}.xlsx`);   // js/order-xlsx.js
+      n.textContent = L(`Downloaded: ${ls.length} items, ${nf(ls.reduce((a, r) => a + r.q, 0))} units.`, `الملف نزل: ${ls.length} صنف، ${nf(ls.reduce((a, r) => a + r.q, 0))} وحدة.`) + (ORDM && ORDM.stock ? ' ' + L('Stock uploaded ', 'الستوك اترفع ') + atTxt(ORDM.stock.at) + '.' : ''); }
+    catch (x) { n.textContent = L('The file was not made. Check the internet and try again. ', 'الملف ماطلعش. راجع النت وجرّب تاني. ') + (x.message || x); } b.disabled = false; return; }
   if (b.id === 'copyOrd') { const txt = orderLines().map(r => r.code + ',' + r.q).join('\n'); const n = document.getElementById('copyNote');
     try { await navigator.clipboard.writeText(txt); n.textContent = L(`Copied ✓ ${orderLines().length} lines. Paste them into OPEX.`, `اتنسخ ✓ ${orderLines().length} سطر. الصقهم في OPEX.`); }
     catch (x) { n.innerHTML = `<textarea readonly rows="6" style="width:100%" dir="ltr">${esc(txt)}</textarea>`; n.querySelector('textarea').select(); }
